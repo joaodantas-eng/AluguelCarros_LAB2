@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.pucminas.aluguelcarros.exception.AcessoNegadoException;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
+import br.pucminas.aluguelcarros.midia.FotoAutomovelRepository;
 import br.pucminas.aluguelcarros.model.Automovel;
 import br.pucminas.aluguelcarros.model.DocumentoExigido;
 import br.pucminas.aluguelcarros.model.Locadora;
@@ -41,13 +42,15 @@ public class AutomovelLocadoraService {
     private final AutomovelRepository automoveis;
     private final LocadoraRepository locadoras;
     private final PedidoRepository pedidos;
+    private final FotoAutomovelRepository fotos;
     private final Clock relogio;
 
     public AutomovelLocadoraService(AutomovelRepository automoveis, LocadoraRepository locadoras,
-            PedidoRepository pedidos, Clock relogio) {
+            PedidoRepository pedidos, FotoAutomovelRepository fotos, Clock relogio) {
         this.automoveis = automoveis;
         this.locadoras = locadoras;
         this.pedidos = pedidos;
+        this.fotos = fotos;
         this.relogio = relogio;
     }
 
@@ -120,6 +123,8 @@ public class AutomovelLocadoraService {
             }
             return Optional.of(AutomovelLocadoraResponse.de(automoveis.save(carro)));
         }
+        // As fotos têm chave estrangeira para o carro: saem antes dele
+        fotos.apagarTodasDoCarro(id);
         automoveis.delete(carro);
         return Optional.empty();
     }

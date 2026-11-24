@@ -31,4 +31,11 @@ class TratadorDeErrosTest {
         var erro = new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND);
         assertThatThrownBy(() -> tratador.inesperado(erro)).isSameAs(erro);
     }
+
+    @Test
+    void arquivoAcimaDoLimiteDoMultipartVira400() {
+        var resposta = tratador.arquivoGrandeDemais(new org.springframework.web.multipart.MaxUploadSizeExceededException(5L * 1024 * 1024));
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(resposta.getBody()).containsEntry("mensagem", "A foto pode ter no máximo 5 MB");
+    }
 }

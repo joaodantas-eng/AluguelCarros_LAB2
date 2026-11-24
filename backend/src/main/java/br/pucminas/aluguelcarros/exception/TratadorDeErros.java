@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import jakarta.persistence.OptimisticLockException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.security.access.AccessDeniedException;
@@ -74,6 +75,12 @@ public class TratadorDeErros {
     public ResponseEntity<Map<String, String>> parametroInvalido(MethodArgumentTypeMismatchException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("mensagem", "Valor inválido para o campo " + e.getName()));
+    }
+
+    // Arquivo maior que o limite do multipart (application.properties), antes de chegar ao serviço
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> arquivoGrandeDemais(MaxUploadSizeExceededException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("mensagem", "A foto pode ter no máximo 5 MB"));
     }
 
     // Duas pessoas mexeram no mesmo pedido ao mesmo tempo (@Version)
