@@ -251,7 +251,8 @@ select.ac-campo-controle {
 /* Caixa de marcar (22px, na cor da locadora) */
 .ac-marcar {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  min-height: 38px;
   gap: 10px;
   font-size: 14px;
   line-height: 20px;
@@ -312,7 +313,9 @@ select.ac-campo-controle {
 /* ===================== ETIQUETA DE CHAVEIRO (assinatura) ===================== */
 .ac-etiqueta {
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
   width: 100%;
   min-height: 120px;
   padding: 40px 14px 14px;
@@ -380,7 +383,9 @@ button.ac-etiqueta-selecionada:hover {
 
 .ac-etiqueta-desde {
   display: block;
-  margin-top: 12px;
+  /* Fica no pé da etiqueta, alinhado entre as vizinhas da grade */
+  margin-top: auto;
+  padding-top: 12px;
   font-size: 13px;
   white-space: nowrap;
 }
@@ -395,21 +400,23 @@ button.ac-etiqueta-selecionada:hover {
   animation: ac-balanco 0.9s var(--balanco);
 }
 
+/* Anima só a propriedade rotate (separada do transform): o "levantar" da etiqueta escolhida
+   fica no transform do estado selecionado e não salta durante o balanço. */
 @keyframes ac-balanco {
   0% {
-    transform: translateY(-3px) rotate(0);
+    rotate: 0deg;
   }
   25% {
-    transform: translateY(-3px) rotate(-7deg);
+    rotate: -7deg;
   }
   55% {
-    transform: translateY(-3px) rotate(4deg);
+    rotate: 4deg;
   }
   80% {
-    transform: translateY(-3px) rotate(-1.5deg);
+    rotate: -1.5deg;
   }
   100% {
-    transform: translateY(-3px) rotate(0);
+    rotate: 0deg;
   }
 }
 
@@ -937,4 +944,351 @@ button.ac-cartao-carro:hover {
   color: var(--on-brand);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* ===================== VAGA DA DOCA ===================== */
+/* As telas põem o porta-chaves na doca por um portal; sem nada na vaga, o espaço some */
+.ac-doca-acima:has(> .ac-doca-vaga:empty) {
+  display: none;
+}
+
+/* ===================== PORTA-CHAVES ===================== */
+/* Barra flutuante do rodapé: assume a cor da etiqueta escolhida (classe ac-cat-*) */
+.ac-porta-chaves {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--r-holder);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--sombra-flutuante);
+}
+
+.ac-porta-chaves-argola {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-btn);
+  background: var(--cat);
+  color: var(--on-brand);
+  flex: none;
+  transition: background-color 0.2s;
+}
+
+.ac-porta-chaves-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-porta-chaves-texto small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.ac-porta-chaves-texto b {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-porta-chaves-argola {
+    transition: none;
+  }
+}
+
+/* ===================== LISTA (mais alugados, contatos) ===================== */
+.ac-lista {
+  overflow: hidden;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.ac-lista-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px;
+  color: var(--ink);
+  text-align: left;
+}
+
+.ac-lista-item + .ac-lista-item,
+.ac-lista > li + li {
+  border-top: 1px solid var(--line);
+}
+
+a.ac-lista-item:hover {
+  background: #f7f9fb;
+}
+
+.ac-lista-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-lista-texto b {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ac-lista-texto span {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ac-lista-preco {
+  text-align: right;
+  flex: none;
+}
+
+.ac-lista-preco b {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.ac-lista-preco span {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* Miniatura do carro na lista: 64 × 44, foto ou desenho pequeno */
+.ac-miniatura {
+  width: 64px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 10px;
+  flex: none;
+}
+
+.ac-miniatura .ac-foto-sem {
+  padding: 0;
+}
+
+.ac-miniatura .ac-foto-sem svg {
+  height: 22px;
+  min-height: 0;
+}
+
+/* Ícone redondo dos contatos da ajuda */
+.ac-lista-icone {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  flex: none;
+}
+
+/* Chips logo abaixo da barra da categoria */
+.ac-chips-categoria {
+  padding-top: 16px;
+  padding-bottom: 2px;
+}
+
+/* Busca do início, logo abaixo do topo */
+.ac-busca-inicio {
+  margin-top: 16px;
+}
+
+/* ===================== ORDENAÇÃO E RESULTADO ===================== */
+.ac-ordem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+
+.ac-ordem p {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ac-ordem select {
+  height: 38px;
+  padding: 0 32px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16' fill='none' stroke='%234D5663' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  appearance: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Linha da busca ativa ("Busca: onix" · Limpar busca) */
+.ac-busca-ativa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.ac-busca-ativa button {
+  min-height: 38px;
+}
+
+.ac-vazio {
+  padding: 24px 16px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line);
+  background: var(--paper);
+  font-size: 14px;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+/* ===================== FOLHA (seletor de datas) ===================== */
+/* <dialog> que sobe do rodapé no celular e fica no centro no computador */
+.ac-folha {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 24px);
+  margin: auto auto 0;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: var(--r-top) var(--r-top) 0 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ac-folha::backdrop {
+  background: rgba(21, 25, 31, 0.45);
+}
+
+@media (min-width: 600px) {
+  .ac-folha {
+    margin: auto;
+    border-radius: var(--r-top);
+  }
+}
+
+.ac-folha-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ac-folha-topo h2 {
+  flex: 1;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ac-folha-fechar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--ground);
+  color: var(--ink);
+  flex: none;
+}
+
+.ac-folha fieldset {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.ac-folha legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* Dia e hora lado a lado */
+.ac-folha-par {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+}
+
+.ac-folha-par .ac-campo + .ac-campo {
+  margin-top: 0;
+}
+
+.ac-folha-erro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+/* ===================== PERGUNTAS (ajuda) ===================== */
+.ac-pergunta + .ac-pergunta {
+  border-top: 1px solid var(--line);
+}
+
+.ac-pergunta summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ac-pergunta summary::-webkit-details-marker {
+  display: none;
+}
+
+.ac-pergunta summary span {
+  flex: 1;
+}
+
+.ac-pergunta summary svg {
+  color: var(--ink-2);
+  transition: transform 0.15s;
+}
+
+.ac-pergunta[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.ac-pergunta p {
+  padding: 0 14px 14px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-pergunta summary svg {
+    transition: none;
+  }
 }

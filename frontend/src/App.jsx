@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Routes, Route, Navigate, useParams } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import { sessaoSalva, ehEquipe } from './services/api'
 import Navbar from './components/Navbar'
 import Rodape from './components/Rodape'
@@ -11,9 +11,22 @@ import MeusPedidos from './pages/MeusPedidos'
 import PedidosAgente from './pages/PedidosAgente'
 import Clientes from './pages/Clientes'
 import Frota from './pages/Frota'
+import LayoutVitrine from './vitrine/LayoutVitrine'
+import Inicio from './vitrine/Inicio'
+import Categoria from './vitrine/Categoria'
+import Ajuda from './vitrine/Ajuda'
 
 // Página de revisão visual dos componentes: só existe em desenvolvimento (fica fora do build)
 const PaginaComponentes = import.meta.env.DEV ? lazy(() => import('./dev/PaginaComponentes')) : null
+
+// Telas da vitrine nova: têm topo e abas próprios, sem o menu e o rodapé antigos
+const VITRINE_NOVA = /^\/l\/[^/]+(\/(carros|ajuda))?\/?$/
+
+// "Meus aluguéis" só ganha tela nova na Task 8; até lá leva para a tela antiga de pedidos
+function RedirecionarAlugueis() {
+  const { slug } = useParams()
+  return <Navigate to={'/l/' + slug + '/pedidos'} replace />
+}
 
 // Rota protegida do cliente: pega o slug da própria URL e exige que a sessão seja dessa locadora
 function PaginaDoCliente({ sessao, children }) {
@@ -32,6 +45,8 @@ function PaginaDoCliente({ sessao, children }) {
 function App() {
   // Começa com a sessão que ficou salva no navegador (se já tinha feito login)
   const [sessao, setSessao] = useState(sessaoSalva())
+  const { pathname } = useLocation()
+  const comMenu = sessao && !VITRINE_NOVA.test(pathname)
 
   // Para onde "/" leva: só existe atalho em desenvolvimento
   function inicio() {
@@ -44,7 +59,7 @@ function App() {
   return (
     <>
       {/* Menu e rodapé só aparecem depois do login */}
-      {sessao && <Navbar sessao={sessao} setSessao={setSessao} />}
+      {comMenu && <Navbar sessao={sessao} setSessao={setSessao} />}
 
       <Routes>
         <Route
@@ -59,6 +74,14 @@ function App() {
             )
           }
         />
+
+        {/* Vitrine pública (sem login) */}
+        <Route path="/l/:slug" element={<LayoutVitrine />}>
+          <Route index element={<Inicio />} />
+          <Route path="carros" element={<Categoria />} />
+          <Route path="ajuda" element={<Ajuda />} />
+        </Route>
+        <Route path="/l/:slug/alugueis" element={<RedirecionarAlugueis />} />
 
         {/* Entrada e cadastro */}
         <Route path="/l/:slug/entrar" element={<Login equipe={false} setSessao={setSessao} />} />
@@ -123,7 +146,7 @@ function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      {sessao && <Rodape />}
+      {comMenu && <Rodape />}
     </>
   )
 }

@@ -1,0 +1,85 @@
+import { useContext, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Outlet, useLocation, useParams } from 'react-router-dom'
+import { buscarLocadora } from '../services/api'
+import Aviso from '../ui/Aviso'
+import BarraAbas from '../ui/BarraAbas'
+import { aplicarTema } from '../utils/tema'
+import { enderecoVitrine } from '../utils/vitrine'
+import { ContextoVitrine, useDatasDaVitrine } from './contexto'
+
+// Vitrine pública da locadora (/l/:slug): carrega a locadora, aplica a cor dela, mostra a barra
+// de abas e entrega a locadora às telas filhas pelo contexto (useLocadora e useDatasDaVitrine,
+// em ./contexto).
+
+// Põe o conteúdo (o porta-chaves) na doca fixa, logo acima das abas
+export function NaDoca({ children }) {
+  const { vaga } = useContext(ContextoVitrine)
+  return vaga ? createPortal(children, vaga) : null
+}
+
+function LayoutVitrine() {
+  const { slug } = useParams()
+  const { pathname } = useLocation()
+  const { retirada, devolucao } = useDatasDaVitrine()
+  const [carga, setCarga] = useState({ slug: null, locadora: null, erro: null })
+  const [vaga, setVaga] = useState(null)
+
+  useEffect(() => {
+    let ativo = true
+    buscarLocadora(slug)
+      .then((locadora) => {
+        if (!ativo) return
+        aplicarTema(locadora.tema)
+        setCarga({ slug, locadora, erro: null })
+      })
+      .catch((erro) => {
+        if (ativo) setCarga({ slug, locadora: null, erro })
+      })
+    return () => {
+      ativo = false
+    }
+  }, [slug])
+
+  const contexto = useMemo(() => ({ locadora: carga.locadora, vaga }), [carga.locadora, vaga])
+
+  if (carga.slug !== slug) {
+    return <div className="ac" aria-busy="true" />
+  }
+
+  if (carga.erro) {
+    const naoExiste = carga.erro.status === 404
+    return (
+      <div className="ac">
+        <main className="ac-coluna ac-calha" style={{ paddingTop: 48 }}>
+          <Aviso
+            tom="atencao"
+            icone="alerta"
+            titulo={naoExiste ? 'Não encontramos esta locadora.' : 'Não deu para abrir a vitrine.'}
+          >
+            {naoExiste ? 'Confira o endereço que você recebeu.' : carga.erro.message}
+          </Aviso>
+        </main>
+      </div>
+    )
+  }
+
+  const base = '/l/' + slug
+  const naAjuda = pathname.replace(/\/$/, '').endsWith('/ajuda')
+  const abas = [
+    { rotulo: 'Início', icone: 'inicio', para: enderecoVitrine(base, retirada, devolucao), ativa: !naAjuda },
+    { rotulo: 'Meus aluguéis', icone: 'chave', para: enderecoVitrine(base + '/alugueis', retirada, devolucao) },
+    { rotulo: 'Ajuda', icone: 'ajuda', para: enderecoVitrine(base + '/ajuda', retirada, devolucao), ativa: naAjuda },
+  ]
+
+  return (
+    <ContextoVitrine.Provider value={contexto}>
+      <div className="ac">
+        <Outlet />
+        <BarraAbas abas={abas} acima={<div className="ac-doca-vaga" ref={setVaga} />} />
+      </div>
+    </ContextoVitrine.Provider>
+  )
+}
+
+export default LayoutVitrine

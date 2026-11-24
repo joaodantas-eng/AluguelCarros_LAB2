@@ -68,7 +68,9 @@ async function lerResposta(resposta) {
 
   if (!resposta.ok) {
     const mensagem = dados && dados.mensagem ? dados.mensagem : 'Erro ' + resposta.status
-    throw new Error(mensagem)
+    const erro = new Error(mensagem)
+    erro.status = resposta.status // a vitrine usa o 404 para "locadora não encontrada"
+    throw erro
   }
 
   return dados
