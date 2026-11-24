@@ -15,12 +15,15 @@ import LayoutVitrine from './vitrine/LayoutVitrine'
 import Inicio from './vitrine/Inicio'
 import Categoria from './vitrine/Categoria'
 import Ajuda from './vitrine/Ajuda'
+import PaginaCarro from './vitrine/PaginaCarro'
+import RevisarPedido from './vitrine/RevisarPedido'
+import PedidoEnviado from './vitrine/PedidoEnviado'
 
 // Página de revisão visual dos componentes: só existe em desenvolvimento (fica fora do build)
 const PaginaComponentes = import.meta.env.DEV ? lazy(() => import('./dev/PaginaComponentes')) : null
 
 // Telas da vitrine nova: têm topo e abas próprios, sem o menu e o rodapé antigos
-const VITRINE_NOVA = /^\/l\/[^/]+(\/(carros|ajuda))?\/?$/
+const VITRINE_NOVA = /^\/l\/[^/]+(\/(carros|ajuda)|\/(carros|pedir|pedido)\/[^/]+)?\/?$/
 
 // "Meus aluguéis" só ganha tela nova na Task 8; até lá leva para a tela antiga de pedidos
 function RedirecionarAlugueis() {
@@ -80,6 +83,9 @@ function App() {
           <Route index element={<Inicio />} />
           <Route path="carros" element={<Categoria />} />
           <Route path="ajuda" element={<Ajuda />} />
+          <Route path="carros/:id" element={<PaginaCarro />} />
+          <Route path="pedir/:id" element={<RevisarPedido sessao={sessao} setSessao={setSessao} />} />
+          <Route path="pedido/:pedidoId" element={<PedidoEnviado sessao={sessao} />} />
         </Route>
         <Route path="/l/:slug/alugueis" element={<RedirecionarAlugueis />} />
 

@@ -1292,3 +1292,366 @@ a.ac-lista-item:hover {
     transition: none;
   }
 }
+
+/* ===================== GALERIA (página do carro) ===================== */
+/* Faixa de 250px no tom soft da categoria; as fotos correm na horizontal com scroll-snap (dedo) */
+.ac-galeria {
+  position: relative;
+  height: 250px;
+  background: var(--cat-soft);
+}
+
+.ac-galeria-trilho {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.ac-galeria-trilho::-webkit-scrollbar {
+  display: none;
+}
+
+.ac-galeria-trilho > li {
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: start;
+}
+
+.ac-galeria-trilho img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ac-galeria-voltar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 1;
+}
+
+.ac-galeria .ac-numero-frota {
+  position: absolute;
+  top: 22px;
+  right: 14px;
+  z-index: 1;
+}
+
+.ac-galeria-seta {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+}
+
+.ac-galeria-seta:disabled {
+  opacity: 0.4;
+}
+
+.ac-galeria-anterior {
+  left: 14px;
+}
+
+.ac-galeria-proxima {
+  right: 14px;
+}
+
+.ac-galeria-contador {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 1;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(21, 25, 31, 0.72);
+  color: var(--on-brand);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ===================== PÁGINA DO CARRO ===================== */
+.ac-carro-sec {
+  padding: 16px 18px 0;
+}
+
+.ac-carro-titulo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ac-carro-titulo > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-carro-titulo span {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ac-carro-titulo .ac-preco span {
+  font-size: 12px;
+}
+
+.ac-carro-titulo .ac-preco b {
+  font-size: 26px;
+  line-height: 30px;
+}
+
+/* Especificações em 3 colunas iguais */
+.ac-specs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.ac-spec {
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ac-spec svg {
+  margin-bottom: 6px;
+  color: var(--cat);
+}
+
+.ac-carro-sec .ac-aviso {
+  margin-top: 12px;
+}
+
+/* Lista de itens (incluídos e documentos): papel com fio e linhas separadas */
+.ac-itens {
+  overflow: hidden;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.ac-itens li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ac-itens li + li {
+  border-top: 1px solid var(--line);
+}
+
+.ac-itens svg {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.ac-itens-ok svg {
+  color: var(--ok);
+}
+
+.ac-nota {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--ink-2);
+}
+
+/* Barra de compra: ocupa o lugar do porta-chaves na doca (total + botão) */
+.ac-barra-compra-total b {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.ac-barra-compra-total span {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ===================== REVISAR PEDIDO ===================== */
+.ac-revisar .ac-chaveiro {
+  margin-top: 16px;
+}
+
+.ac-secao-nota {
+  margin: -4px 18px 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ac-secao-nota .ac-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+}
+
+.ac-cadastro {
+  min-width: 0;
+  margin: 4px 0 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border: 0;
+}
+
+.ac-dados {
+  padding: 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.ac-dados b {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ac-dados span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Bloco "Documentos pelo WhatsApp" */
+.ac-wa {
+  padding: 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.ac-wa-topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ac-wa-icone {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  flex: none;
+}
+
+.ac-wa-topo b {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ac-wa-topo span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ac-wa ul {
+  margin: 10px 0 0 42px;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.ac-wa-seguro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0 42px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.ac-revisar .ac-aviso,
+.ac-revisar .ac-marcar {
+  margin-top: 16px;
+}
+
+.ac-marcar .ac-link {
+  font-size: inherit;
+}
+
+.ac-envio {
+  padding: 16px 0;
+}
+
+.ac-envio .ac-aviso {
+  margin: 0 0 12px;
+}
+
+.ac-aviso-acao {
+  margin-top: 10px;
+}
+
+/* Texto das regras na folha: quebra de linha como a locadora escreveu */
+.ac-folha-texto {
+  max-height: 60dvh;
+  overflow-y: auto;
+  margin-bottom: 16px;
+  font-size: 14px;
+  line-height: 21px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* ===================== PEDIDO ENVIADO ===================== */
+.ac-enviado {
+  padding-top: 32px;
+  text-align: center;
+}
+
+.ac-enviado-icone {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.ac-enviado-aprovado .ac-enviado-icone {
+  background: var(--ok);
+}
+
+.ac-enviado p {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--ink-2);
+}
+
+.ac-enviado .ac-chaveiro {
+  margin-top: 20px;
+}
+
+.ac-enviado-acoes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.ac-enviado-acoes .ac-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+}
