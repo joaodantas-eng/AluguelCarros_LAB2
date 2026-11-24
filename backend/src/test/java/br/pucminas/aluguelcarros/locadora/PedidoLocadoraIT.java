@@ -38,6 +38,7 @@ import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PapelFuncionario;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.SituacaoCliente;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
@@ -338,6 +339,74 @@ class PedidoLocadoraIT {
         mvc.perform(comToken(get("/api/locadora/pedidos?status=VOANDO"), tokenAtendente))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("Status inválido: VOANDO"));
+    }
+
+    @Test
+    void aprovarComAprovarClienteMudaSituacao() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true,\"aprovarCliente\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("APROVADO"));
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.APROVADO);
+    }
+
+    @Test
+    void aprovarSemAprovarClienteNaoMuda() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true,\"aprovarCliente\":false}"))
+            .andExpect(status().isOk());
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.AGUARDANDO);
+    }
+
+    @Test
+    void reprovarIgnoraAprovarCliente() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":false,\"parecer\":\"Sem CNH\",\"aprovarCliente\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("REPROVADO"));
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.AGUARDANDO);
+    }
+
+    @Test
+    void pedidoDaEquipeTrazSituacaoDoCliente() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
+
+        mvc.perform(comToken(get("/api/locadora/pedidos?status=EM_ANALISE"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].id").value(id))
+            .andExpect(jsonPath("$.content[0].situacaoCliente").value("AGUARDANDO"));
+    }
+
+    @Test
+    void equipeMudaSituacaoDoCliente() throws Exception {
+        mvc.perform(comToken(patch("/api/locadora/clientes/" + ana.getId() + "/situacao"), tokenAtendente)
+                .content("{\"situacao\":\"BLOQUEADO\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(ana.getId()))
+            .andExpect(jsonPath("$.situacao").value("BLOQUEADO"));
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.BLOQUEADO);
+    }
+
+    @Test
+    void situacaoAguardandoDa400() throws Exception {
+        mvc.perform(comToken(patch("/api/locadora/clientes/" + ana.getId() + "/situacao"), tokenAtendente)
+                .content("{\"situacao\":\"AGUARDANDO\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Escolha aprovar ou bloquear"));
+    }
+
+    @Test
+    void situacaoDeClienteDeOutraLocadoraDa404() throws Exception {
+        mvc.perform(comToken(patch("/api/locadora/clientes/" + clienteDeB.getId() + "/situacao"), tokenAtendente)
+                .content("{\"situacao\":\"APROVADO\"}"))
+            .andExpect(status().isNotFound());
+        assertThat(clientes.findById(clienteDeB.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.AGUARDANDO);
     }
 
     private void definirAgora(LocalDateTime agora) {

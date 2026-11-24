@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.pucminas.aluguelcarros.exception.AcessoNegadoException;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
 import jakarta.validation.Valid;
 
@@ -50,6 +51,16 @@ public class AutomovelLocadoraController {
     public AutomovelLocadoraResponse atualizar(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
             @Valid @RequestBody AutomovelRequest dados) {
         return service.atualizar(UsuarioLogado.de(jwt), id, dados);
+    }
+
+    // Só o dono devolve um carro desativado à vitrine
+    @PostMapping("/{id}/reativar")
+    public AutomovelLocadoraResponse reativar(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        UsuarioLogado logado = UsuarioLogado.de(jwt);
+        if (!UsuarioLogado.DONO.equals(logado.perfil())) {
+            throw new AcessoNegadoException("Só o dono pode reativar um carro");
+        }
+        return service.reativar(logado, id);
     }
 
     // Sem pedidos: exclui (204). Com pedidos: só desativa e devolve o carro (200)

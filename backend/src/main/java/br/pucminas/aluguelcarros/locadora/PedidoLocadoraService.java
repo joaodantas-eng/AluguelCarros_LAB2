@@ -19,6 +19,7 @@ import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.SituacaoCliente;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
@@ -66,6 +67,9 @@ public class PedidoLocadoraService {
         pedido.setStatus(dados.aprovado() ? StatusPedido.APROVADO : StatusPedido.REPROVADO);
         pedido.setAvaliadoPor(avaliador);
         pedido.setParecer(parecer.isEmpty() ? null : parecer);
+        if (dados.aprovado() && Boolean.TRUE.equals(dados.aprovarCliente())) {
+            pedido.getCliente().setSituacao(SituacaoCliente.APROVADO);
+        }
         return PedidoResponse.paraEquipe(pedido);
     }
 

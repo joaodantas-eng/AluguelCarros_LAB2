@@ -10,5 +10,6 @@ public record PedidoRequest(
         @NotNull(message = "Informe o automóvel") Long automovelId,
         @NotNull(message = "Informe a data de retirada") LocalDateTime retirada,
         @NotNull(message = "Informe a data de devolução") LocalDateTime devolucao,
-        @Size(max = 500, message = "A observação pode ter no máximo 500 caracteres") String observacao) {
+        @Size(max = 500, message = "A observação pode ter no máximo 500 caracteres") String observacao,
+        Boolean aceitouRegras) {
 }

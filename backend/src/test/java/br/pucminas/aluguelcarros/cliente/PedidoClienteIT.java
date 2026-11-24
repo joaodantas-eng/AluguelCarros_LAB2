@@ -42,7 +42,9 @@ import br.pucminas.aluguelcarros.model.Categoria;
 import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.DocumentoExigido;
 import br.pucminas.aluguelcarros.model.Locadora;
+import br.pucminas.aluguelcarros.model.ModoAprovacao;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.SituacaoCliente;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
@@ -374,6 +376,109 @@ class PedidoClienteIT {
 
         assertThat(clientes.findById(ana.getId())).isEmpty();
         assertThat(pedidos.findById(id)).isEmpty();
+    }
+
+    private static final String PEDIDO_PADRAO_RETIRADA = "2026-12-12T09:00";
+    private static final String PEDIDO_PADRAO_DEVOLUCAO = "2026-12-14T09:00";
+
+    @Test
+    void clienteBloqueadoNaoPede() throws Exception {
+        ana.setSituacao(SituacaoCliente.BLOQUEADO);
+        clientes.save(ana);
+        long antes = pedidos.count();
+
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                .content(pedido(onix.getId(), PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO, null)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Seu cadastro está bloqueado. Fale com a locadora pelo WhatsApp."));
+        assertThat(pedidos.count()).isEqualTo(antes);
+    }
+
+    @Test
+    void regrasExigemAceite() throws Exception {
+        locadoraA.setRegrasAluguel("Devolver com o tanque cheio.");
+        locadoras.save(locadoraA);
+
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                .content(pedido(onix.getId(), PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO, null)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Aceite as regras de aluguel da locadora para enviar o pedido"));
+
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                .content(pedidoComAceite(onix.getId(), PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO, true)))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void semRegrasNaoExigeAceite() throws Exception {
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                .content(pedido(onix.getId(), PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO, null)))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void modoClienteClienteAprovadoSaiAprovado() throws Exception {
+        configurar(ModoAprovacao.POR_CLIENTE, SituacaoCliente.APROVADO, false);
+
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                .content(pedido(onix.getId(), PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO, null)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("APROVADO"))
+            .andExpect(jsonPath("$.parecer").value("Aprovado automaticamente: cliente já aprovado"));
+        PedidoAluguel salvo = pedidos.findByClienteIdOrderByIdDesc(ana.getId()).getFirst();
+        assertThat(salvo.getAvaliadoPor()).isNull();
+    }
+
+    @Test
+    void modoMistoCarroComAprovacaoPropriaFicaEmAnalise() throws Exception {
+        configurar(ModoAprovacao.MISTO, SituacaoCliente.APROVADO, true);
+
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                .content(pedido(onix.getId(), PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO, null)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("EM_ANALISE"));
+    }
+
+    @Test
+    void modoClienteClienteNovoFicaEmAnalise() throws Exception {
+        configurar(ModoAprovacao.POR_CLIENTE, SituacaoCliente.AGUARDANDO, false);
+
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                .content(pedido(onix.getId(), PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO, null)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("EM_ANALISE"));
+    }
+
+    @Test
+    void perfilMostraSituacao() throws Exception {
+        mvc.perform(comToken(get("/api/cliente/perfil"), tokenAna))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.situacao").value("AGUARDANDO"));
+    }
+
+    @Test
+    void pedidoMostraCaucaoDoCarro() throws Exception {
+        onix.setCaucao(new BigDecimal("500.00"));
+        automoveis.save(onix);
+
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                .content(pedido(onix.getId(), PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO, null)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.caucao").value(500.00));
+    }
+
+    private void configurar(ModoAprovacao modo, SituacaoCliente situacao, boolean aprovacaoPropria) {
+        locadoraA.setModoAprovacao(modo);
+        locadoras.save(locadoraA);
+        ana.setSituacao(situacao);
+        clientes.save(ana);
+        onix.setAprovacaoPropria(aprovacaoPropria);
+        automoveis.save(onix);
+    }
+
+    private static String pedidoComAceite(Long automovelId, String retirada, String devolucao, boolean aceitou) {
+        return "{\"automovelId\":" + automovelId + ",\"retirada\":\"" + retirada + "\",\"devolucao\":\""
+                + devolucao + "\",\"aceitouRegras\":" + aceitou + "}";
     }
 
     private Long criar(String token, String retirada, String devolucao) throws Exception {

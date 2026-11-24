@@ -11,9 +11,12 @@ import br.pucminas.aluguelcarros.dto.PedidoResponse;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Cliente;
+import br.pucminas.aluguelcarros.model.Locadora;
+import br.pucminas.aluguelcarros.model.SituacaoCliente;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.pedido.DisponibilidadeService;
+import br.pucminas.aluguelcarros.regras.Aprovacao;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
@@ -38,12 +41,25 @@ public class PedidoClienteService {
     @Transactional
     public PedidoResponse criar(UsuarioLogado usuario, PedidoRequest dados) {
         Cliente cliente = clienteLogado(clientes, usuario);
+        if (cliente.getSituacao() == SituacaoCliente.BLOQUEADO) {
+            throw new RegraNegocioException("Seu cadastro está bloqueado. Fale com a locadora pelo WhatsApp.");
+        }
+        Locadora locadora = cliente.getLocadora();
+        if (locadora.getRegrasAluguel() != null && !Boolean.TRUE.equals(dados.aceitouRegras())) {
+            throw new RegraNegocioException("Aceite as regras de aluguel da locadora para enviar o pedido");
+        }
         PedidoAluguel pedido = new PedidoAluguel();
         disponibilidade.reservar(pedido, usuario.locadoraId(), dados.automovelId(), dados.retirada(), dados.devolucao());
-        pedido.setLocadora(cliente.getLocadora());
+        pedido.setLocadora(locadora);
         pedido.setCliente(cliente);
         pedido.setObservacao(dados.observacao());
-        pedido.setStatus(StatusPedido.EM_ANALISE);
+        if (Aprovacao.saiAprovado(locadora.getModoAprovacao(), cliente.getSituacao(),
+                pedido.getAutomovel().isAprovacaoPropria())) {
+            pedido.setStatus(StatusPedido.APROVADO);
+            pedido.setParecer("Aprovado automaticamente: cliente já aprovado");
+        } else {
+            pedido.setStatus(StatusPedido.EM_ANALISE);
+        }
         pedido.setCriadoEm(LocalDateTime.now(relogio));
         return PedidoResponse.paraCliente(pedidos.save(pedido));
     }

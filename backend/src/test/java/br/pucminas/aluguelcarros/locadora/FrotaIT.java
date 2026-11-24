@@ -37,6 +37,7 @@ import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PapelFuncionario;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
@@ -266,6 +267,95 @@ class FrotaIT {
     }
 
     @Test
+    void desativarCancelaPedidosAbertos() throws Exception {
+        PedidoAluguel emAnalise = pedidoDe(onix, StatusPedido.EM_ANALISE, 10);
+        PedidoAluguel aprovado = pedidoDe(onix, StatusPedido.APROVADO, 20);
+        PedidoAluguel devolvido = pedidoDe(onix, StatusPedido.DEVOLVIDO, -10);
+
+        mvc.perform(comToken(delete("/api/locadora/automoveis/" + onix.getId()), tokenDono))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.ativo").value(false));
+
+        for (PedidoAluguel p : List.of(emAnalise, aprovado)) {
+            PedidoAluguel atual = pedidos.findById(p.getId()).orElseThrow();
+            assertThat(atual.getStatus()).isEqualTo(StatusPedido.CANCELADO);
+            assertThat(atual.getParecer()).isEqualTo("Carro retirado da frota");
+        }
+        PedidoAluguel intacto = pedidos.findById(devolvido.getId()).orElseThrow();
+        assertThat(intacto.getStatus()).isEqualTo(StatusPedido.DEVOLVIDO);
+        assertThat(intacto.getParecer()).isNull();
+    }
+
+    @Test
+    void donoReativaCarro() throws Exception {
+        pedidoDe(onix, StatusPedido.DEVOLVIDO, -10);
+        onix.setAtivo(false);
+        automoveis.save(onix);
+
+        mvc.perform(comToken(post("/api/locadora/automoveis/" + onix.getId() + "/reativar"), tokenAtendente))
+            .andExpect(status().isForbidden());
+
+        mvc.perform(comToken(post("/api/locadora/automoveis/" + onix.getId() + "/reativar"), tokenDono))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(onix.getId()))
+            .andExpect(jsonPath("$.ativo").value(true));
+        assertThat(automoveis.findById(onix.getId()).orElseThrow().isAtivo()).isTrue();
+
+        mvc.perform(comToken(post("/api/locadora/automoveis/" + onix.getId() + "/reativar"), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Este carro já está ativo"));
+    }
+
+    @Test
+    void reativarCarroDeOutraLocadoraDa404() throws Exception {
+        carroDeB.setAtivo(false);
+        automoveis.save(carroDeB);
+
+        mvc.perform(comToken(post("/api/locadora/automoveis/" + carroDeB.getId() + "/reativar"), tokenDono))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void itensIncluidosValidados() throws Exception {
+        String onze = String.join(",", java.util.Collections.nCopies(11, "\"Item\""));
+        mvc.perform(comToken(post("/api/locadora/automoveis"), tokenDono)
+                .content(carroJsonComExtras("ABC1D23", 7, "[" + onze + "]", null, false, false)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Inclua no máximo 10 itens"));
+
+        String longo = "\"" + "x".repeat(61) + "\"";
+        mvc.perform(comToken(post("/api/locadora/automoveis"), tokenDono)
+                .content(carroJsonComExtras("ABC1D23", 7, "[" + longo + "]", null, false, false)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Cada item pode ter no máximo 60 caracteres"));
+
+        mvc.perform(comToken(post("/api/locadora/automoveis"), tokenDono)
+                .content(carroJsonComExtras("ABC1D23", 7, "[\"  Seguro básico \",\"\"]", null, false, false)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.itensIncluidos.length()").value(1))
+            .andExpect(jsonPath("$.itensIncluidos[0]").value("Seguro básico"));
+    }
+
+    @Test
+    void caucaoEArCondicionadoVoltamNaResposta() throws Exception {
+        mvc.perform(comToken(post("/api/locadora/automoveis"), tokenDono)
+                .content(carroJsonComExtras("ABC1D23", 7, "[\"Seguro\",\"GPS\"]", "500.00", true, true)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.caucao").value(500.00))
+            .andExpect(jsonPath("$.arCondicionado").value(true))
+            .andExpect(jsonPath("$.aprovacaoPropria").value(true))
+            .andExpect(jsonPath("$.itensIncluidos[0]").value("Seguro"))
+            .andExpect(jsonPath("$.itensIncluidos[1]").value("GPS"));
+    }
+
+    @Test
+    void caucaoNegativaDa400() throws Exception {
+        mvc.perform(comToken(post("/api/locadora/automoveis"), tokenDono)
+                .content(carroJsonComExtras("ABC1D23", 7, "[]", "-1", false, false)))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void isolamento() throws Exception {
         mvc.perform(comToken(get("/api/locadora/automoveis/" + carroDeB.getId()), tokenDono))
             .andExpect(status().isNotFound());
@@ -355,6 +445,30 @@ class FrotaIT {
                 + "\",\"numeroFrota\":" + frota + ",\"categoria\":\"HATCH\",\"cambio\":\"MANUAL\",\"lugares\":5,"
                 + "\"malas\":2,\"valorDiaria\":" + diaria + ",\"documentosExigidos\":" + documentos
                 + (observacao == null ? "" : ",\"observacaoDocumentos\":\"" + observacao + "\"") + "}";
+    }
+
+    private PedidoAluguel pedidoDe(Automovel carro, StatusPedido status, int diasAFrente) {
+        PedidoAluguel p = new PedidoAluguel();
+        p.setLocadora(carro.getLocadora());
+        p.setCliente(ana);
+        p.setAutomovel(carro);
+        p.setRetirada(AGORA.plusDays(diasAFrente));
+        p.setDevolucao(AGORA.plusDays(diasAFrente + 2));
+        p.setCriadoEm(AGORA);
+        p.setStatus(status);
+        p.setValorDiaria(carro.getValorDiaria());
+        p.setQuantidadeDiarias(2);
+        p.setValorTotal(new BigDecimal("438.00"));
+        return pedidos.save(p);
+    }
+
+    private static String carroJsonComExtras(String placa, int frota, String itens, String caucao,
+            boolean arCondicionado, boolean aprovacaoPropria) {
+        return "{\"marca\":\"Chevrolet\",\"modelo\":\"Onix\",\"ano\":2024,\"cor\":\"Branco\",\"placa\":\"" + placa
+                + "\",\"numeroFrota\":" + frota + ",\"categoria\":\"HATCH\",\"cambio\":\"MANUAL\",\"lugares\":5,"
+                + "\"malas\":2,\"valorDiaria\":300.00,\"documentosExigidos\":[],\"itensIncluidos\":" + itens
+                + (caucao == null ? "" : ",\"caucao\":" + caucao)
+                + ",\"arCondicionado\":" + arCondicionado + ",\"aprovacaoPropria\":" + aprovacaoPropria + "}";
     }
 
     private static String configJson(String nome, String cor, String telefone, String whatsapp, int intervalo) {

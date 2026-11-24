@@ -2,7 +2,9 @@ package br.pucminas.aluguelcarros.locadora;
 
 import java.time.Clock;
 import java.time.Year;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -20,6 +22,8 @@ import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Automovel;
 import br.pucminas.aluguelcarros.model.DocumentoExigido;
 import br.pucminas.aluguelcarros.model.Locadora;
+import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
@@ -31,6 +35,8 @@ public class AutomovelLocadoraService {
     static final String PLACA_REPETIDA = "Já existe um carro com esta placa";
     static final String FROTA_REPETIDA = "Já existe um carro com este número de frota";
     private static final int ANO_MINIMO = 1990;
+    private static final int MAXIMO_ITENS = 10;
+    private static final int MAXIMO_CARACTERES_ITEM = 60;
 
     private final AutomovelRepository automoveis;
     private final LocadoraRepository locadoras;
@@ -98,16 +104,34 @@ public class AutomovelLocadoraService {
         return salvar(carro);
     }
 
-    /** Vazio quando o carro foi excluído; com o carro (desativado) quando ele já teve pedidos. */
+    /**
+     * Vazio quando o carro foi excluído; com o carro (desativado) quando ele já teve pedidos.
+     * Ao desativar, os pedidos ainda em aberto (em análise ou aprovados) são cancelados.
+     */
     @Transactional
     public Optional<AutomovelLocadoraResponse> excluir(UsuarioLogado logado, Long id) {
         Automovel carro = carroDaLocadora(logado, id);
         if (pedidos.existsByAutomovelId(id)) {
             carro.setAtivo(false);
+            for (PedidoAluguel pedido : pedidos.findByAutomovelIdAndStatusIn(id,
+                    EnumSet.of(StatusPedido.EM_ANALISE, StatusPedido.APROVADO))) {
+                pedido.setStatus(StatusPedido.CANCELADO);
+                pedido.setParecer("Carro retirado da frota");
+            }
             return Optional.of(AutomovelLocadoraResponse.de(automoveis.save(carro)));
         }
         automoveis.delete(carro);
         return Optional.empty();
+    }
+
+    @Transactional
+    public AutomovelLocadoraResponse reativar(UsuarioLogado logado, Long id) {
+        Automovel carro = carroDaLocadora(logado, id);
+        if (carro.isAtivo()) {
+            throw new RegraNegocioException("Este carro já está ativo");
+        }
+        carro.setAtivo(true);
+        return AutomovelLocadoraResponse.de(automoveis.save(carro));
     }
 
     // Id de outra locadora responde 404, igual a um id que não existe
@@ -153,6 +177,23 @@ public class AutomovelLocadoraService {
         carro.setObservacaoDocumentos(observacao == null || observacao.isBlank() ? null : observacao.trim());
         carro.setCodigoFipe(textoOuNulo(dados.codigoFipe()));
         carro.setCombustivel(textoOuNulo(dados.combustivel()));
+        carro.setCaucao(dados.caucao());
+        carro.setItensIncluidos(itensLimpos(dados.itensIncluidos()));
+        carro.setArCondicionado(Boolean.TRUE.equals(dados.arCondicionado()));
+        carro.setAprovacaoPropria(Boolean.TRUE.equals(dados.aprovacaoPropria()));
+    }
+
+    // Tira os espaços das pontas, descarta os vazios e confere os limites
+    private static List<String> itensLimpos(List<String> itens) {
+        List<String> limpos = itens == null ? List.of()
+                : itens.stream().filter(i -> i != null).map(String::trim).filter(i -> !i.isEmpty()).toList();
+        if (limpos.size() > MAXIMO_ITENS) {
+            throw new RegraNegocioException("Inclua no máximo " + MAXIMO_ITENS + " itens");
+        }
+        if (limpos.stream().anyMatch(i -> i.length() > MAXIMO_CARACTERES_ITEM)) {
+            throw new RegraNegocioException("Cada item pode ter no máximo " + MAXIMO_CARACTERES_ITEM + " caracteres");
+        }
+        return new ArrayList<>(limpos);
     }
 
     private static String textoOuNulo(String texto) {

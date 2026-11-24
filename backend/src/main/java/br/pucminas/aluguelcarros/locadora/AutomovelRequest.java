@@ -1,6 +1,7 @@
 package br.pucminas.aluguelcarros.locadora;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Set;
 
 import br.pucminas.aluguelcarros.model.Cambio;
@@ -14,7 +15,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** Cadastro ou edição de carro pela equipe. O limite do ano (ano atual + 1) é conferido no service, com o Clock. */
+/**
+ * Cadastro ou edição de carro pela equipe. Os itens incluídos são limpos e conferidos no service;
+ * arCondicionado e aprovacaoPropria ausentes contam como false.
+ * O limite do ano (ano atual + 1) é conferido no service, com o Clock. */
 public record AutomovelRequest(
         @NotBlank(message = "Informe a marca") @Size(max = 100, message = "A marca pode ter no máximo 100 caracteres") String marca,
         @NotBlank(message = "Informe o modelo") @Size(max = 100, message = "O modelo pode ter no máximo 100 caracteres") String modelo,
@@ -30,5 +34,7 @@ public record AutomovelRequest(
         Set<DocumentoExigido> documentosExigidos,
         @Size(max = 300, message = "A observação pode ter no máximo 300 caracteres") String observacaoDocumentos,
         @Size(max = 10, message = "O código FIPE pode ter no máximo 10 caracteres") String codigoFipe,
-        @Size(max = 30, message = "O combustível pode ter no máximo 30 caracteres") String combustivel) {
+        @Size(max = 30, message = "O combustível pode ter no máximo 30 caracteres") String combustivel,
+        @DecimalMin(value = "0", message = "A caução não pode ser negativa") @Digits(integer = 8, fraction = 2, message = "A caução pode ter no máximo 2 casas decimais") BigDecimal caucao,
+        List<String> itensIncluidos, Boolean arCondicionado, Boolean aprovacaoPropria) {
 }
