@@ -1,0 +1,131 @@
+package br.pucminas.aluguelcarros.regras;
+
+import br.pucminas.aluguelcarros.exception.RegraNegocioException;
+import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.StatusPedido;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class RegrasAluguelTest {
+
+    private static LocalDateTime dh(int dia, int hora, int min) {
+        return LocalDateTime.of(2026, 12, dia, hora, min);
+    }
+
+    private static PedidoAluguel pedido(Long id, StatusPedido status, LocalDateTime retirada,
+                                        LocalDateTime devolucao, LocalDateTime devolucaoReal) {
+        PedidoAluguel p = new PedidoAluguel();
+        p.setId(id);
+        p.setStatus(status);
+        p.setRetirada(retirada);
+        p.setDevolucao(devolucao);
+        p.setDevolucaoReal(devolucaoReal);
+        return p;
+    }
+
+    @Test
+    void diariasArredondaParaCima() {
+        assertThat(RegrasAluguel.quantidadeDiarias(dh(12, 9, 0), dh(14, 9, 0))).isEqualTo(2);
+        assertThat(RegrasAluguel.quantidadeDiarias(dh(12, 9, 0), dh(14, 9, 1))).isEqualTo(3);
+        assertThat(RegrasAluguel.quantidadeDiarias(dh(12, 9, 0), dh(12, 9, 1))).isEqualTo(1);
+    }
+
+    @Test
+    void devolucaoIgualRetiradaRecusa() {
+        assertThatThrownBy(() -> RegrasAluguel.quantidadeDiarias(dh(12, 9, 0), dh(12, 9, 0)))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A devolução precisa ser depois da retirada");
+    }
+
+    @Test
+    void totalComDuasCasas() {
+        assertThat(RegrasAluguel.valorTotal(new BigDecimal("219.00"), 2)).isEqualByComparingTo("438.00");
+        assertThat(RegrasAluguel.valorTotal(new BigDecimal("219.00"), 2).scale()).isEqualTo(2);
+    }
+
+    @Test
+    void intervaloContaEmDiasDeCalendario() {
+        PedidoAluguel p = pedido(1L, StatusPedido.APROVADO, dh(14, 9, 0), dh(15, 18, 0), null);
+        Ocupacao o = RegrasAluguel.ocupacaoDe(p, 2);
+        assertThat(o.livreAPartirDe()).isEqualTo(LocalDate.of(2026, 12, 17));
+
+        assertThat(RegrasAluguel.conflito(dh(16, 23, 59), dh(20, 9, 0), List.of(o), null))
+                .contains(LocalDate.of(2026, 12, 17));
+        assertThat(RegrasAluguel.conflito(dh(17, 0, 0), dh(20, 9, 0), List.of(o), null)).isEmpty();
+    }
+
+    @Test
+    void retiradoNaoTemFim() {
+        PedidoAluguel p = pedido(1L, StatusPedido.RETIRADO, dh(8, 9, 0), dh(10, 9, 0), null);
+        Ocupacao o = RegrasAluguel.ocupacaoDe(p, 1);
+        assertThat(o.livreAPartirDe()).isNull();
+        assertThat(RegrasAluguel.conflito(dh(20, 9, 0), dh(22, 9, 0), List.of(o), null))
+                .contains(LocalDate.MAX);
+    }
+
+    @Test
+    void devolvidoUsaDataReal() {
+        PedidoAluguel p = pedido(1L, StatusPedido.DEVOLVIDO, dh(10, 9, 0), dh(20, 9, 0), dh(12, 10, 0));
+        Ocupacao o = RegrasAluguel.ocupacaoDe(p, 1);
+        assertThat(o.livreAPartirDe()).isEqualTo(LocalDate.of(2026, 12, 13));
+        assertThat(RegrasAluguel.conflito(dh(13, 0, 0), dh(15, 0, 0), List.of(o), null)).isEmpty();
+    }
+
+    @Test
+    void ignoraOProprioPedido() {
+        Ocupacao o = new Ocupacao(7L, dh(14, 9, 0), LocalDate.of(2026, 12, 17));
+        assertThat(RegrasAluguel.conflito(dh(15, 9, 0), dh(16, 9, 0), List.of(o), 7L)).isEmpty();
+        assertThat(RegrasAluguel.conflito(dh(15, 9, 0), dh(16, 9, 0), List.of(o), 8L)).isPresent();
+    }
+
+    @Test
+    void pedidoAntesDaOcupacaoNaoConflita() {
+        Ocupacao o = new Ocupacao(1L, dh(20, 9, 0), LocalDate.of(2026, 12, 23));
+        assertThat(RegrasAluguel.conflito(dh(10, 9, 0), dh(20, 8, 0), List.of(o), null)).isEmpty();
+        assertThat(RegrasAluguel.conflito(dh(10, 9, 0), dh(20, 9, 1), List.of(o), null))
+                .isEqualTo(Optional.of(LocalDate.of(2026, 12, 23)));
+    }
+
+    @Test
+    void retornaMaiorDataLivreEntreConflitos() {
+        Ocupacao a = new Ocupacao(1L, dh(14, 9, 0), LocalDate.of(2026, 12, 17));
+        Ocupacao b = new Ocupacao(2L, dh(18, 9, 0), LocalDate.of(2026, 12, 22));
+        assertThat(RegrasAluguel.conflito(dh(15, 9, 0), dh(19, 9, 0), List.of(a, b), null))
+                .contains(LocalDate.of(2026, 12, 22));
+    }
+
+    @Test
+    void reprovadoOuCanceladoNaoOcupa() {
+        PedidoAluguel p = pedido(1L, StatusPedido.CANCELADO, dh(14, 9, 0), dh(15, 9, 0), null);
+        assertThatThrownBy(() -> RegrasAluguel.ocupacaoDe(p, 1)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void retiradaNoPassadoRecusa() {
+        Clock clock = Clock.fixed(
+                LocalDateTime.of(2026, 12, 1, 12, 0).atZone(ZoneId.of("America/Sao_Paulo")).toInstant(),
+                ZoneId.of("America/Sao_Paulo"));
+        assertThatThrownBy(() -> RegrasAluguel.validarRetiradaFutura(dh(1, 11, 59), clock))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A retirada não pode ser no passado");
+        RegrasAluguel.validarRetiradaFutura(dh(1, 12, 0), clock);
+    }
+
+    @Test
+    void mensagemFormatada() {
+        assertThat(RegrasAluguel.mensagemOcupado(LocalDate.of(2026, 12, 17)))
+                .isEqualTo("Este carro não está livre nessas datas. Livre a partir de 17/12.");
+        assertThat(RegrasAluguel.mensagemOcupado(LocalDate.MAX))
+                .isEqualTo("Este carro não está livre nessas datas. Ele ainda não foi devolvido.");
+    }
+}
