@@ -157,6 +157,25 @@ Não é preciso criar tabelas manualmente: o Hibernate cria tudo na primeira exe
 
 Clientes são criados pela tela **Cadastre-se**.
 
+### 🧪 Dados de exemplo (perfil dev)
+
+Para ver o sistema com dados, suba o back-end com o perfil `dev`:
+
+```bash
+cd backend
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+Isso carrega a **Locadora Estrela** (fictícia), com 8 carros. Endereço da vitrine: slug `estrela`.
+
+| Perfil | Login | Senha |
+|---|---|---|
+| Dono | `dono@estrela.test` | `123456` |
+| Atendente | `atendente@estrela.test` | `123456` |
+| Cliente | CPF `12345678900` | `123456` |
+
+Esses dados existem **apenas no perfil dev**; no perfil padrão (produção) nada disso é criado.
+
 ### ⚡ Como executar
 
 **Terminal 1 — back-end**
