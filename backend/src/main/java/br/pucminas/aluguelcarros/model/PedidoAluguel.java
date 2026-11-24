@@ -1,6 +1,6 @@
 package br.pucminas.aluguelcarros.model;
 
-import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -16,7 +16,8 @@ import jakarta.persistence.Table;
 
 /**
  * Pedido de aluguel feito por um cliente para um automóvel.
- * Depois é avaliado (financeiramente) por um agente.
+ * Depois é avaliado por um funcionário da locadora.
+ * Os valores (diária, quantidade e total) ficam congelados no momento do pedido.
  */
 @Entity
 @Table(name = "pedidos_aluguel")
@@ -27,6 +28,10 @@ public class PedidoAluguel {
     private Long id;
 
     @ManyToOne(optional = false)
+    @JoinColumn(name = "locadora_id")
+    private Locadora locadora;
+
+    @ManyToOne(optional = false)
     @JoinColumn(name = "cliente_id")
     private Cliente cliente;
 
@@ -35,10 +40,13 @@ public class PedidoAluguel {
     private Automovel automovel;
 
     @Column(nullable = false)
-    private LocalDate dataInicio;
+    private LocalDateTime retirada;
 
     @Column(nullable = false)
-    private LocalDate dataFim;
+    private LocalDateTime devolucao;
+
+    // Preenchida quando o pedido passa para DEVOLVIDO
+    private LocalDateTime devolucaoReal;
 
     private String observacao;
 
@@ -47,16 +55,25 @@ public class PedidoAluguel {
     private StatusPedido status = StatusPedido.EM_ANALISE;
 
     @Column(nullable = false)
-    private LocalDateTime dataCriacao = LocalDateTime.now();
+    private LocalDateTime criadoEm = LocalDateTime.now();
 
-    // Preenchidos quando um agente avalia o pedido
+    // Preenchidos quando um funcionário avalia o pedido
     @ManyToOne
-    @JoinColumn(name = "agente_avaliador_id")
-    private Agente agenteAvaliador;
+    @JoinColumn(name = "avaliado_por_id")
+    private Funcionario avaliadoPor;
 
     private String parecer;
 
-    // O cliente só pode alterar ou cancelar enquanto o pedido está em análise
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal valorDiaria;
+
+    @Column(nullable = false)
+    private Integer quantidadeDiarias;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal valorTotal;
+
+    // O cliente só pode cancelar enquanto o pedido está em análise
     public boolean podeSerAlteradoPeloCliente() {
         return status == StatusPedido.EM_ANALISE;
     }
@@ -64,17 +81,23 @@ public class PedidoAluguel {
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
+    public Locadora getLocadora() { return locadora; }
+    public void setLocadora(Locadora locadora) { this.locadora = locadora; }
+
     public Cliente getCliente() { return cliente; }
     public void setCliente(Cliente cliente) { this.cliente = cliente; }
 
     public Automovel getAutomovel() { return automovel; }
     public void setAutomovel(Automovel automovel) { this.automovel = automovel; }
 
-    public LocalDate getDataInicio() { return dataInicio; }
-    public void setDataInicio(LocalDate dataInicio) { this.dataInicio = dataInicio; }
+    public LocalDateTime getRetirada() { return retirada; }
+    public void setRetirada(LocalDateTime retirada) { this.retirada = retirada; }
 
-    public LocalDate getDataFim() { return dataFim; }
-    public void setDataFim(LocalDate dataFim) { this.dataFim = dataFim; }
+    public LocalDateTime getDevolucao() { return devolucao; }
+    public void setDevolucao(LocalDateTime devolucao) { this.devolucao = devolucao; }
+
+    public LocalDateTime getDevolucaoReal() { return devolucaoReal; }
+    public void setDevolucaoReal(LocalDateTime devolucaoReal) { this.devolucaoReal = devolucaoReal; }
 
     public String getObservacao() { return observacao; }
     public void setObservacao(String observacao) { this.observacao = observacao; }
@@ -82,12 +105,21 @@ public class PedidoAluguel {
     public StatusPedido getStatus() { return status; }
     public void setStatus(StatusPedido status) { this.status = status; }
 
-    public LocalDateTime getDataCriacao() { return dataCriacao; }
-    public void setDataCriacao(LocalDateTime dataCriacao) { this.dataCriacao = dataCriacao; }
+    public LocalDateTime getCriadoEm() { return criadoEm; }
+    public void setCriadoEm(LocalDateTime criadoEm) { this.criadoEm = criadoEm; }
 
-    public Agente getAgenteAvaliador() { return agenteAvaliador; }
-    public void setAgenteAvaliador(Agente agenteAvaliador) { this.agenteAvaliador = agenteAvaliador; }
+    public Funcionario getAvaliadoPor() { return avaliadoPor; }
+    public void setAvaliadoPor(Funcionario avaliadoPor) { this.avaliadoPor = avaliadoPor; }
 
     public String getParecer() { return parecer; }
     public void setParecer(String parecer) { this.parecer = parecer; }
+
+    public BigDecimal getValorDiaria() { return valorDiaria; }
+    public void setValorDiaria(BigDecimal valorDiaria) { this.valorDiaria = valorDiaria; }
+
+    public Integer getQuantidadeDiarias() { return quantidadeDiarias; }
+    public void setQuantidadeDiarias(Integer quantidadeDiarias) { this.quantidadeDiarias = quantidadeDiarias; }
+
+    public BigDecimal getValorTotal() { return valorTotal; }
+    public void setValorTotal(BigDecimal valorTotal) { this.valorTotal = valorTotal; }
 }

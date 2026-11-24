@@ -7,14 +7,16 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /**
- * Classe base de todos os usuários do sistema (Cliente e Agente).
- * Guarda só o que é comum: login, senha e nome.
+ * Classe base de todos os usuários do sistema (Cliente e Funcionario).
+ * Guarda só o que é comum: nome, senha e a locadora a que pertence.
  *
  * InheritanceType.JOINED: cria a tabela "usuarios" e uma tabela para cada filha
- * ("clientes" e "agentes"), ligadas pelo mesmo id.
+ * ("clientes" e "funcionarios"), ligadas pelo mesmo id.
  */
 @Entity
 @Table(name = "usuarios")
@@ -25,28 +27,30 @@ public abstract class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
-    private String login;
+    @Column(nullable = false)
+    private String nome;
 
     // A senha é salva criptografada (BCrypt), nunca em texto puro
     @Column(nullable = false)
     private String senha;
 
-    @Column(nullable = false)
-    private String nome;
+    // Todo usuário pertence a uma locadora
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "locadora_id")
+    private Locadora locadora;
 
-    // Cada filha diz qual é o seu perfil: "CLIENTE" ou "AGENTE"
+    // Cada filha diz qual é o seu perfil: "CLIENTE" ou "FUNCIONARIO"
     public abstract String getPerfil();
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
-    public String getLogin() { return login; }
-    public void setLogin(String login) { this.login = login; }
+    public String getNome() { return nome; }
+    public void setNome(String nome) { this.nome = nome; }
 
     public String getSenha() { return senha; }
     public void setSenha(String senha) { this.senha = senha; }
 
-    public String getNome() { return nome; }
-    public void setNome(String nome) { this.nome = nome; }
+    public Locadora getLocadora() { return locadora; }
+    public void setLocadora(Locadora locadora) { this.locadora = locadora; }
 }

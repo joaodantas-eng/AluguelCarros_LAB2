@@ -1,13 +1,28 @@
 package br.pucminas.aluguelcarros.repository;
 
 import java.util.List;
+import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import br.pucminas.aluguelcarros.model.Automovel;
+import jakarta.persistence.LockModeType;
 
-// O Spring Data cria a implementação sozinho a partir do nome dos métodos
 public interface AutomovelRepository extends JpaRepository<Automovel, Long> {
 
-    List<Automovel> findAllByOrderByMarcaAscModeloAsc();
+    Optional<Automovel> findByIdAndLocadoraId(Long id, Long locadoraId);
+
+    // Trava a linha do carro até o fim da transação (evita dois pedidos simultâneos no mesmo período)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Automovel a where a.id = :id")
+    Optional<Automovel> travarPorId(@Param("id") Long id);
+
+    List<Automovel> findByLocadoraIdAndAtivoTrue(Long locadoraId);
+
+    Page<Automovel> findByLocadoraId(Long locadoraId, Pageable pageable);
 }

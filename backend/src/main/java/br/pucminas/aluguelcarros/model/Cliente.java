@@ -1,59 +1,45 @@
 package br.pucminas.aluguelcarros.model;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 /**
- * Cliente (usuário individual) que faz pedidos de aluguel.
- * Guarda os dados de identificação, profissão e até 3 rendimentos.
+ * Cliente de uma locadora. Só guarda o mínimo: nome, CPF, celular e senha.
+ * O CPF é o login e é único dentro da locadora (o mesmo CPF pode existir em outra).
+ * O sistema nunca guarda documentos nem números de documentos do cliente.
  */
 @Entity
 @Table(name = "clientes")
 public class Cliente extends Usuario {
 
-    public static final int MAX_RENDIMENTOS = 3;
+    // Cópia de usuarios.locadora_id, para o banco garantir UNIQUE (locadora_id, cpf)
+    @Column(name = "locadora_id", nullable = false, updatable = false)
+    private Long locadoraId;
 
+    // 11 dígitos, só números
     @Column(nullable = false)
-    private String rg;
-
-    @Column(nullable = false, unique = true)
     private String cpf;
 
     @Column(nullable = false)
-    private String endereco;
+    private String celular;
 
-    private String profissao;
-
-    // Os rendimentos ficam numa tabela separada (cliente_rendimentos)
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "cliente_rendimentos", joinColumns = @JoinColumn(name = "cliente_id"))
-    private List<Rendimento> rendimentos = new ArrayList<>();
+    @PrePersist
+    void copiarLocadora() {
+        if (locadoraId == null && getLocadora() != null) {
+            locadoraId = getLocadora().getId();
+        }
+    }
 
     @Override
     public String getPerfil() {
         return "CLIENTE";
     }
 
-    public String getRg() { return rg; }
-    public void setRg(String rg) { this.rg = rg; }
-
     public String getCpf() { return cpf; }
     public void setCpf(String cpf) { this.cpf = cpf; }
 
-    public String getEndereco() { return endereco; }
-    public void setEndereco(String endereco) { this.endereco = endereco; }
-
-    public String getProfissao() { return profissao; }
-    public void setProfissao(String profissao) { this.profissao = profissao; }
-
-    public List<Rendimento> getRendimentos() { return rendimentos; }
-    public void setRendimentos(List<Rendimento> rendimentos) { this.rendimentos = rendimentos; }
+    public String getCelular() { return celular; }
+    public void setCelular(String celular) { this.celular = celular; }
 }
