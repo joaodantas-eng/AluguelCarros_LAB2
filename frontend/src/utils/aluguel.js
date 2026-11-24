@@ -1,0 +1,32 @@
+// Textos e regras da tela "Meus aluguéis" e do perfil (sem React, para testar).
+
+const STATUS = {
+  EM_ANALISE: { texto: 'Em análise', icone: 'relogio', tom: 'espera' },
+  APROVADO: { texto: 'Aprovado', icone: 'check', tom: 'ok' },
+  REPROVADO: { texto: 'Reprovado', icone: 'fechar', tom: 'espera' },
+  CANCELADO: { texto: 'Cancelado', icone: 'fechar', tom: 'neutro' },
+  RETIRADO: { texto: 'Retirado', icone: 'chave', tom: 'ok' },
+  DEVOLVIDO: { texto: 'Devolvido', icone: 'check', tom: 'neutro' },
+}
+
+// Todo status tem ícone e texto, nunca só cor
+export function statusDoAluguel(status) {
+  return STATUS[status] || { texto: status, icone: 'info', tom: 'neutro' }
+}
+
+// O que a pessoa pode fazer no cartão. O cancelamento pelo site é só em análise (a API recusa
+// o resto); depois de aprovado, o cancelamento se combina com a locadora pelo WhatsApp.
+export function acoesDoAluguel(status) {
+  const aberto = status === 'EM_ANALISE' || status === 'APROVADO'
+  return { documentos: aberto, cancelar: status === 'EM_ANALISE' }
+}
+
+const SITUACAO = {
+  APROVADO: { texto: 'Cadastro aprovado', icone: 'check', tom: 'ok' },
+  AGUARDANDO: { texto: 'Aguardando aprovação da locadora', icone: 'relogio', tom: 'espera' },
+  BLOQUEADO: { texto: 'Cadastro bloqueado: fale com a locadora', icone: 'alerta', tom: 'espera' },
+}
+
+export function situacaoDoCadastro(situacao) {
+  return SITUACAO[situacao] || SITUACAO.AGUARDANDO
+}

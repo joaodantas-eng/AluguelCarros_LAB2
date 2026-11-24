@@ -65,10 +65,12 @@ function LayoutVitrine() {
   }
 
   const base = '/l/' + slug
-  const naAjuda = pathname.replace(/\/$/, '').endsWith('/ajuda')
+  const caminho = pathname.replace(/\/$/, '')
+  const naAjuda = caminho.endsWith('/ajuda')
+  const nosAlugueis = caminho.endsWith('/alugueis') || caminho.endsWith('/perfil')
   const abas = [
-    { rotulo: 'Início', icone: 'inicio', para: enderecoVitrine(base, retirada, devolucao), ativa: !naAjuda },
-    { rotulo: 'Meus aluguéis', icone: 'chave', para: enderecoVitrine(base + '/alugueis', retirada, devolucao) },
+    { rotulo: 'Início', icone: 'inicio', para: enderecoVitrine(base, retirada, devolucao), ativa: !naAjuda && !nosAlugueis },
+    { rotulo: 'Meus aluguéis', icone: 'chave', para: enderecoVitrine(base + '/alugueis', retirada, devolucao), ativa: nosAlugueis },
     { rotulo: 'Ajuda', icone: 'ajuda', para: enderecoVitrine(base + '/ajuda', retirada, devolucao), ativa: naAjuda },
   ]
 

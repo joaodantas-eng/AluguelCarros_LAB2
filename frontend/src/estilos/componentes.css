@@ -1655,3 +1655,188 @@ a.ac-lista-item:hover {
   min-height: 44px;
   font-size: 15px;
 }
+
+/* ===================== ÁREA DO CLIENTE (entrar, cadastro, aluguéis, perfil) ===================== */
+.ac-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+  padding-bottom: 8px;
+}
+
+/* No cadastro os campos vêm numa calha própria; o formulário só dá o respiro de cima */
+.ac-formulario-cadastro {
+  gap: 0;
+  padding-top: 16px;
+}
+
+.ac-formulario-cadastro .ac-cadastro {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.ac-formulario-cadastro .ac-formulario {
+  padding-top: 16px;
+}
+
+.ac-formulario-rodape {
+  font-size: 14px;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.ac-formulario-rodape .ac-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+}
+
+.ac-formulario .ac-bloco {
+  margin: 12px 0 0;
+}
+
+.ac-aviso-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Botão de ação que apaga algo: fio e texto em warn, nunca preenchido */
+.ac-botao-perigo {
+  background: var(--paper);
+  color: var(--warn);
+  border: 1.5px solid var(--warn);
+}
+
+.ac-botao-perigo:disabled {
+  opacity: 0.6;
+}
+
+/* Meus aluguéis */
+.ac-aluguel-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+}
+
+.ac-aluguel-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ac-aluguel {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.ac-aluguel-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ac-aluguel-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.ac-aluguel-status-ok {
+  color: var(--ok);
+}
+
+.ac-aluguel-status-espera {
+  color: var(--warn);
+}
+
+.ac-aluguel-nome {
+  margin-top: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.ac-aluguel-numero {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ac-aluguel-linhas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  font-size: 14px;
+}
+
+.ac-aluguel-linhas div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ac-aluguel-linhas dt {
+  color: var(--ink-2);
+}
+
+.ac-aluguel-linhas dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.ac-aluguel-total {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.ac-aluguel-parecer {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--ground);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ac-aluguel-parecer b {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ac-aluguel-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ac-aluguel-nota {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ac-aluguel .ac-aviso {
+  margin-top: 14px;
+}
+
+.ac-vazio-acao {
+  margin-top: 14px;
+}

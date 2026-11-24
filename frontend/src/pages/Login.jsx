@@ -1,28 +1,39 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { entrarCliente, entrarEquipe } from '../services/api'
-import Mensagem from '../components/Mensagem'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { entrarCliente, ehEquipe } from '../services/api'
+import AvisoEquipe from '../vitrine/AvisoEquipe'
+import { useLocadora } from '../vitrine/contexto'
+import Aviso from '../ui/Aviso'
+import Botao from '../ui/Botao'
+import Campo from '../ui/Campo'
+import { BarraInterna } from '../ui/TopoLocadora'
+import { destinoDepoisDoLogin } from '../utils/volta'
 
-// Tela de entrada. Serve para os dois tipos de acesso:
-//  - equipe = false: cliente de uma locadora (/l/:slug/entrar), entra com CPF
-//  - equipe = true: dono ou atendente (/equipe/entrar), entra com e-mail
-function Login({ equipe, setSessao }) {
+// Entrar do cliente (/l/:slug/entrar): CPF e senha. Depois do login vai para "volta" (se for um
+// caminho desta locadora) ou para a vitrine.
+function Login({ sessao, setSessao }) {
   const { slug } = useParams()
-  const [identificacao, setIdentificacao] = useState('')
+  const { locadora } = useLocadora()
+  const [parametros] = useSearchParams()
+  const navigate = useNavigate()
+  const [cpf, setCpf] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(false)
-  const navigate = useNavigate()
 
-  async function handleSubmit(evento) {
+  if (ehEquipe(sessao)) return <AvisoEquipe setSessao={setSessao} />
+
+  const volta = parametros.get('volta')
+  const cadastro = '/l/' + slug + '/cadastro' + (volta ? '?volta=' + encodeURIComponent(volta) : '')
+
+  async function entrar(evento) {
     evento.preventDefault() // impede o formulário de recarregar a página
     setErro('')
     setCarregando(true)
-
     try {
-      const sessao = equipe ? await entrarEquipe(identificacao, senha) : await entrarCliente(slug, identificacao, senha)
-      setSessao(sessao)
-      navigate(equipe ? '/equipe/pedidos' : '/l/' + sessao.slug + '/pedidos')
+      const nova = await entrarCliente(slug, cpf, senha)
+      setSessao(nova)
+      navigate(destinoDepoisDoLogin(volta, slug), { replace: true })
     } catch (e) {
       setErro(e.message)
     } finally {
@@ -31,51 +42,50 @@ function Login({ equipe, setSessao }) {
   }
 
   return (
-    <div className="pagina-centro">
-      <div className="cartao caixa-login">
-        <h1 className="logo-grande">
-          Aluga<span>Car</span>
-        </h1>
-        <p className="texto-suave">
-          {equipe ? 'Acesso da equipe da locadora.' : 'Entre com seu CPF e sua senha para continuar.'}
-        </p>
+    <main className="ac-com-abas">
+      <div className="ac-coluna">
+        <BarraInterna titulo="Entrar" subtitulo={locadora.nome} aoVoltar={() => navigate('/l/' + slug)} />
 
-        <Mensagem tipo="erro">{erro}</Mensagem>
+        <form className="ac-calha ac-formulario" onSubmit={entrar}>
+          <p className="ac-suave">Entre com seu CPF e sua senha para ver seus aluguéis.</p>
 
-        <form onSubmit={handleSubmit}>
-          <label>
-            {equipe ? 'E-mail' : 'CPF'}
-            <input
-              type={equipe ? 'email' : 'text'}
-              inputMode={equipe ? 'email' : 'numeric'}
-              placeholder={equipe ? '' : '000.000.000-00'}
-              value={identificacao}
-              onChange={(e) => setIdentificacao(e.target.value)}
-              required
-              autoFocus
-            />
-          </label>
+          {erro && (
+            <Aviso tom="atencao" icone="alerta" titulo="Não deu para entrar." role="alert">
+              {erro}
+            </Aviso>
+          )}
 
-          <label>
-            Senha
-            <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
-          </label>
+          <Campo
+            rotulo="CPF"
+            inputMode="numeric"
+            autoComplete="username"
+            placeholder="000.000.000-00"
+            value={cpf}
+            onChange={(e) => setCpf(e.target.value)}
+            required
+          />
+          <Campo
+            rotulo="Senha"
+            type="password"
+            autoComplete="current-password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            required
+          />
 
-          <button type="submit" className="botao" disabled={carregando}>
-            {carregando ? 'Entrando...' : 'Entrar'}
-          </button>
-        </form>
+          <Botao type="submit" bloco disabled={carregando}>
+            {carregando ? 'Entrando…' : 'Entrar'}
+          </Botao>
 
-        {!equipe && (
-          <p className="texto-suave centro">
+          <p className="ac-formulario-rodape">
             Ainda não tem conta?{' '}
-            <Link to={'/l/' + slug + '/cadastro'} className="link-animado">
+            <Link className="ac-link" to={cadastro}>
               Cadastre-se
             </Link>
           </p>
-        )}
+        </form>
       </div>
-    </div>
+    </main>
   )
 }
 

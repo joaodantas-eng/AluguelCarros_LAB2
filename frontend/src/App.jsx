@@ -5,6 +5,7 @@ import Navbar from './components/Navbar'
 import Rodape from './components/Rodape'
 import RotaProtegida from './components/RotaProtegida'
 import Login from './pages/Login'
+import LoginEquipe from './pages/LoginEquipe'
 import Cadastro from './pages/Cadastro'
 import Perfil from './pages/Perfil'
 import MeusPedidos from './pages/MeusPedidos'
@@ -22,24 +23,25 @@ import PedidoEnviado from './vitrine/PedidoEnviado'
 // Página de revisão visual dos componentes: só existe em desenvolvimento (fica fora do build)
 const PaginaComponentes = import.meta.env.DEV ? lazy(() => import('./dev/PaginaComponentes')) : null
 
-// Telas da vitrine nova: têm topo e abas próprios, sem o menu e o rodapé antigos
-const VITRINE_NOVA = /^\/l\/[^/]+(\/(carros|ajuda)|\/(carros|pedir|pedido)\/[^/]+)?\/?$/
+// Tudo em /l/... é vitrine nova: tem topo e abas próprios, sem o menu e o rodapé antigos
+const VITRINE_NOVA = /^\/l\//
 
-// "Meus aluguéis" só ganha tela nova na Task 8; até lá leva para a tela antiga de pedidos
-function RedirecionarAlugueis() {
+// Quem abriu o endereço antigo /pedidos cai em Meus aluguéis, com as mesmas datas na URL
+function RedirecionarPedidos() {
   const { slug } = useParams()
-  return <Navigate to={'/l/' + slug + '/pedidos'} replace />
+  const { search } = useLocation()
+  return <Navigate to={'/l/' + slug + '/alugueis' + search} replace />
 }
 
 // Rota protegida do cliente: pega o slug da própria URL e exige que a sessão seja dessa locadora
-function PaginaDoCliente({ sessao, children }) {
+function PaginaDoCliente({ sessao, setSessao, children }) {
   const { slug } = useParams()
   const entrada = '/l/' + slug + '/entrar'
   if (sessao && sessao.perfil === 'CLIENTE' && sessao.slug !== slug) {
-    return <Navigate to={'/l/' + sessao.slug + '/pedidos'} replace />
+    return <Navigate to={'/l/' + sessao.slug + '/alugueis'} replace />
   }
   return (
-    <RotaProtegida sessao={sessao} tipo="cliente" entrada={entrada}>
+    <RotaProtegida sessao={sessao} setSessao={setSessao} tipo="cliente" entrada={entrada}>
       {children}
     </RotaProtegida>
   )
@@ -53,7 +55,7 @@ function App() {
 
   // Para onde "/" leva: só existe atalho em desenvolvimento
   function inicio() {
-    if (sessao) return ehEquipe(sessao) ? '/equipe/pedidos' : '/l/' + sessao.slug + '/pedidos'
+    if (sessao) return ehEquipe(sessao) ? '/equipe/pedidos' : '/l/' + sessao.slug + '/alugueis'
     return import.meta.env.DEV ? '/l/estrela/entrar' : null
   }
 
@@ -86,31 +88,31 @@ function App() {
           <Route path="carros/:id" element={<PaginaCarro />} />
           <Route path="pedir/:id" element={<RevisarPedido sessao={sessao} setSessao={setSessao} />} />
           <Route path="pedido/:pedidoId" element={<PedidoEnviado sessao={sessao} />} />
+
+          {/* Área do cliente */}
+          <Route path="entrar" element={<Login sessao={sessao} setSessao={setSessao} />} />
+          <Route path="cadastro" element={<Cadastro sessao={sessao} setSessao={setSessao} />} />
+          <Route path="pedidos" element={<RedirecionarPedidos />} />
+          <Route
+            path="alugueis"
+            element={
+              <PaginaDoCliente sessao={sessao} setSessao={setSessao}>
+                <MeusPedidos sessao={sessao} />
+              </PaginaDoCliente>
+            }
+          />
+          <Route
+            path="perfil"
+            element={
+              <PaginaDoCliente sessao={sessao} setSessao={setSessao}>
+                <Perfil setSessao={setSessao} />
+              </PaginaDoCliente>
+            }
+          />
         </Route>
-        <Route path="/l/:slug/alugueis" element={<RedirecionarAlugueis />} />
 
-        {/* Entrada e cadastro */}
-        <Route path="/l/:slug/entrar" element={<Login equipe={false} setSessao={setSessao} />} />
-        <Route path="/l/:slug/cadastro" element={<Cadastro setSessao={setSessao} />} />
-        <Route path="/equipe/entrar" element={<Login equipe={true} setSessao={setSessao} />} />
-
-        {/* Páginas do CLIENTE */}
-        <Route
-          path="/l/:slug/pedidos"
-          element={
-            <PaginaDoCliente sessao={sessao}>
-              <MeusPedidos sessao={sessao} />
-            </PaginaDoCliente>
-          }
-        />
-        <Route
-          path="/l/:slug/perfil"
-          element={
-            <PaginaDoCliente sessao={sessao}>
-              <Perfil sessao={sessao} setSessao={setSessao} />
-            </PaginaDoCliente>
-          }
-        />
+        {/* Entrada da equipe */}
+        <Route path="/equipe/entrar" element={<LoginEquipe setSessao={setSessao} />} />
 
         {/* Páginas da EQUIPE (dono e atendente) */}
         <Route

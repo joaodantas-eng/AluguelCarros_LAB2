@@ -1,111 +1,223 @@
 import { useEffect, useState } from 'react'
-import { meusPedidos, criarPedido, modificarMeuPedido, cancelarPedido } from '../services/api'
-import FormPedido from '../components/FormPedido'
-import DetalhesPedido from '../components/DetalhesPedido'
-import Mensagem from '../components/Mensagem'
-import CabecalhoPagina from '../components/CabecalhoPagina'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { cancelarPedido, detalheAutomovel, meusPedidos } from '../services/api'
+import { useDatasDaVitrine, useLocadora } from '../vitrine/contexto'
+import Aviso from '../ui/Aviso'
+import Botao from '../ui/Botao'
+import Icone from '../ui/Icone'
+import NumeroFrota from '../ui/NumeroFrota'
+import { BarraInterna } from '../ui/TopoLocadora'
+import { acoesDoAluguel, statusDoAluguel } from '../utils/aluguel'
+import { contaDiarias } from '../utils/pedido'
+import { rotuloData } from '../utils/datas'
+import { formatarPreco } from '../utils/formatar'
+import { enderecoVitrine, primeiroNome } from '../utils/vitrine'
+import { linkWhatsApp, mensagemDocumentos } from '../utils/whatsapp'
 
-// Página do CLIENTE: introduzir, consultar, modificar e cancelar pedidos
-function MeusPedidos({ sessao }) {
-  const [pedidos, setPedidos] = useState([])
-  const [editandoId, setEditandoId] = useState(null) // id do pedido que está sendo modificado
-  const [erro, setErro] = useState('')
-  const [sucesso, setSucesso] = useState('')
+// Os pedidos trazem o nome cru da FIPE. O nome simplificado ("Hyundai Creta") vem da vitrine, uma
+// busca por carro; se o carro não estiver mais lá, fica o nome do pedido.
+async function carregarAlugueis(slug) {
+  const pedidos = (await meusPedidos()) || []
+  const ids = [...new Set(pedidos.map((p) => p.automovelId))]
+  const carros = await Promise.all(ids.map((id) => detalheAutomovel(slug, id).catch(() => null)))
+  const porId = new Map(ids.map((id, i) => [id, carros[i]]))
+  return pedidos
+    .map((p) => {
+      const carro = porId.get(p.automovelId)
+      return carro ? { ...p, marca: carro.marca, modelo: carro.modelo, ano: carro.ano } : p
+    })
+    .sort((a, b) => b.id - a.id)
+}
 
-  async function carregar() {
-    try {
-      setPedidos(await meusPedidos())
-    } catch (e) {
-      setErro(e.message)
-    }
-  }
+function nomeDoCarro(pedido) {
+  return pedido.marca ? pedido.marca + ' ' + pedido.modelo + ' ' + pedido.ano : pedido.automovelDescricao
+}
 
-  useEffect(() => {
-    carregar()
-  }, [])
-
-  function mostrarMensagem(texto) {
-    setErro('')
-    setSucesso(texto)
-  }
-
-  async function handleCriar(dados) {
-    try {
-      await criarPedido(dados)
-      mostrarMensagem('Pedido enviado! Agora ele será analisado pela locadora.')
-      carregar()
-    } catch (e) {
-      setErro(e.message)
-    }
-  }
-
-  async function handleModificar(id, dados) {
-    try {
-      await modificarMeuPedido(id, dados)
-      setEditandoId(null)
-      mostrarMensagem('Pedido modificado.')
-      carregar()
-    } catch (e) {
-      setErro(e.message)
-    }
-  }
-
-  async function handleCancelar(id) {
-    if (!confirm('Deseja mesmo cancelar este pedido?')) return
-    try {
-      await cancelarPedido(id)
-      mostrarMensagem('Pedido cancelado.')
-      carregar()
-    } catch (e) {
-      setErro(e.message)
-    }
-  }
+// Cartão de um aluguel: número da frota, carro, datas, total e status (ícone e texto), mais as ações.
+function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesistir, aoCancelar, ocupado }) {
+  const status = statusDoAluguel(pedido.status)
+  const acoes = acoesDoAluguel(pedido.status)
 
   return (
-    <main className="pagina container">
-      <CabecalhoPagina titulo="Meus pedidos" subtitulo="Escolha as datas e o carro, e acompanhe seu pedido por aqui." />
-
-      <Mensagem tipo="erro">{erro}</Mensagem>
-      <Mensagem tipo="sucesso">{sucesso}</Mensagem>
-
-      <div className="cartao">
-        <h3>Novo pedido</h3>
-        {/* key muda depois de cada pedido para limpar o formulário */}
-        <FormPedido key={pedidos.length} slug={sessao.slug} textoBotao="Enviar pedido" onSalvar={handleCriar} />
+    <li className="ac-aluguel">
+      <div className="ac-aluguel-topo">
+        <NumeroFrota numero={pedido.numeroFrota} categoria={pedido.categoria} />
+        <span className={'ac-aluguel-status ac-aluguel-status-' + status.tom}>
+          <Icone nome={status.icone} tamanho={16} />
+          {status.texto}
+        </span>
       </div>
 
-      <h2 className="titulo-secao">Acompanhar pedidos</h2>
-      {pedidos.length === 0 && <p className="texto-suave">Você ainda não fez nenhum pedido.</p>}
+      <h2 className="ac-aluguel-nome">{nomeDoCarro(pedido)}</h2>
+      <p className="ac-aluguel-numero">Pedido nº {pedido.id}</p>
 
-      {pedidos.map((pedido) => (
-        <div className="cartao cartao-faixa" key={pedido.id}>
-          <DetalhesPedido pedido={pedido} />
+      <dl className="ac-aluguel-linhas">
+        <div>
+          <dt>Retirada</dt>
+          <dd>{rotuloData(pedido.retirada)}</dd>
+        </div>
+        <div>
+          <dt>Devolução</dt>
+          <dd>{rotuloData(pedido.devolucao)}</dd>
+        </div>
+        <div>
+          <dt>{contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria)}</dt>
+          <dd className="ac-aluguel-total">{formatarPreco(pedido.valorTotal)}</dd>
+        </div>
+      </dl>
 
-          {/* Só pode mexer enquanto está em análise */}
-          {pedido.status === 'EM_ANALISE' && editandoId !== pedido.id && (
-            <div className="botoes">
-              <button className="botao botao-secundario botao-pequeno" onClick={() => setEditandoId(pedido.id)}>
-                Modificar
-              </button>
-              <button className="botao botao-perigo botao-pequeno" onClick={() => handleCancelar(pedido.id)}>
-                Cancelar pedido
-              </button>
-            </div>
+      {pedido.parecer && (pedido.status === 'CANCELADO' || pedido.status === 'REPROVADO') && (
+        <p className="ac-aluguel-parecer">
+          <b>Recado da locadora</b>
+          {pedido.parecer}
+        </p>
+      )}
+
+      {(acoes.documentos || acoes.cancelar) && !cancelando && (
+        <div className="ac-aluguel-acoes">
+          {acoes.documentos && locadora.whatsapp && (
+            <Botao
+              como="a"
+              bloco
+              href={linkWhatsApp(locadora.whatsapp, mensagemDocumentos(pedido, locadora))}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icone nome="whatsapp" />
+              Enviar documentos pelo WhatsApp
+            </Botao>
           )}
-
-          {editandoId === pedido.id && (
-            <div className="caixa-acao">
-              <FormPedido
-                slug={sessao.slug}
-                valoresIniciais={pedido}
-                textoBotao="Salvar alterações"
-                onSalvar={(dados) => handleModificar(pedido.id, dados)}
-                onCancelar={() => setEditandoId(null)}
-              />
-            </div>
+          {acoes.cancelar && (
+            <Botao variante="secundario" bloco onClick={aoPedirCancelar}>
+              Cancelar pedido
+            </Botao>
           )}
         </div>
-      ))}
+      )}
+
+      {pedido.status === 'APROVADO' && !cancelando && (
+        <p className="ac-aluguel-nota">Para cancelar um pedido aprovado, fale com a locadora pelo WhatsApp.</p>
+      )}
+
+      {cancelando && (
+        <Aviso tom="atencao" icone="alerta" titulo="Cancelar este pedido?">
+          O carro volta a ficar livre para outras pessoas nessas datas.
+          <div className="ac-aviso-acao ac-aviso-acoes">
+            <Botao onClick={aoCancelar} disabled={ocupado}>
+              {ocupado ? 'Cancelando…' : 'Sim, cancelar pedido'}
+            </Botao>
+            <Botao variante="secundario" onClick={aoDesistir} disabled={ocupado}>
+              Voltar
+            </Botao>
+          </div>
+        </Aviso>
+      )}
+    </li>
+  )
+}
+
+// Meus aluguéis (/l/:slug/alugueis): os pedidos da pessoa nesta locadora, do mais novo ao mais velho.
+function MeusPedidos({ sessao }) {
+  const { slug } = useParams()
+  const navigate = useNavigate()
+  const { locadora } = useLocadora()
+  const { retirada, devolucao } = useDatasDaVitrine()
+  const [carga, setCarga] = useState({ chave: null, pedidos: [], erro: null })
+  const [confirmando, setConfirmando] = useState(null) // id do pedido com o "Cancelar?" aberto
+  const [cancelandoAgora, setCancelandoAgora] = useState(false)
+  const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
+
+  const token = sessao ? sessao.token : null
+
+  useEffect(() => {
+    const busca = { ativo: true }
+    carregarAlugueis(slug)
+      .then((pedidos) => busca.ativo && setCarga({ chave: token, pedidos, erro: null }))
+      .catch((e) => busca.ativo && setCarga({ chave: token, pedidos: [], erro: e.message }))
+    return () => {
+      busca.ativo = false
+    }
+  }, [slug, token])
+
+  async function cancelar(pedido) {
+    setCancelandoAgora(true)
+    setAviso(null)
+    try {
+      const atualizado = await cancelarPedido(pedido.id)
+      setCarga((atual) => ({
+        ...atual,
+        pedidos: atual.pedidos.map((p) => (p.id === pedido.id ? { ...p, ...atualizado } : p)),
+      }))
+      setAviso({ tom: 'ok', titulo: 'Pedido cancelado.', texto: 'O pedido nº ' + pedido.id + ' foi cancelado.' })
+    } catch (e) {
+      setAviso({ tom: 'atencao', titulo: 'Não deu para cancelar.', texto: e.message })
+    } finally {
+      setCancelandoAgora(false)
+      setConfirmando(null)
+    }
+  }
+
+  const base = '/l/' + slug
+  const carregando = carga.chave !== token
+  const { pedidos } = carga
+
+  return (
+    <main className="ac-com-abas">
+      <div className="ac-coluna">
+        <BarraInterna
+          titulo="Meus aluguéis"
+          subtitulo={'Olá, ' + primeiroNome(sessao.nome)}
+          aoVoltar={() => navigate(enderecoVitrine(base, retirada, devolucao))}
+          acao={
+            <Botao variante="fantasma" como={Link} to={base + '/perfil'}>
+              <Icone nome="usuario" tamanho={18} />
+              Perfil
+            </Botao>
+          }
+        />
+
+        <div className="ac-calha ac-aluguel-pagina" aria-busy={carregando}>
+          {aviso && (
+            <Aviso tom={aviso.tom} icone={aviso.tom === 'ok' ? 'check' : 'alerta'} titulo={aviso.titulo} role="status">
+              {aviso.texto}
+            </Aviso>
+          )}
+
+          {carga.erro && (
+            <Aviso tom="atencao" icone="alerta" titulo="Não deu para carregar seus aluguéis." role="alert">
+              {carga.erro}
+            </Aviso>
+          )}
+
+          {!carregando && !carga.erro && pedidos.length === 0 && (
+            <div className="ac-vazio">
+              <p>Você ainda não alugou nenhum carro.</p>
+              <div className="ac-vazio-acao">
+                <Botao como={Link} to={enderecoVitrine(base + '/carros', retirada, devolucao)}>
+                  Escolher um carro
+                </Botao>
+              </div>
+            </div>
+          )}
+
+          {pedidos.length > 0 && (
+            <ul className="ac-aluguel-lista">
+              {pedidos.map((pedido) => (
+                <CartaoAluguel
+                  key={pedido.id}
+                  pedido={pedido}
+                  locadora={locadora}
+                  cancelando={confirmando === pedido.id}
+                  ocupado={cancelandoAgora}
+                  aoPedirCancelar={() => setConfirmando(pedido.id)}
+                  aoDesistir={() => setConfirmando(null)}
+                  aoCancelar={() => cancelar(pedido)}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </main>
   )
 }

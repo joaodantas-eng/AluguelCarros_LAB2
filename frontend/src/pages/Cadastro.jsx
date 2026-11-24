@@ -1,43 +1,86 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { cadastrarCliente } from '../services/api'
-import FormCliente from '../components/FormCliente'
-import Mensagem from '../components/Mensagem'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { cadastrarCliente, ehEquipe } from '../services/api'
+import AvisoEquipe from '../vitrine/AvisoEquipe'
+import { useLocadora } from '../vitrine/contexto'
+import { CamposDeCadastro } from '../vitrine/DadosDoCliente'
+import Aviso from '../ui/Aviso'
+import Botao from '../ui/Botao'
+import { BarraInterna } from '../ui/TopoLocadora'
+import { destinoDepoisDoLogin } from '../utils/volta'
 
-// Cadastro do cliente numa locadora: só nome, CPF, celular e senha. Já entra logado.
-function Cadastro({ setSessao }) {
+const CPF_REPETIDO = 'Já existe uma conta com este CPF'
+const DADOS_VAZIOS = { nome: '', cpf: '', celular: '', senha: '' }
+
+// Cadastro do cliente (/l/:slug/cadastro): nome, CPF, celular e senha. Já entra logado e vai para
+// "volta" (se for um caminho desta locadora) ou para a vitrine.
+function Cadastro({ sessao, setSessao }) {
   const { slug } = useParams()
-  const [erro, setErro] = useState('')
+  const { locadora } = useLocadora()
+  const [parametros] = useSearchParams()
   const navigate = useNavigate()
+  const [dados, setDados] = useState(DADOS_VAZIOS)
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
 
-  async function salvar(dados) {
+  if (ehEquipe(sessao)) return <AvisoEquipe setSessao={setSessao} />
+
+  const volta = parametros.get('volta')
+  const entrar = '/l/' + slug + '/entrar' + (volta ? '?volta=' + encodeURIComponent(volta) : '')
+
+  async function cadastrar(evento) {
+    evento.preventDefault()
     setErro('')
+    setEnviando(true)
     try {
-      const sessao = await cadastrarCliente(slug, dados)
-      setSessao(sessao)
-      navigate('/l/' + sessao.slug + '/pedidos')
+      const nova = await cadastrarCliente(slug, dados)
+      setSessao(nova)
+      navigate(destinoDepoisDoLogin(volta, slug), { replace: true })
     } catch (e) {
       setErro(e.message)
-      window.scrollTo(0, 0)
+    } finally {
+      setEnviando(false)
     }
   }
 
   return (
-    <div className="pagina-centro">
-      <div className="cartao caixa-cadastro">
-        <h1>Criar conta de cliente</h1>
-        <p className="texto-suave">
-          Já tem conta?{' '}
-          <Link to={'/l/' + slug + '/entrar'} className="link-animado">
-            Entrar
-          </Link>
-        </p>
+    <main className="ac-com-abas">
+      <div className="ac-coluna">
+        <BarraInterna titulo="Criar conta" subtitulo={locadora.nome} aoVoltar={() => navigate('/l/' + slug)} />
 
-        <Mensagem tipo="erro">{erro}</Mensagem>
+        <form className="ac-formulario ac-formulario-cadastro" onSubmit={cadastrar}>
+          <p className="ac-calha ac-suave">Leva um minuto. Os documentos você manda depois, pelo WhatsApp.</p>
 
-        <FormCliente modoEdicao={false} textoBotao="Cadastrar" onSalvar={salvar} />
+          <CamposDeCadastro dados={dados} aoMudar={setDados} desabilitado={enviando} />
+
+          <div className="ac-calha ac-formulario">
+            {erro && (
+              <Aviso tom="atencao" icone="alerta" titulo="Não deu para criar a conta." role="alert">
+                {erro}
+                {erro === CPF_REPETIDO && (
+                  <div className="ac-aviso-acao">
+                    <Botao variante="secundario" como={Link} to={entrar}>
+                      Entrar na minha conta
+                    </Botao>
+                  </div>
+                )}
+              </Aviso>
+            )}
+
+            <Botao type="submit" bloco disabled={enviando}>
+              {enviando ? 'Criando…' : 'Criar conta'}
+            </Botao>
+
+            <p className="ac-formulario-rodape">
+              Já tem conta?{' '}
+              <Link className="ac-link" to={entrar}>
+                Entrar
+              </Link>
+            </p>
+          </div>
+        </form>
       </div>
-    </div>
+    </main>
   )
 }
 

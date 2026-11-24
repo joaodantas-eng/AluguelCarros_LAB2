@@ -1,84 +1,208 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { buscarPerfil, atualizarPerfil, excluirConta, sair } from '../services/api'
-import FormCliente from '../components/FormCliente'
-import Mensagem from '../components/Mensagem'
-import CabecalhoPagina from '../components/CabecalhoPagina'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { atualizarPerfil, buscarPerfil, excluirConta, sair } from '../services/api'
+import { useDatasDaVitrine } from '../vitrine/contexto'
+import Aviso from '../ui/Aviso'
+import Botao from '../ui/Botao'
+import Campo from '../ui/Campo'
+import { BarraInterna } from '../ui/TopoLocadora'
+import { situacaoDoCadastro } from '../utils/aluguel'
+import { formatarCelular, formatarCpf } from '../utils/formatar'
+import { enderecoVitrine } from '../utils/vitrine'
 
-// Ver, alterar e excluir os próprios dados (o cliente logado)
-function Perfil({ sessao, setSessao }) {
-  const [perfil, setPerfil] = useState(null)
-  const [erro, setErro] = useState('')
-  const [sucesso, setSucesso] = useState('')
+const ICONE_DO_TOM = { ok: 'check', espera: 'relogio' }
+
+// Meu perfil (/l/:slug/perfil): a situação do cadastro, os dados, a troca de senha, a saída e a
+// exclusão da conta. Os dados e a senha usam o mesmo PUT da etapa 1 (senhaNova vazia mantém a senha).
+function Perfil({ setSessao }) {
+  const { slug } = useParams()
   const navigate = useNavigate()
+  const { retirada, devolucao } = useDatasDaVitrine()
+  const [perfil, setPerfil] = useState(null)
+  const [nome, setNome] = useState('')
+  const [celular, setCelular] = useState('')
+  const [senhaNova, setSenhaNova] = useState('')
+  const [erroCarga, setErroCarga] = useState('')
+  const [aviso, setAviso] = useState(null) // { tom, titulo, texto }
+  const [ocupado, setOcupado] = useState(null) // 'dados' | 'senha' | 'conta' enquanto espera a API
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
+  const saiu = useRef(false)
 
-  // Carrega os dados quando a página abre
+  // Ao sair ou excluir a conta, a sessão só sai do estado do App depois que a tela já mudou para a
+  // vitrine; se saísse antes, a rota protegida mandaria a pessoa para "entrar" em vez da vitrine.
+  useEffect(
+    () => () => {
+      if (saiu.current) setSessao(null)
+    },
+    [setSessao],
+  )
+
   useEffect(() => {
+    const busca = { ativo: true }
     buscarPerfil()
-      .then((dados) => setPerfil(dados))
-      .catch((e) => setErro(e.message))
+      .then((dados) => {
+        if (!busca.ativo) return
+        setPerfil(dados)
+        setNome(dados.nome)
+        setCelular(formatarCelular(dados.celular))
+      })
+      .catch((e) => busca.ativo && setErroCarga(e.message))
+    return () => {
+      busca.ativo = false
+    }
   }, [])
 
-  async function salvar(dados) {
-    setErro('')
-    setSucesso('')
+  // O aviso fica no topo da página: leva a tela até ele
+  function mostrar(novo) {
+    setAviso(novo)
+    window.scrollTo(0, 0)
+  }
+
+  async function salvar(evento, { trocandoSenha }) {
+    evento.preventDefault()
+    setAviso(null)
+    setOcupado(trocandoSenha ? 'senha' : 'dados')
     try {
-      const atualizado = await atualizarPerfil(dados)
+      const atualizado = await atualizarPerfil({ nome, celular, senhaNova: trocandoSenha ? senhaNova : '' })
       setPerfil(atualizado)
-      setSucesso('Dados atualizados com sucesso!')
-      window.scrollTo(0, 0)
+      setNome(atualizado.nome)
+      setCelular(formatarCelular(atualizado.celular))
+      setSenhaNova('')
+      mostrar({
+        tom: 'ok',
+        titulo: trocandoSenha ? 'Senha trocada.' : 'Dados atualizados.',
+        texto: trocandoSenha ? 'Use a senha nova na próxima vez que entrar.' : 'Está tudo salvo.',
+      })
     } catch (e) {
-      setErro(e.message)
-      window.scrollTo(0, 0)
+      mostrar({ tom: 'atencao', titulo: 'Não deu para salvar.', texto: e.message })
+    } finally {
+      setOcupado(null)
     }
   }
 
-  async function handleExcluir() {
-    if (!confirm('Tem certeza que deseja excluir sua conta? Seus pedidos também serão apagados.')) {
-      return
-    }
+  function sairDaConta() {
+    sair()
+    saiu.current = true
+    navigate('/l/' + slug)
+  }
+
+  async function excluir() {
+    setAviso(null)
+    setOcupado('conta')
     try {
       await excluirConta()
       sair()
-      setSessao(null)
-      navigate('/l/' + sessao.slug + '/entrar')
+      saiu.current = true
+      navigate('/l/' + slug)
     } catch (e) {
-      setErro(e.message)
-      window.scrollTo(0, 0)
+      mostrar({ tom: 'atencao', titulo: 'Não deu para excluir a conta.', texto: e.message })
+      setConfirmandoExclusao(false)
+      setOcupado(null)
     }
   }
 
+  const situacao = perfil ? situacaoDoCadastro(perfil.situacao) : null
+
   return (
-    <main className="pagina container">
-      <CabecalhoPagina titulo="Meu perfil" subtitulo="Veja ou altere seus dados." />
+    <main className="ac-com-abas">
+      <div className="ac-coluna">
+        <BarraInterna
+          titulo="Meu perfil"
+          subtitulo="Seus dados e sua conta"
+          aoVoltar={() => navigate(enderecoVitrine('/l/' + slug + '/alugueis', retirada, devolucao))}
+        />
 
-      <Mensagem tipo="erro">{erro}</Mensagem>
-      <Mensagem tipo="sucesso">{sucesso}</Mensagem>
+        <div className="ac-calha ac-formulario">
+          {erroCarga && (
+            <Aviso tom="atencao" icone="alerta" titulo="Não deu para abrir seu perfil." role="alert">
+              {erroCarga}
+            </Aviso>
+          )}
 
-      {!perfil && !erro && <p className="texto-suave">Carregando...</p>}
+          {aviso && (
+            <Aviso
+              tom={aviso.tom}
+              icone={aviso.tom === 'ok' ? 'check' : 'alerta'}
+              titulo={aviso.titulo}
+              role={aviso.tom === 'ok' ? 'status' : 'alert'}
+            >
+              {aviso.texto}
+            </Aviso>
+          )}
 
-      {perfil && (
-        <>
-          <div className="cartao">
-            {/* key força o formulário a recomeçar com os dados novos depois de salvar */}
-            <FormCliente
-              key={JSON.stringify(perfil)}
-              valoresIniciais={perfil}
-              modoEdicao={true}
-              textoBotao="Salvar alterações"
-              onSalvar={salvar}
-            />
-          </div>
+          {perfil && (
+            <>
+              <Aviso tom={situacao.tom === 'ok' ? 'ok' : 'atencao'} icone={ICONE_DO_TOM[situacao.tom] || 'alerta'} titulo={situacao.texto} />
 
-          <div className="cartao">
-            <h3>Excluir conta</h3>
-            <p className="texto-suave">Se você tiver pedido em andamento, a conta não poderá ser excluída.</p>
-            <button className="botao botao-perigo" onClick={handleExcluir}>
-              Excluir minha conta
-            </button>
-          </div>
-        </>
-      )}
+              <h2 className="ac-bloco">Seus dados</h2>
+              <form className="ac-formulario" onSubmit={(e) => salvar(e, { trocandoSenha: false })}>
+                <Campo rotulo="Nome completo" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} required />
+                <Campo
+                  rotulo="CPF"
+                  value={formatarCpf(perfil.cpf)}
+                  dica="O CPF não muda."
+                  disabled
+                  readOnly
+                />
+                <Campo
+                  rotulo="Celular (WhatsApp)"
+                  type="tel"
+                  autoComplete="tel-national"
+                  value={celular}
+                  onChange={(e) => setCelular(e.target.value)}
+                  required
+                />
+                <Botao type="submit" bloco disabled={ocupado !== null}>
+                  {ocupado === 'dados' ? 'Salvando…' : 'Salvar dados'}
+                </Botao>
+              </form>
+
+              <h2 className="ac-bloco">Trocar senha</h2>
+              <form className="ac-formulario" onSubmit={(e) => salvar(e, { trocandoSenha: true })}>
+                <Campo
+                  rotulo="Senha nova"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Pelo menos 6 caracteres"
+                  minLength={6}
+                  value={senhaNova}
+                  onChange={(e) => setSenhaNova(e.target.value)}
+                  required
+                />
+                <Botao type="submit" variante="secundario" bloco disabled={ocupado !== null}>
+                  {ocupado === 'senha' ? 'Trocando…' : 'Trocar senha'}
+                </Botao>
+              </form>
+
+              <h2 className="ac-bloco">Sua conta</h2>
+              <div className="ac-formulario">
+                <Botao variante="secundario" bloco onClick={sairDaConta}>
+                  Sair da conta
+                </Botao>
+
+                {!confirmandoExclusao ? (
+                  <Botao variante="perigo" bloco onClick={() => setConfirmandoExclusao(true)}>
+                    Excluir minha conta
+                  </Botao>
+                ) : (
+                  <Aviso tom="atencao" icone="alerta" titulo="Excluir sua conta?">
+                    Seus pedidos também serão apagados e não dá para desfazer. Quem tem pedido em andamento não consegue
+                    excluir a conta.
+                    <div className="ac-aviso-acao ac-aviso-acoes">
+                      <Botao variante="perigo" onClick={excluir} disabled={ocupado !== null}>
+                        {ocupado === 'conta' ? 'Excluindo…' : 'Sim, excluir minha conta'}
+                      </Botao>
+                      <Botao variante="secundario" onClick={() => setConfirmandoExclusao(false)} disabled={ocupado !== null}>
+                        Voltar
+                      </Botao>
+                    </div>
+                  </Aviso>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </main>
   )
 }
