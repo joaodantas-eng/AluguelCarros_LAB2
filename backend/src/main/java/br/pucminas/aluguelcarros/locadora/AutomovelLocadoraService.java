@@ -118,7 +118,13 @@ public class AutomovelLocadoraService {
         } catch (DataIntegrityViolationException e) {
             // Dois cadastros simultâneos com a mesma placa ou frota: o banco barra o segundo
             String causa = String.valueOf(e.getMostSpecificCause().getMessage()).toLowerCase(Locale.ROOT);
-            throw new RegraNegocioException(causa.contains("frota") ? FROTA_REPETIDA : PLACA_REPETIDA);
+            if (causa.contains("uk_automoveis_locadora_frota")) {
+                throw new RegraNegocioException(FROTA_REPETIDA);
+            }
+            if (causa.contains("uk_automoveis_locadora_placa")) {
+                throw new RegraNegocioException(PLACA_REPETIDA);
+            }
+            throw e;
         }
     }
 

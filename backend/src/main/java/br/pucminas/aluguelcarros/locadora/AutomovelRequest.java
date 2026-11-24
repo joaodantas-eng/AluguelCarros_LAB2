@@ -16,11 +16,11 @@ import jakarta.validation.constraints.Size;
 
 /** Cadastro ou edição de carro pela equipe. O limite do ano (ano atual + 1) é conferido no service, com o Clock. */
 public record AutomovelRequest(
-        @NotBlank(message = "Informe a marca") String marca,
-        @NotBlank(message = "Informe o modelo") String modelo,
+        @NotBlank(message = "Informe a marca") @Size(max = 100, message = "A marca pode ter no máximo 100 caracteres") String marca,
+        @NotBlank(message = "Informe o modelo") @Size(max = 100, message = "O modelo pode ter no máximo 100 caracteres") String modelo,
         @NotNull(message = "Informe o ano") Integer ano,
-        @NotBlank(message = "Informe a cor") String cor,
-        @NotBlank(message = "Informe a placa") String placa,
+        @NotBlank(message = "Informe a cor") @Size(max = 50, message = "A cor pode ter no máximo 50 caracteres") String cor,
+        @NotBlank(message = "Informe a placa") @Size(max = 10, message = "A placa pode ter no máximo 10 caracteres") String placa,
         @NotNull(message = "Informe o número da frota") @Min(value = 1, message = "O número da frota deve ser maior que zero") Integer numeroFrota,
         @NotNull(message = "Informe a categoria") Categoria categoria,
         @NotNull(message = "Informe o câmbio") Cambio cambio,

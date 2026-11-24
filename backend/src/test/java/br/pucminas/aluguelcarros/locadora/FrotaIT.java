@@ -173,6 +173,22 @@ class FrotaIT {
     }
 
     @Test
+    void placaLongaDemaisRecusaComMensagemCerta() throws Exception {
+        mvc.perform(comToken(post("/api/locadora/automoveis"), tokenDono)
+                .content(carroJson("ABCDEFGHIJK", 10, "100.00", "[]", null)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("placa: A placa pode ter no máximo 10 caracteres"));
+    }
+
+    @Test
+    void configuracaoComNomeLongoDemaisRecusa() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("N".repeat(256), "#00ff7a", "3133334444", "31988887777", 3)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("nome: O nome pode ter no máximo 255 caracteres"));
+    }
+
+    @Test
     void atendenteNaoMudaDiaria() throws Exception {
         mvc.perform(comToken(put("/api/locadora/automoveis/" + onix.getId()), tokenAtendente)
                 .content(carroJson("AAA1A11", 1, "250.00", "[\"CNH\"]", null)))
