@@ -255,6 +255,23 @@ class PedidoClienteIT {
     }
 
     @Test
+    void observacaoLongaDemaisRecusa() throws Exception {
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                .content(pedido(onix.getId(), "2026-12-13T09:00", "2026-12-15T09:00", "a".repeat(501))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value(org.hamcrest.Matchers.containsString("500 caracteres")));
+    }
+
+    @Test
+    void dataMalFormatadaRecusa() throws Exception {
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                .content("{\"automovelId\":" + onix.getId()
+                        + ",\"retirada\":\"12/12/2026\",\"devolucao\":\"2026-12-15T09:00\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Dados inválidos na requisição"));
+    }
+
+    @Test
     void naoVePedidoDeOutroCliente() throws Exception {
         Long id = criar(tokenAna, "2026-12-13T09:00", "2026-12-15T09:00");
 
