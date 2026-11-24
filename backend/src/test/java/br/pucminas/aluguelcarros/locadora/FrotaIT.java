@@ -183,7 +183,7 @@ class FrotaIT {
     @Test
     void configuracaoComNomeLongoDemaisRecusa() throws Exception {
         mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
-                .content(configJson("N".repeat(256), "#00ff7a", "3133334444", "31988887777", 3)))
+                .content(configJson("N".repeat(256), "VERDE", "3133334444", "31988887777", 3)))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("nome: O nome pode ter no máximo 255 caracteres"));
     }
@@ -305,10 +305,11 @@ class FrotaIT {
     @Test
     void donoAlteraConfiguracoes() throws Exception {
         mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
-                .content(configJson("Nova Frota", "#00ff7a", "(31) 3333-4444", "(31) 98888-7777", 3)))
+                .content(configJson("Nova Frota", "VERDE", "(31) 3333-4444", "(31) 98888-7777", 3)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.nome").value("Nova Frota"))
-            .andExpect(jsonPath("$.corPrincipal").value("#00ff7a"))
+            .andExpect(jsonPath("$.cor").value("VERDE"))
+            .andExpect(jsonPath("$.corPrincipal").value("#1B7A3E"))
             .andExpect(jsonPath("$.telefone").value("3133334444"))
             .andExpect(jsonPath("$.whatsapp").value("31988887777"))
             .andExpect(jsonPath("$.intervaloEntreAlugueisDias").value(3))
@@ -323,7 +324,7 @@ class FrotaIT {
     @Test
     void atendenteNaoMudaConfiguracoes() throws Exception {
         mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenAtendente)
-                .content(configJson("Nova Frota", "#00ff7a", "3133334444", "31988887777", 3)))
+                .content(configJson("Nova Frota", "VERDE", "3133334444", "31988887777", 3)))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.mensagem").value("Você não tem permissão para esta ação"));
         assertThat(locadoras.findById(locadoraA.getId()).orElseThrow().getNome()).isEqualTo("Frota A");
@@ -332,15 +333,15 @@ class FrotaIT {
     @Test
     void corInvalidaRecusa() throws Exception {
         mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
-                .content(configJson("Nova Frota", "azul", "3133334444", "31988887777", 3)))
+                .content(configJson("Nova Frota", "ROSA", "3133334444", "31988887777", 3)))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.mensagem").value(org.hamcrest.Matchers.startsWith("corPrincipal: ")));
+            .andExpect(jsonPath("$.mensagem").value("Escolha uma das cores da lista"));
     }
 
     @Test
     void intervaloForaDaFaixaRecusa() throws Exception {
         mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
-                .content(configJson("Nova Frota", "#00ff7a", "3133334444", "31988887777", 31)))
+                .content(configJson("Nova Frota", "VERDE", "3133334444", "31988887777", 31)))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value(org.hamcrest.Matchers.startsWith("intervaloEntreAlugueisDias: ")));
     }
@@ -357,7 +358,7 @@ class FrotaIT {
     }
 
     private static String configJson(String nome, String cor, String telefone, String whatsapp, int intervalo) {
-        return "{\"nome\":\"" + nome + "\",\"corPrincipal\":\"" + cor + "\",\"logoUrl\":null,"
+        return "{\"nome\":\"" + nome + "\",\"cor\":\"" + cor + "\",\"modoAprovacao\":\"POR_PEDIDO\","
                 + "\"endereco\":\"Rua Nova, 10\",\"telefone\":\"" + telefone + "\",\"whatsapp\":\"" + whatsapp
                 + "\",\"intervaloEntreAlugueisDias\":" + intervalo + "}";
     }

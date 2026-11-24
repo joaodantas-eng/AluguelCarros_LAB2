@@ -1,13 +1,23 @@
 package br.pucminas.aluguelcarros.locadora;
 
+import br.pucminas.aluguelcarros.model.CorLocadora;
 import br.pucminas.aluguelcarros.model.Locadora;
+import br.pucminas.aluguelcarros.model.ModoAprovacao;
+import br.pucminas.aluguelcarros.vitrine.LocadoraPublicaResponse;
+import br.pucminas.aluguelcarros.vitrine.TemaResponse;
 
-/** Configurações da locadora. Slug e CNPJ aparecem só para leitura. */
-public record ConfiguracoesResponse(String nome, String slug, String cnpj, String corPrincipal, String logoUrl,
-        String endereco, String telefone, String whatsapp, Integer intervaloEntreAlugueisDias) {
+/**
+ * Configurações da locadora. Slug e CNPJ aparecem só para leitura.
+ * corPrincipal continua na resposta (hex da marca) até o front passar a usar o tema.
+ */
+public record ConfiguracoesResponse(String nome, String slug, String cnpj, String corPrincipal, String cor,
+        TemaResponse tema, String logoUrl, String endereco, String telefone, String whatsapp,
+        Integer intervaloEntreAlugueisDias, ModoAprovacao modoAprovacao, String regrasAluguel) {
 
     static ConfiguracoesResponse de(Locadora l) {
-        return new ConfiguracoesResponse(l.getNome(), l.getSlug(), l.getCnpj(), l.getCorPrincipal(), l.getLogoUrl(),
-                l.getEndereco(), l.getTelefone(), l.getWhatsapp(), l.getIntervaloEntreAlugueisDias());
+        CorLocadora cor = LocadoraPublicaResponse.corDe(l);
+        return new ConfiguracoesResponse(l.getNome(), l.getSlug(), l.getCnpj(), cor.brand(), cor.name(),
+                TemaResponse.de(cor), LocadoraPublicaResponse.logoUrlDe(l), l.getEndereco(), l.getTelefone(),
+                l.getWhatsapp(), l.getIntervaloEntreAlugueisDias(), l.getModoAprovacao(), l.getRegrasAluguel());
     }
 }

@@ -1,7 +1,11 @@
 package br.pucminas.aluguelcarros.model;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -30,7 +34,20 @@ public class Locadora {
     @Column(nullable = false)
     private String corPrincipal;
 
-    private String logoUrl;
+    // Como a locadora aprova os aluguéis
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ModoAprovacao modoAprovacao = ModoAprovacao.POR_PEDIDO;
+
+    // Regras do aluguel mostradas ao cliente (texto livre, opcional)
+    @Column(length = 5000)
+    private String regrasAluguel;
+
+    // Dados do logo; os bytes ficam em LocadoraLogo para não pesar na listagem
+    @Column(length = 50)
+    private String logoTipo;
+
+    private LocalDateTime logoAtualizadoEm;
 
     // Endereço de retirada dos carros
     @Column(nullable = false)
@@ -65,8 +82,17 @@ public class Locadora {
     public String getCorPrincipal() { return corPrincipal; }
     public void setCorPrincipal(String corPrincipal) { this.corPrincipal = corPrincipal; }
 
-    public String getLogoUrl() { return logoUrl; }
-    public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
+    public ModoAprovacao getModoAprovacao() { return modoAprovacao; }
+    public void setModoAprovacao(ModoAprovacao modoAprovacao) { this.modoAprovacao = modoAprovacao; }
+
+    public String getRegrasAluguel() { return regrasAluguel; }
+    public void setRegrasAluguel(String regrasAluguel) { this.regrasAluguel = regrasAluguel; }
+
+    public String getLogoTipo() { return logoTipo; }
+    public void setLogoTipo(String logoTipo) { this.logoTipo = logoTipo; }
+
+    public LocalDateTime getLogoAtualizadoEm() { return logoAtualizadoEm; }
+    public void setLogoAtualizadoEm(LocalDateTime logoAtualizadoEm) { this.logoAtualizadoEm = logoAtualizadoEm; }
 
     public String getEndereco() { return endereco; }
     public void setEndereco(String endereco) { this.endereco = endereco; }

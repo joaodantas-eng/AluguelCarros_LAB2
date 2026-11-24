@@ -2,6 +2,8 @@ package br.pucminas.aluguelcarros.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
@@ -25,6 +27,11 @@ public class Cliente extends Usuario {
     @Column(nullable = false)
     private String celular;
 
+    // AGUARDANDO até a locadora aprovar; BLOQUEADO não consegue pedir
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private SituacaoCliente situacao = SituacaoCliente.AGUARDANDO;
+
     @PrePersist
     void copiarLocadora() {
         if (locadoraId == null && getLocadora() != null) {
@@ -39,6 +46,9 @@ public class Cliente extends Usuario {
 
     public String getCpf() { return cpf; }
     public void setCpf(String cpf) { this.cpf = cpf; }
+
+    public SituacaoCliente getSituacao() { return situacao; }
+    public void setSituacao(SituacaoCliente situacao) { this.situacao = situacao; }
 
     public String getCelular() { return celular; }
     public void setCelular(String celular) { this.celular = celular; }

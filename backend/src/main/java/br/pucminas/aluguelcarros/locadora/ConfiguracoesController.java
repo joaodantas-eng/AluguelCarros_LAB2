@@ -1,5 +1,7 @@
 package br.pucminas.aluguelcarros.locadora;
 
+import java.util.List;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -26,6 +28,11 @@ public class ConfiguracoesController {
     @GetMapping
     public ConfiguracoesResponse buscar(@AuthenticationPrincipal Jwt jwt) {
         return service.buscar(UsuarioLogado.de(jwt).locadoraId());
+    }
+
+    @GetMapping("/cores")
+    public List<CorResponse> cores() {
+        return service.cores();
     }
 
     @PutMapping

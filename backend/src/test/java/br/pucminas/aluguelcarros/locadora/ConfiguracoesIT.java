@@ -1,0 +1,174 @@
+package br.pucminas.aluguelcarros.locadora;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import br.pucminas.aluguelcarros.model.Funcionario;
+import br.pucminas.aluguelcarros.model.Locadora;
+import br.pucminas.aluguelcarros.model.PapelFuncionario;
+import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
+import br.pucminas.aluguelcarros.repository.LocadoraRepository;
+import br.pucminas.aluguelcarros.seguranca.TokenService;
+
+/** Configurações da locadora no design novo: cor da lista, modo de aprovação e regras do aluguel. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class ConfiguracoesIT {
+
+    @Autowired MockMvc mvc;
+    @Autowired LocadoraRepository locadoras;
+    @Autowired FuncionarioRepository funcionarios;
+    @Autowired PasswordEncoder encoder;
+    @Autowired TokenService tokens;
+    @Autowired ObjectMapper json;
+
+    Locadora locadora;
+    String tokenDono;
+    String tokenAtendente;
+
+    @BeforeEach
+    void criarDados() {
+        Locadora l = new Locadora();
+        l.setNome("Config Teste");
+        l.setSlug("config-teste");
+        l.setCnpj("77777777000177");
+        l.setCorPrincipal("#1A5FD0");
+        l.setEndereco("Rua Teste, 1");
+        l.setTelefone("31999990000");
+        l.setWhatsapp("31999990000");
+        locadora = locadoras.save(l);
+        tokenDono = tokens.gerar(funcionario("dono@config-teste.com", PapelFuncionario.DONO));
+        tokenAtendente = tokens.gerar(funcionario("atendente@config-teste.com", PapelFuncionario.ATENDENTE));
+    }
+
+    @AfterEach
+    void apagarDados() {
+        funcionarios.deleteAll(funcionarios.findAll().stream()
+                .filter(f -> f.getLocadora().getId().equals(locadora.getId())).toList());
+        locadoras.deleteById(locadora.getId());
+    }
+
+    @Test
+    void donoSalvaCorDaLista() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("PETROLEO", "POR_PEDIDO", null)))
+            .andExpect(status().isOk());
+
+        mvc.perform(get("/api/l/config-teste"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.cor").value("PETROLEO"))
+            .andExpect(jsonPath("$.tema.brand").value("#0F5E66"))
+            .andExpect(jsonPath("$.corPrincipal").value("#0F5E66"));
+    }
+
+    @Test
+    void corForaDaListaDa400() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("ROSA", "POR_PEDIDO", null)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Escolha uma das cores da lista"));
+    }
+
+    @Test
+    void listaDeCoresTemSeisComContraste() throws Exception {
+        String corpo = mvc.perform(comToken(get("/api/locadora/configuracoes/cores"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(6))
+            .andReturn().getResponse().getContentAsString();
+
+        JsonNode cores = json.readTree(corpo);
+        for (JsonNode cor : cores) {
+            String brand = cor.at("/tema/brand").asText();
+            assertThat(contraste("#FFFFFF", brand)).as("branco sobre " + cor.get("codigo").asText()).isGreaterThanOrEqualTo(4.5);
+            assertThat(contraste(cor.at("/tema/onBrand2").asText(), brand)).as("onBrand2 sobre " + cor.get("codigo").asText()).isGreaterThanOrEqualTo(4.5);
+        }
+    }
+
+    @Test
+    void regrasEmBrancoViramNulo() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("AZUL", "POR_PEDIDO", "   ")))
+            .andExpect(status().isOk());
+
+        mvc.perform(comToken(get("/api/locadora/configuracoes"), tokenDono))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.regrasAluguel").value((Object) null));
+    }
+
+    @Test
+    void modoAprovacaoSalvo() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("AZUL", "MISTO", "Só maiores de 21 anos.")))
+            .andExpect(status().isOk());
+
+        mvc.perform(get("/api/l/config-teste"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.modoAprovacao").value("MISTO"))
+            .andExpect(jsonPath("$.regrasAluguel").value("Só maiores de 21 anos."));
+    }
+
+    @Test
+    void atendenteNaoAlteraConfiguracoes() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenAtendente).content(configJson("AZUL", "MISTO", null)))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void semLogoLogoUrlNulo() throws Exception {
+        mvc.perform(get("/api/l/config-teste"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.logoUrl").value((Object) null));
+    }
+
+    private static MockHttpServletRequestBuilder comToken(MockHttpServletRequestBuilder requisicao, String token) {
+        return requisicao.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private static String configJson(String cor, String modo, String regras) {
+        return "{\"nome\":\"Config Teste\",\"cor\":\"" + cor + "\",\"modoAprovacao\":\"" + modo + "\","
+                + "\"regrasAluguel\":" + (regras == null ? "null" : "\"" + regras + "\"") + ","
+                + "\"endereco\":\"Rua Nova, 10\",\"telefone\":\"3133334444\",\"whatsapp\":\"31988887777\","
+                + "\"intervaloEntreAlugueisDias\":1}";
+    }
+
+    // Contraste WCAG entre duas cores #RRGGBB
+    private static double contraste(String a, String b) {
+        double la = luminancia(a);
+        double lb = luminancia(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    private static double luminancia(String hex) {
+        double[] c = new double[3];
+        for (int i = 0; i < 3; i++) {
+            double v = Integer.parseInt(hex.substring(1 + 2 * i, 3 + 2 * i), 16) / 255.0;
+            c[i] = v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+
+    private Funcionario funcionario(String email, PapelFuncionario papel) {
+        Funcionario f = new Funcionario();
+        f.setNome(papel.name());
+        f.setEmail(email);
+        f.setPapel(papel);
+        f.setSenha(encoder.encode("segredo123"));
+        f.setLocadora(locadora);
+        return funcionarios.save(f);
+    }
+}

@@ -1,10 +1,14 @@
 package br.pucminas.aluguelcarros.locadora;
 
+import java.util.Arrays;
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
+import br.pucminas.aluguelcarros.model.CorLocadora;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 
@@ -26,13 +30,27 @@ public class ConfiguracoesService {
     public ConfiguracoesResponse atualizar(Long locadoraId, ConfiguracoesRequest dados) {
         Locadora locadora = locadora(locadoraId);
         locadora.setNome(dados.nome().trim());
-        locadora.setCorPrincipal(dados.corPrincipal());
-        locadora.setLogoUrl(dados.logoUrl() == null || dados.logoUrl().isBlank() ? null : dados.logoUrl().trim());
+        locadora.setCorPrincipal(corDaLista(dados.cor()).brand());
+        locadora.setModoAprovacao(dados.modoAprovacao());
+        locadora.setRegrasAluguel(dados.regrasAluguel() == null || dados.regrasAluguel().isBlank() ? null : dados.regrasAluguel().trim());
         locadora.setEndereco(dados.endereco().trim());
         locadora.setTelefone(soDigitos(dados.telefone(), "telefone"));
         locadora.setWhatsapp(soDigitos(dados.whatsapp(), "WhatsApp"));
         locadora.setIntervaloEntreAlugueisDias(dados.intervaloEntreAlugueisDias());
         return ConfiguracoesResponse.de(locadoras.save(locadora));
+    }
+
+    /** As cores que o dono pode escolher, na ordem da enum. */
+    public List<CorResponse> cores() {
+        return Arrays.stream(CorLocadora.values()).map(CorResponse::de).toList();
+    }
+
+    private static CorLocadora corDaLista(String codigo) {
+        try {
+            return CorLocadora.valueOf(codigo.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new RegraNegocioException("Escolha uma das cores da lista");
+        }
     }
 
     private Locadora locadora(Long locadoraId) {

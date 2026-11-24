@@ -1,7 +1,9 @@
 package br.pucminas.aluguelcarros.model;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 import jakarta.persistence.CollectionTable;
@@ -16,6 +18,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 
 /** Carro anunciado por uma locadora. A placa nunca aparece na vitrine pública. */
@@ -89,6 +92,24 @@ public class Automovel {
     @Column(length = 30)
     private String combustivel;
 
+    // Caução cobrada na retirada (opcional)
+    @Column(precision = 10, scale = 2)
+    private BigDecimal caucao;
+
+    // Itens incluídos no aluguel, na ordem em que o dono escreveu (tabela automovel_itens_incluidos)
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "automovel_itens_incluidos", joinColumns = @JoinColumn(name = "automovel_id"))
+    @OrderColumn(name = "ordem")
+    @Column(name = "item", length = 60, nullable = false)
+    private List<String> itensIncluidos = new ArrayList<>();
+
+    @Column(nullable = false)
+    private boolean arCondicionado = false;
+
+    // Este carro sempre exige aprovação do pedido, mesmo se o cliente já estiver aprovado
+    @Column(nullable = false)
+    private boolean aprovacaoPropria = false;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -139,6 +160,18 @@ public class Automovel {
 
     public String getCodigoFipe() { return codigoFipe; }
     public void setCodigoFipe(String codigoFipe) { this.codigoFipe = codigoFipe; }
+
+    public BigDecimal getCaucao() { return caucao; }
+    public void setCaucao(BigDecimal caucao) { this.caucao = caucao; }
+
+    public List<String> getItensIncluidos() { return itensIncluidos; }
+    public void setItensIncluidos(List<String> itensIncluidos) { this.itensIncluidos = itensIncluidos; }
+
+    public boolean isArCondicionado() { return arCondicionado; }
+    public void setArCondicionado(boolean arCondicionado) { this.arCondicionado = arCondicionado; }
+
+    public boolean isAprovacaoPropria() { return aprovacaoPropria; }
+    public void setAprovacaoPropria(boolean aprovacaoPropria) { this.aprovacaoPropria = aprovacaoPropria; }
 
     public String getCombustivel() { return combustivel; }
     public void setCombustivel(String combustivel) { this.combustivel = combustivel; }
