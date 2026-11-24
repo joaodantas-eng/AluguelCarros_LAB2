@@ -1,0 +1,83 @@
+// Datas da vitrine. Tudo na hora local do navegador (o sistema trabalha no horário de Brasília).
+// Na URL e na API as datas andam como texto "2026-12-12T09:00", sem fuso.
+
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const FORMATO = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/
+
+function doisDigitos(n) {
+  return String(n).padStart(2, '0')
+}
+
+// "2026-12-12T09:00" (ou com segundos) -> Date local; qualquer outra coisa -> null
+export function lerData(texto) {
+  const partes = FORMATO.exec(texto || '')
+  if (!partes) return null
+  const [ano, mes, dia, hora, minuto] = partes.slice(1).map(Number)
+  const data = new Date(ano, mes - 1, dia, hora, minuto)
+  // Recusa datas que o Date "conserta", como 31 de fevereiro
+  if (data.getMonth() !== mes - 1 || data.getDate() !== dia || data.getHours() !== hora) return null
+  return data
+}
+
+function comoData(valor) {
+  return valor instanceof Date ? valor : lerData(valor)
+}
+
+// Retirada amanhã às 9h e devolução 2 dias depois, também às 9h
+export function datasSugeridas(agora) {
+  const retirada = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1, 9, 0)
+  const devolucao = new Date(retirada.getFullYear(), retirada.getMonth(), retirada.getDate() + 2, 9, 0)
+  return { retirada, devolucao }
+}
+
+// Usa as datas da URL só se as duas fazem sentido; senão, volta para a sugestão
+export function lerDatas(searchParams, agora) {
+  const retirada = lerData(searchParams.get('retirada'))
+  const devolucao = lerData(searchParams.get('devolucao'))
+  if (retirada && devolucao && retirada > agora && devolucao > retirada) {
+    return { retirada, devolucao }
+  }
+  return datasSugeridas(agora)
+}
+
+// Date -> "2026-12-12T09:00"
+export function paraParametro(data) {
+  return (
+    data.getFullYear() +
+    '-' +
+    doisDigitos(data.getMonth() + 1) +
+    '-' +
+    doisDigitos(data.getDate()) +
+    'T' +
+    doisDigitos(data.getHours()) +
+    ':' +
+    doisDigitos(data.getMinutes())
+  )
+}
+
+// "Sex, 11 dez · 9h" ou "Sex, 11 dez · 9h30". Aceita Date ou o texto da API.
+export function rotuloData(valor) {
+  const data = comoData(valor)
+  if (!data) return ''
+  const minutos = data.getMinutes()
+  const hora = data.getHours() + 'h' + (minutos ? doisDigitos(minutos) : '')
+  return DIAS[data.getDay()] + ', ' + data.getDate() + ' ' + MESES[data.getMonth()] + ' · ' + hora
+}
+
+// "2026-12-17" (LocalDate da API) ou Date -> "17 dez"
+export function rotuloDia(valor) {
+  let data = valor instanceof Date ? valor : null
+  if (!data) {
+    const partes = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor || '')
+    if (!partes) return ''
+    data = new Date(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3]))
+  }
+  return data.getDate() + ' ' + MESES[data.getMonth()]
+}
+
+// Cada 24 horas (ou fração) é uma diária; no mínimo 1
+export function diarias(retirada, devolucao) {
+  const horas = (comoData(devolucao) - comoData(retirada)) / 3600000
+  return Math.max(1, Math.ceil(horas / 24))
+}

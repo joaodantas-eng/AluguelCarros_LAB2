@@ -5,6 +5,10 @@
    Paleta preto e vermelho, cores sólidas (sem degradê).
    ===================================================================== */
 
+/* Camada "antigo": enquanto as telas novas (design novo, em estilos/) e as antigas convivem,
+   estes estilos de elemento (label, input, form, h1...) ficam numa camada mais fraca e não
+   vazam para as telas novas. Nas telas antigas nada muda. Este arquivo some na Task 9. */
+@layer antigo {
 /* ---------- cores ---------- */
 :root {
   --preto: #111111;
@@ -580,3 +584,4 @@ tbody tr:last-child td {
 .opcao-caixa input {
   width: auto;
 }
+} /* fim da camada antigo */

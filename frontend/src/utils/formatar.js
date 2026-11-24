@@ -35,3 +35,23 @@ export function formatarCelular(celular) {
   if (d.length === 10) return d.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3')
   return celular || ''
 }
+
+// Preço da vitrine: 129 -> "R$ 129"; 129.5 -> "R$ 129,50" (sem centavos quando o valor é redondo)
+export function formatarPreco(valor) {
+  const numero = Number(valor || 0)
+  const centavos = Number.isInteger(numero) ? 0 : 2
+  return numero.toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: centavos,
+    maximumFractionDigits: 2,
+  })
+}
+
+// Linha de detalhes: "Automático · 5 lugares · Ar-condicionado"
+export function detalhesDoCarro(carro) {
+  const partes = [carro.cambio === 'AUTOMATICO' ? 'Automático' : 'Manual']
+  if (carro.lugares) partes.push(carro.lugares + ' lugares')
+  if (carro.arCondicionado) partes.push('Ar-condicionado')
+  return partes.join(' · ')
+}

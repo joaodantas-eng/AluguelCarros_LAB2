@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { sessaoSalva, ehEquipe } from './services/api'
 import Navbar from './components/Navbar'
@@ -11,6 +11,9 @@ import MeusPedidos from './pages/MeusPedidos'
 import PedidosAgente from './pages/PedidosAgente'
 import Clientes from './pages/Clientes'
 import Frota from './pages/Frota'
+
+// Página de revisão visual dos componentes: só existe em desenvolvimento (fica fora do build)
+const PaginaComponentes = import.meta.env.DEV ? lazy(() => import('./dev/PaginaComponentes')) : null
 
 // Rota protegida do cliente: pega o slug da própria URL e exige que a sessão seja dessa locadora
 function PaginaDoCliente({ sessao, children }) {
@@ -105,6 +108,17 @@ function App() {
             </RotaProtegida>
           }
         />
+
+        {PaginaComponentes && (
+          <Route
+            path="/dev/componentes"
+            element={
+              <Suspense fallback={null}>
+                <PaginaComponentes />
+              </Suspense>
+            }
+          />
+        )}
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

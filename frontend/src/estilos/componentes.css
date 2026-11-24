@@ -1,0 +1,940 @@
+/* =====================================================================
+   Componentes do design novo (ui/*.jsx). Medidas do DESIGN.md e do
+   mockup aprovado (docs/mockups/vitrine-chaveiro.html).
+   Regra "Dois Donos": --brand só em ação, foco, links, aba ativa e topo;
+   cores de categoria só em etiquetas, chips, números de frota e faixas.
+   ===================================================================== */
+
+/* Cor de cada categoria. Os componentes usam --cat e --cat-soft. */
+.ac-cat-hatch {
+  --cat: var(--hatch);
+  --cat-soft: var(--hatch-soft);
+}
+
+.ac-cat-seda {
+  --cat: var(--seda);
+  --cat-soft: var(--seda-soft);
+}
+
+.ac-cat-suv {
+  --cat: var(--suv);
+  --cat-soft: var(--suv-soft);
+}
+
+.ac-cat-todos {
+  --cat: var(--ink);
+  --cat-soft: var(--ground);
+}
+
+/* ===================== BOTÕES ===================== */
+.ac-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: var(--r-btn);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+.ac-botao:active:not(:disabled, [aria-disabled='true']) {
+  transform: scale(0.98);
+}
+
+.ac-botao:disabled,
+.ac-botao[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.ac-botao-bloco {
+  display: flex;
+  width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+/* Principal: um por tela */
+.ac-botao-primario {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.ac-botao-primario:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--brand-deep);
+}
+
+.ac-botao-primario:disabled,
+.ac-botao-primario[aria-disabled='true'] {
+  background: var(--line);
+  color: var(--ink-3);
+}
+
+/* Secundário: papel com fio, para ações de apoio ("Cancelar pedido", "Ver outros carros") */
+.ac-botao-secundario {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+}
+
+.ac-botao-secundario:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--ink-3);
+}
+
+.ac-botao-secundario:disabled,
+.ac-botao-secundario[aria-disabled='true'] {
+  color: var(--ink-3);
+}
+
+/* Fantasma sobre a marca ("Entrar", "Mudar datas") */
+.ac-botao-fantasma {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  color: var(--on-brand);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ac-botao-fantasma:hover {
+  border-color: var(--on-brand);
+}
+
+/* Ícone sobre a marca (voltar na barra) */
+.ac-botao-icone {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--r-md);
+  background: var(--sobre-marca);
+  color: var(--on-brand);
+  flex: none;
+}
+
+/* Ícone flutuante sobre imagem (voltar na galeria) */
+.ac-botao-flutuante {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--r-md);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--sombra-flutuante);
+  flex: none;
+}
+
+/* ===================== CAMPOS ===================== */
+.ac-campo + .ac-campo {
+  margin-top: 12px;
+}
+
+.ac-campo-rotulo {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ac-campo-controle {
+  display: block;
+  width: 100%;
+  height: 50px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+textarea.ac-campo-controle {
+  height: auto;
+  min-height: 120px;
+  padding: 12px 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+select.ac-campo-controle {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%234D5663' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+.ac-campo-controle::placeholder {
+  color: var(--ink-3);
+}
+
+.ac-campo-controle:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.ac-campo-controle:disabled {
+  background: var(--ground);
+  color: var(--ink-2);
+}
+
+.ac-campo-controle[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+
+.ac-campo-dica {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ac-campo-erro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+/* Busca: 52px, fio de 1px e lupa; foco pelo :focus-within */
+.ac-busca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  color: var(--ink-2);
+  cursor: text;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.ac-busca:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.ac-busca input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.ac-busca input::placeholder {
+  color: var(--ink-3);
+}
+
+/* Caixa de marcar (22px, na cor da locadora) */
+.ac-marcar {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.ac-marcar input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+/* Datas: dois botões lado a lado */
+.ac-datas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ac-data {
+  display: block;
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+}
+
+.ac-data small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ac-data b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Dentro do topo: fundo escuro translúcido */
+.ac-sobre-marca .ac-data {
+  background: var(--sobre-marca);
+  border-color: transparent;
+  color: var(--on-brand);
+}
+
+.ac-sobre-marca .ac-data small {
+  color: var(--on-brand-2);
+}
+
+/* ===================== ETIQUETA DE CHAVEIRO (assinatura) ===================== */
+.ac-etiqueta {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  padding: 40px 14px 14px;
+  border-radius: var(--r-tag);
+  background: var(--cat);
+  color: var(--on-brand);
+  text-align: left;
+  transform-origin: 21px 20px;
+  transition:
+    transform 0.6s var(--balanco),
+    box-shadow 0.2s;
+}
+
+/* Furo: 14px, a 13px do topo e 14px da esquerda, mostrando o fundo */
+.ac-etiqueta::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ground);
+  box-shadow: var(--sombra-furo);
+}
+
+button.ac-etiqueta:hover,
+a.ac-etiqueta:hover {
+  box-shadow: var(--sombra-etiqueta-hover);
+}
+
+.ac-etiqueta-selecionada,
+button.ac-etiqueta-selecionada:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--sombra-etiqueta-escolhida);
+}
+
+.ac-etiqueta-selecionada::before {
+  box-shadow:
+    var(--sombra-furo),
+    0 0 0 2px var(--ink);
+}
+
+.ac-etiqueta-canto {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ac-etiqueta-nome {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.ac-etiqueta-frase {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+}
+
+.ac-etiqueta-desde {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ac-etiqueta-desde b {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Balanço ao escolher: gira em torno do centro do furo (transform-origin), 900ms */
+.ac-etiqueta-balancando {
+  animation: ac-balanco 0.9s var(--balanco);
+}
+
+@keyframes ac-balanco {
+  0% {
+    transform: translateY(-3px) rotate(0);
+  }
+  25% {
+    transform: translateY(-3px) rotate(-7deg);
+  }
+  55% {
+    transform: translateY(-3px) rotate(4deg);
+  }
+  80% {
+    transform: translateY(-3px) rotate(-1.5deg);
+  }
+  100% {
+    transform: translateY(-3px) rotate(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-etiqueta,
+  .ac-botao {
+    transition: none;
+  }
+
+  .ac-etiqueta-balancando {
+    animation: none;
+  }
+}
+
+/* Grade de etiquetas: 2 por 2 com 12px de vão */
+.ac-etiquetas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Chaveiro de revisão: a etiqueta em largura total, com o resumo do pedido */
+.ac-chaveiro {
+  min-height: 0;
+  padding: 40px 16px 16px;
+}
+
+.ac-chaveiro .ac-etiqueta-canto {
+  left: 38px;
+  right: auto;
+}
+
+.ac-chaveiro-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ac-chaveiro-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.5);
+}
+
+.ac-chaveiro-total b {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+/* ===================== NÚMERO DE FROTA ===================== */
+.ac-numero-frota {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 10px 0 6px;
+  border-radius: var(--r-sm);
+  background: var(--cat);
+  color: var(--on-brand);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Anel vazado de 9px: a etiqueta em miniatura */
+.ac-numero-frota::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ground);
+  border: 1.5px solid rgba(21, 25, 31, 0.35);
+  flex: none;
+}
+
+/* ===================== CHIPS ===================== */
+.ac-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ac-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.ac-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 38px;
+  padding: 0 14px 0 10px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ac-chip:hover {
+  border-color: var(--ink-3);
+}
+
+.ac-chip-bolinha {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cat);
+  flex: none;
+}
+
+.ac-chip[aria-pressed='true'] {
+  background: var(--cat);
+  border-color: transparent;
+  color: var(--on-brand);
+}
+
+.ac-chip[aria-pressed='true'] .ac-chip-bolinha {
+  background: var(--on-brand);
+}
+
+/* ===================== FOTO / DESENHO DO CARRO ===================== */
+.ac-foto {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--cat-soft);
+}
+
+.ac-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ac-foto-sem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  text-align: center;
+}
+
+/* O desenho cresce com a caixa (galeria grande); na faixa do cartão fica com 64px, como no mockup */
+.ac-foto-sem svg {
+  width: auto;
+  height: 55%;
+  min-height: 40px;
+  max-height: 132px;
+  max-width: 80%;
+}
+
+.ac-cartao-imagem .ac-foto-sem svg {
+  height: 64px;
+}
+
+.ac-foto-aviso {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* ===================== CARTÃO DE CARRO ===================== */
+.ac-cartao-carro {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--r-tag);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  transition: box-shadow 0.2s;
+}
+
+a.ac-cartao-carro:hover,
+button.ac-cartao-carro:hover {
+  box-shadow: var(--sombra-flutuante);
+}
+
+.ac-cartao-imagem {
+  position: relative;
+  height: 80px;
+}
+
+.ac-cartao-imagem.ac-com-foto {
+  height: 168px;
+}
+
+.ac-cartao-imagem .ac-numero-frota {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+}
+
+.ac-cartao-corpo {
+  padding: 12px 14px 14px;
+}
+
+.ac-cartao-linha1 {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ac-cartao-nome {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-cartao-nome b {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 22px;
+}
+
+.ac-cartao-detalhes,
+.ac-preco span {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ac-preco {
+  text-align: right;
+  flex: none;
+}
+
+.ac-preco b {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.ac-cartao-linha2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 13px;
+}
+
+.ac-cartao-linha2 b {
+  font-weight: 800;
+}
+
+.ac-sem-quebra {
+  white-space: nowrap;
+}
+
+/* Carro ocupado: sem imagem, nome riscado e preço apagado */
+.ac-cartao-ocupado .ac-cartao-corpo {
+  padding-top: 14px;
+}
+
+.ac-cartao-ocupado .ac-cartao-nome b {
+  color: var(--ink-2);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.ac-cartao-ocupado .ac-preco b {
+  color: var(--ink-2);
+}
+
+/* Status com ícone e texto (nunca só cor) */
+.ac-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.ac-status-livre {
+  color: var(--ok);
+}
+
+.ac-status-ocupado {
+  color: var(--warn);
+}
+
+/* ===================== AVISO ===================== */
+.ac-aviso {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+.ac-aviso-icone {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  flex: none;
+}
+
+.ac-aviso-titulo {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ac-aviso-texto {
+  font-size: 13px;
+  line-height: 19px;
+}
+
+/* Disponibilidade: fundo menta e ícone verde de "livre" */
+.ac-aviso-ok {
+  background: var(--suv-soft);
+}
+
+.ac-aviso-ok .ac-aviso-icone {
+  background: var(--ok);
+}
+
+.ac-aviso-ok .ac-aviso-titulo {
+  color: var(--ok);
+}
+
+/* Atenção (ocupado, bloqueado): papel com fio e ícone de relógio */
+.ac-aviso-atencao {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.ac-aviso-atencao .ac-aviso-icone {
+  background: var(--warn);
+}
+
+.ac-aviso-atencao .ac-aviso-titulo {
+  color: var(--warn);
+}
+
+/* ===================== LOGO DA LOCADORA ===================== */
+.ac-logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ac-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ac-logo-imagem {
+  background: var(--paper);
+  padding: 3px;
+}
+
+/* Sobre a cor da locadora a inicial vira quadrado branco com a letra na cor dela */
+.ac-sobre-marca .ac-logo-inicial {
+  background: var(--on-brand);
+  color: var(--brand);
+}
+
+/* ===================== TOPO DA LOCADORA ===================== */
+.ac-topo {
+  padding: 14px 18px 22px;
+  border-radius: 0 0 var(--r-top) var(--r-top);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.ac-topo-barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.ac-topo-nome {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-topo-titulo {
+  margin-top: 12px;
+}
+
+.ac-topo-lead {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--on-brand-2);
+}
+
+.ac-topo .ac-datas {
+  margin-top: 12px;
+}
+
+/* Barra interna: voltar, título com subtítulo e ação fantasma */
+.ac-topo-interno {
+  padding: 14px 14px 16px;
+}
+
+.ac-topo-interno .ac-topo-barra {
+  gap: 10px;
+}
+
+.ac-topo-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-topo-texto b {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.ac-topo-texto span {
+  display: block;
+  font-size: 13px;
+  color: var(--on-brand-2);
+}
+
+/* ===================== DOCA E BARRA DE ABAS ===================== */
+/* Rodapé fixo: degradê de 18px, o porta-chaves (quando houver) e as abas */
+.ac-doca {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  background: linear-gradient(to bottom, rgba(238, 241, 245, 0), var(--ground) 18px);
+  padding-top: 22px;
+}
+
+.ac-doca-solta {
+  position: static;
+}
+
+.ac-doca-acima {
+  padding: 0 12px 8px;
+}
+
+.ac-abas {
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+}
+
+.ac-abas ul {
+  display: flex;
+}
+
+.ac-abas li {
+  flex: 1;
+}
+
+.ac-aba {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  border-radius: var(--r-md);
+}
+
+.ac-aba[aria-current='page'] {
+  color: var(--brand);
+}
+
+/* Ação no canto do chaveiro de revisão ("Alterar"), com alvo de toque de 38px */
+.ac-chaveiro-acao {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+}
+
+.ac-chaveiro-acao > * {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--on-brand);
+  font-size: 13px;
+  font-weight: 700;
+}

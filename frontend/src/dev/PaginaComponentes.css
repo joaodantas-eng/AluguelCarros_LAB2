@@ -1,0 +1,138 @@
+/* Só da página de revisão visual (/dev/componentes). */
+.dev-pagina {
+  background: #e3e7ed;
+  padding: 24px 16px 56px;
+}
+
+.dev-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 32px;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.dev-cabecalho p {
+  margin-top: 4px;
+  max-width: 56ch;
+}
+
+.dev-temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.dev-tema {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px 0 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dev-tema i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.dev-tema[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.dev-secao {
+  max-width: 1240px;
+  margin: 32px auto 14px;
+  padding: 0 2px;
+}
+
+.dev-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr));
+  gap: 24px;
+  align-items: start;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+/* Cada prancha é uma "tela de celular" com o fundo da vitrine */
+.dev-prancha {
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--ground);
+  padding-bottom: 16px;
+  box-shadow: 0 0 0 1px rgba(21, 25, 31, 0.08);
+}
+
+.dev-prancha-titulo {
+  padding: 12px 18px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.dev-espaco {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.dev-espaco-topo {
+  margin-top: 16px;
+}
+
+.dev-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.dev-galeria {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  border-radius: var(--r-tag);
+}
+
+.dev-voltar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+}
+
+.dev-numero-galeria {
+  position: absolute;
+  top: 22px;
+  right: 14px;
+}
+
+.dev-icones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.dev-icones li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border-radius: var(--r-md);
+  background: var(--paper);
+  border: 1px solid var(--line);
+}

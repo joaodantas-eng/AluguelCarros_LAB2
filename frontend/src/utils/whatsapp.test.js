@@ -1,0 +1,48 @@
+import { describe, expect, test } from 'vitest'
+import { linkWhatsApp, mensagemDocumentos } from './whatsapp'
+
+describe('whatsapp', () => {
+  test('acrescenta 55 em número brasileiro', () => {
+    expect(linkWhatsApp('31999990000', 'Oi')).toBe('https://wa.me/5531999990000?text=Oi')
+    expect(linkWhatsApp('3133330000', 'Oi').startsWith('https://wa.me/553133330000?text=')).toBe(true)
+  })
+
+  test('mantém número que já tem país', () => {
+    expect(linkWhatsApp('5531999990000', 'Oi').startsWith('https://wa.me/5531999990000?text=')).toBe(true)
+  })
+
+  test('ignora pontuação do número e codifica o texto', () => {
+    expect(linkWhatsApp('(31) 99999-0000', 'Olá! Pedido nº 7 & tal')).toBe(
+      'https://wa.me/5531999990000?text=' + encodeURIComponent('Olá! Pedido nº 7 & tal'),
+    )
+  })
+
+  test('mensagem de documentos', () => {
+    const pedido = {
+      id: 42,
+      marca: 'Hyundai',
+      modelo: 'Creta',
+      retirada: '2026-12-11T09:00:00',
+      devolucao: '2026-12-14T09:30:00',
+    }
+    const locadora = { nome: 'Locadora Estrela' }
+    expect(mensagemDocumentos(pedido, locadora)).toBe(
+      'Olá, Locadora Estrela! Fiz o pedido nº 42 do Hyundai Creta (Sex, 11 dez · 9h até Seg, 14 dez · 9h30). ' +
+        'Vou enviar meus documentos por aqui.',
+    )
+  })
+
+  test('mensagem de documentos com o pedido como a API devolve', () => {
+    // PedidoResponse traz o carro em automovelDescricao, sem marca e modelo separados
+    const pedido = {
+      id: 7,
+      automovelDescricao: 'Chevrolet Onix',
+      retirada: '2026-12-11T09:00:00',
+      devolucao: '2026-12-14T09:00:00',
+    }
+    expect(mensagemDocumentos(pedido, { nome: 'Estrela' })).toBe(
+      'Olá, Estrela! Fiz o pedido nº 7 do Chevrolet Onix (Sex, 11 dez · 9h até Seg, 14 dez · 9h). ' +
+        'Vou enviar meus documentos por aqui.',
+    )
+  })
+})

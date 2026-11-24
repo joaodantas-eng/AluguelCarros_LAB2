@@ -1,0 +1,65 @@
+/* =====================================================================
+   Tokens do design novo (fonte: DESIGN.md).
+   A cor da locadora (--brand e companhia) é trocada em tempo de execução
+   por utils/tema.js; aqui fica o azul padrão.
+   As cores de categoria são do sistema e iguais em todas as locadoras.
+   ===================================================================== */
+:root {
+  /* Cor da locadora */
+  --brand: #1a5fd0;
+  --brand-deep: #154daa;
+  --brand-soft: #dce8fd;
+  --on-brand: #ffffff;
+  --on-brand-2: #e3ecff;
+
+  /* Cores de categoria (etiquetas, chips, números de frota e faixas de imagem) */
+  --hatch: #b85000;
+  --hatch-soft: #ffebd6;
+  --seda: #7a3fe0;
+  --seda-soft: #ede4fc;
+  --suv: #08754f;
+  --suv-soft: #d9f2e8;
+
+  /* Neutros */
+  --ground: #eef1f5;
+  --paper: #ffffff;
+  --ink: #15191f;
+  --ink-2: #4d5663;
+  --ink-3: #6b7482;
+  --line: #d9dfe7;
+
+  /* Status */
+  --ok: #08754f;
+  --warn: #9a5b00;
+
+  /* Tipografia */
+  --fonte: 'Sora', system-ui, sans-serif;
+
+  /* Cantos */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-btn: 14px;
+  --r-tag: 18px;
+  --r-holder: 20px;
+  --r-top: 24px;
+  --r-pill: 999px;
+
+  /* Espaços */
+  --e-xs: 6px;
+  --e-sm: 8px;
+  --e-md: 12px;
+  --e-lg: 16px;
+  --e-xl: 24px;
+
+  /* Sombras: só para o que flutua, para hover e para a etiqueta escolhida */
+  --sombra-flutuante: 0 6px 18px rgba(21, 25, 31, 0.1);
+  --sombra-etiqueta-hover: 0 8px 20px rgba(21, 25, 31, 0.18);
+  --sombra-etiqueta-escolhida: 0 10px 22px rgba(21, 25, 31, 0.22);
+  --sombra-furo: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+
+  /* Fundo escuro translúcido usado sobre a cor da locadora (datas, botão de ícone) */
+  --sobre-marca: rgba(0, 0, 0, 0.18);
+
+  /* Movimento */
+  --balanco: cubic-bezier(0.2, 1.4, 0.4, 1);
+}

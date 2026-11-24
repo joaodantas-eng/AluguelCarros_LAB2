@@ -74,8 +74,10 @@ async function lerResposta(resposta) {
   return dados
 }
 
+// corpo: objeto (vai como JSON) ou FormData (envio de arquivo; o navegador define o Content-Type)
 async function requisicao(caminho, metodo = 'GET', corpo = null) {
-  const headers = { 'Content-Type': 'application/json' }
+  const ehArquivo = corpo instanceof FormData
+  const headers = ehArquivo ? {} : { 'Content-Type': 'application/json' }
 
   const sessao = sessaoSalva()
   if (sessao && sessao.token) {
@@ -87,7 +89,7 @@ async function requisicao(caminho, metodo = 'GET', corpo = null) {
     resposta = await fetch(URL_BASE + caminho, {
       method: metodo,
       headers: headers,
-      body: corpo ? JSON.stringify(corpo) : undefined,
+      body: ehArquivo ? corpo : corpo ? JSON.stringify(corpo) : undefined,
     })
   } catch {
     throw new Error('Não foi possível falar com o servidor. Tente de novo em instantes.')
@@ -144,6 +146,16 @@ export function buscarLocadora(slug) {
 // filtros: { categoria, retirada, devolucao, busca } (datas no formato 2026-12-12T09:00)
 export function listarAutomoveisVitrine(slug, filtros) {
   return requisicaoPublica('/l/' + slug + '/automoveis' + montarQuery(filtros))
+}
+
+// Resumo da vitrine: contagens e menor diária por categoria, mais os carros mais alugados
+export function resumoVitrine(slug, retirada, devolucao) {
+  return requisicaoPublica('/l/' + slug + '/resumo' + montarQuery({ retirada, devolucao }))
+}
+
+// Detalhe do carro com fotos, caução e itens incluídos (datas opcionais, para o total)
+export function detalheAutomovel(slug, id, retirada, devolucao) {
+  return requisicaoPublica('/l/' + slug + '/automoveis/' + id + montarQuery({ retirada, devolucao }))
 }
 
 async function requisicaoPublica(caminho) {
@@ -215,6 +227,11 @@ export function clientesDaLocadora(page = 0) {
   return requisicao('/locadora/clientes' + montarQuery({ page, size: 20 }))
 }
 
+// situacao: AGUARDANDO | APROVADO | BLOQUEADO
+export function mudarSituacaoCliente(id, situacao) {
+  return requisicao('/locadora/clientes/' + id + '/situacao', 'PATCH', { situacao })
+}
+
 // ===================== EQUIPE: FROTA =====================
 
 export function automoveisDaLocadora(page = 0) {
@@ -232,6 +249,56 @@ export function atualizarAutomovel(id, dados) {
 // Devolve o carro desativado (tinha pedidos) ou null (foi excluído de vez)
 export function excluirAutomovel(id) {
   return requisicao('/locadora/automoveis/' + id, 'DELETE')
+}
+
+// Volta para a frota um carro que tinha sido desativado
+export function reativarAutomovel(id) {
+  return requisicao('/locadora/automoveis/' + id + '/reativar', 'POST')
+}
+
+// ===================== EQUIPE: FOTOS DOS CARROS =====================
+
+function formularioDoArquivo(arquivo) {
+  const formulario = new FormData()
+  formulario.append('arquivo', arquivo)
+  return formulario
+}
+
+export function enviarFoto(automovelId, arquivo) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/fotos', 'POST', formularioDoArquivo(arquivo))
+}
+
+// ids: os ids das fotos na ordem nova (a primeira vira a capa)
+export function ordenarFotos(automovelId, ids) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/fotos/ordem', 'PUT', { ids })
+}
+
+export function apagarFoto(automovelId, fotoId) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/fotos/' + fotoId, 'DELETE')
+}
+
+// ===================== EQUIPE: CONFIGURAÇÕES DA LOCADORA =====================
+
+export function buscarConfiguracoes() {
+  return requisicao('/locadora/configuracoes')
+}
+
+// dados: { cor (código, ex.: "AZUL"), modoAprovacao, regrasAluguel, ... }
+export function salvarConfiguracoes(dados) {
+  return requisicao('/locadora/configuracoes', 'PUT', dados)
+}
+
+// Cores que a locadora pode escolher: [{ codigo, nome, tema }]
+export function coresDisponiveis() {
+  return requisicao('/locadora/configuracoes/cores')
+}
+
+export function enviarLogo(arquivo) {
+  return requisicao('/locadora/configuracoes/logo', 'PUT', formularioDoArquivo(arquivo))
+}
+
+export function apagarLogo() {
+  return requisicao('/locadora/configuracoes/logo', 'DELETE')
 }
 
 // ===================== EQUIPE: CONSULTAS FIPE =====================
