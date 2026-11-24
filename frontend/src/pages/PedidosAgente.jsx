@@ -98,6 +98,12 @@ function PedidosAgente() {
     executar(() => cancelarPedidoAprovado(id), 'Pedido cancelado.')
   }
 
+  function handleRetirada(pedido) {
+    const dia = new Date(pedido.retirada).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+    if (!confirm(`O cliente está retirando o carro agora? A retirada estava marcada para ${dia}.`)) return
+    executar(() => marcarRetirada(pedido.id), 'Retirada registrada.')
+  }
+
   return (
     <main className="pagina container">
       <CabecalhoPagina
@@ -141,7 +147,7 @@ function PedidosAgente() {
                   <>
                     <button
                       className="botao botao-pequeno"
-                      onClick={() => executar(() => marcarRetirada(pedido.id), 'Retirada registrada.')}
+                      onClick={() => handleRetirada(pedido)}
                     >
                       Marcar retirada
                     </button>

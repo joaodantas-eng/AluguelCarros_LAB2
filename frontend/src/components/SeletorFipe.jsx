@@ -88,7 +88,7 @@ function SeletorFipe({ onSelecionar }) {
             <option value="">Escolha o ano</option>
             {anos.map((a) => (
               <option key={a.codigo} value={a.codigo}>
-                {a.nome}
+                {a.nome.replace(/^32000\b/, 'Zero km')}
               </option>
             ))}
           </select>

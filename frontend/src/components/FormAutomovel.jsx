@@ -31,6 +31,9 @@ const CARRO_VAZIO = {
   combustivel: '',
 }
 
+// Código de ano que a tabela FIPE usa para carro zero km
+const ANO_ZERO_KM_FIPE = 32000
+
 /**
  * Formulário de carro da frota.
  * A FIPE preenche marca, modelo, ano, combustível e código; tudo pode ser corrigido à mão.
@@ -55,7 +58,8 @@ function FormAutomovel({ valoresIniciais, ehDono, textoBotao, onSalvar, onCancel
       ...atual,
       marca: veiculo.marca || '',
       modelo: veiculo.modelo || '',
-      ano: veiculo.ano || '',
+      // A FIPE usa 32000 para zero km: vira o ano que vem (o modelo do ano atual + 1)
+      ano: veiculo.ano === ANO_ZERO_KM_FIPE ? new Date().getFullYear() + 1 : veiculo.ano || '',
       combustivel: veiculo.combustivel || '',
       codigoFipe: veiculo.codigoFipe || '',
     }))
@@ -115,7 +119,7 @@ function FormAutomovel({ valoresIniciais, ehDono, textoBotao, onSalvar, onCancel
             type="number"
             value={carro.ano}
             onChange={(e) => alterarCampo('ano', e.target.value)}
-            min="1950"
+            min="1990"
             required
           />
         </label>
@@ -181,7 +185,7 @@ function FormAutomovel({ valoresIniciais, ehDono, textoBotao, onSalvar, onCancel
         </label>
         <label>
           Combustível
-          <input value={carro.combustivel} onChange={(e) => alterarCampo('combustivel', e.target.value)} />
+          <input value={carro.combustivel ?? ''} onChange={(e) => alterarCampo('combustivel', e.target.value)} />
         </label>
         <label>
           Valor da diária (R$)
@@ -199,7 +203,7 @@ function FormAutomovel({ valoresIniciais, ehDono, textoBotao, onSalvar, onCancel
       </div>
 
       <h3 className="secao-form">
-        Documentos que o cliente deve levar <small>(a locadora combina o envio pelo WhatsApp; o sistema não guarda arquivos)</small>
+        Documentos que a locadora vai pedir <small>(o cliente envia pelo WhatsApp antes da retirada; o site não guarda arquivos)</small>
       </h3>
       <div className="botoes">
         {Object.entries(DOCUMENTOS).map(([valor, texto]) => (
