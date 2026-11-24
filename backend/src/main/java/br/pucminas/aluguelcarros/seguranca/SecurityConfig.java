@@ -1,0 +1,120 @@
+package br.pucminas.aluguelcarros.seguranca;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.JwtTypeValidator;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+
+import br.pucminas.aluguelcarros.repository.LocadoraRepository;
+import jakarta.servlet.http.HttpServletResponse;
+
+/**
+ * Segurança com token JWT (OAuth2 Resource Server do Spring, chave HMAC SHA-256 do JWT_SECRET).
+ * Sem sessão: cada requisição logada manda "Authorization: Bearer ...".
+ */
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http, FiltroLocadoraAtiva filtroLocadoraAtiva) throws Exception {
+        AuthenticationEntryPoint naoAutenticado = (requisicao, resposta, erro) ->
+                RespostaDeErro.escrever(resposta, HttpServletResponse.SC_UNAUTHORIZED, RespostaDeErro.NAO_AUTENTICADO);
+        AccessDeniedHandler semPermissao = (requisicao, resposta, erro) ->
+                RespostaDeErro.escrever(resposta, HttpServletResponse.SC_FORBIDDEN, RespostaDeErro.SEM_PERMISSAO);
+
+        http
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(regras -> regras
+                .requestMatchers("/error").permitAll()
+                .requestMatchers("/api/l/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/equipe/login").permitAll()
+                .requestMatchers("/api/cliente/**").hasRole(UsuarioLogado.CLIENTE)
+                .requestMatchers("/api/locadora/**").hasAnyRole(UsuarioLogado.DONO, UsuarioLogado.ATENDENTE)
+                .anyRequest().authenticated())
+            .oauth2ResourceServer(recurso -> recurso
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorDePerfil()))
+                .authenticationEntryPoint(naoAutenticado)
+                .accessDeniedHandler(semPermissao))
+            .exceptionHandling(erros -> erros
+                .authenticationEntryPoint(naoAutenticado)
+                .accessDeniedHandler(semPermissao))
+            .addFilterAfter(filtroLocadoraAtiva, BearerTokenAuthenticationFilter.class);
+        return http.build();
+    }
+
+    // O claim "perfil" vira a autoridade ROLE_CLIENTE, ROLE_DONO ou ROLE_ATENDENTE
+    private static JwtAuthenticationConverter conversorDePerfil() {
+        JwtGrantedAuthoritiesConverter autoridades = new JwtGrantedAuthoritiesConverter();
+        autoridades.setAuthoritiesClaimName(TokenService.CLAIM_PERFIL);
+        autoridades.setAuthorityPrefix("ROLE_");
+        JwtAuthenticationConverter conversor = new JwtAuthenticationConverter();
+        conversor.setJwtGrantedAuthoritiesConverter(autoridades);
+        return conversor;
+    }
+
+    // Não é @Component para não ser registrado duas vezes (fora e dentro da cadeia de segurança)
+    @Bean
+    public FiltroLocadoraAtiva filtroLocadoraAtiva(LocadoraRepository locadoras, Clock relogio,
+            @Value("${aluguelcarros.seguranca.cache-locadora-ativa-segundos:60}") long segundosDeCache) {
+        return new FiltroLocadoraAtiva(locadoras, relogio, Duration.ofSeconds(segundosDeCache));
+    }
+
+    @Bean
+    public SecretKey chaveJwt(@Value("${aluguelcarros.jwt.segredo}") String segredo) {
+        byte[] bytes = segredo.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < 32) {
+            throw new IllegalStateException("JWT_SECRET precisa ter pelo menos 32 bytes");
+        }
+        return new SecretKeySpec(bytes, "HmacSHA256");
+    }
+
+    @Bean
+    public JwtEncoder jwtEncoder(SecretKey chaveJwt) {
+        return NimbusJwtEncoder.withSecretKey(chaveJwt).algorithm(MacAlgorithm.HS256).build();
+    }
+
+    // A validade (exp) é conferida pelo mesmo relógio que gera o token
+    @Bean
+    public JwtDecoder jwtDecoder(SecretKey chaveJwt, Clock relogio) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(chaveJwt).macAlgorithm(MacAlgorithm.HS256).build();
+        JwtTimestampValidator validade = new JwtTimestampValidator(Duration.ZERO);
+        validade.setClock(relogio);
+        validade.setAllowEmptyExpiryClaim(false);
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validade, JwtTypeValidator.jwt()));
+        return decoder;
+    }
+
+    // As senhas são guardadas criptografadas com BCrypt
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+}

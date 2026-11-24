@@ -18,9 +18,10 @@ public class Funcionario extends Usuario {
     @Column(nullable = false)
     private PapelFuncionario papel;
 
+    // O perfil do funcionário é o seu papel: "DONO" ou "ATENDENTE"
     @Override
     public String getPerfil() {
-        return "FUNCIONARIO";
+        return papel.name();
     }
 
     public String getEmail() { return email; }

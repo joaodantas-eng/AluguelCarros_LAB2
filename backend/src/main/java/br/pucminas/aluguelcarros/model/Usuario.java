@@ -39,7 +39,7 @@ public abstract class Usuario {
     @JoinColumn(name = "locadora_id")
     private Locadora locadora;
 
-    // Cada filha diz qual é o seu perfil: "CLIENTE" ou "FUNCIONARIO"
+    // Perfil que vai no token: "CLIENTE", "DONO" ou "ATENDENTE"
     public abstract String getPerfil();
 
     public Long getId() { return id; }
