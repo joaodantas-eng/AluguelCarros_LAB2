@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
-import { usuarioSalvo } from './services/api'
+import { Routes, Route, Navigate, useParams } from 'react-router-dom'
+import { sessaoSalva, ehEquipe } from './services/api'
 import Navbar from './components/Navbar'
 import Rodape from './components/Rodape'
 import RotaProtegida from './components/RotaProtegida'
@@ -11,57 +11,87 @@ import MeusPedidos from './pages/MeusPedidos'
 import PedidosAgente from './pages/PedidosAgente'
 import Clientes from './pages/Clientes'
 
-function App() {
-  // Começa com o usuário que ficou salvo no navegador (se já tinha feito login)
-  const [usuario, setUsuario] = useState(usuarioSalvo())
-
-  // Página inicial de cada perfil
-  function paginaInicial() {
-    if (!usuario) return '/login'
-    return usuario.perfil === 'AGENTE' ? '/agente/pedidos' : '/pedidos'
+// Rota protegida do cliente: pega o slug da própria URL e exige que a sessão seja dessa locadora
+function PaginaDoCliente({ sessao, children }) {
+  const { slug } = useParams()
+  const entrada = '/l/' + slug + '/entrar'
+  if (sessao && sessao.perfil === 'CLIENTE' && sessao.slug !== slug) {
+    return <Navigate to={'/l/' + sessao.slug + '/pedidos'} replace />
   }
+  return (
+    <RotaProtegida sessao={sessao} tipo="cliente" entrada={entrada}>
+      {children}
+    </RotaProtegida>
+  )
+}
+
+function App() {
+  // Começa com a sessão que ficou salva no navegador (se já tinha feito login)
+  const [sessao, setSessao] = useState(sessaoSalva())
+
+  // Para onde "/" leva: só existe atalho em desenvolvimento
+  function inicio() {
+    if (sessao) return ehEquipe(sessao) ? '/equipe/pedidos' : '/l/' + sessao.slug + '/pedidos'
+    return import.meta.env.DEV ? '/l/estrela/entrar' : null
+  }
+
+  const destinoInicial = inicio()
 
   return (
     <>
       {/* Menu e rodapé só aparecem depois do login */}
-      {usuario && <Navbar usuario={usuario} setUsuario={setUsuario} />}
+      {sessao && <Navbar sessao={sessao} setSessao={setSessao} />}
 
       <Routes>
-        <Route path="/" element={<Navigate to={paginaInicial()} replace />} />
-        <Route path="/login" element={<Login setUsuario={setUsuario} />} />
-        <Route path="/cadastro" element={<Cadastro />} />
+        <Route
+          path="/"
+          element={
+            destinoInicial ? (
+              <Navigate to={destinoInicial} replace />
+            ) : (
+              <main className="pagina container">
+                <p className="texto-suave">Abra o endereço que a sua locadora enviou para alugar um carro.</p>
+              </main>
+            )
+          }
+        />
+
+        {/* Entrada e cadastro */}
+        <Route path="/l/:slug/entrar" element={<Login equipe={false} setSessao={setSessao} />} />
+        <Route path="/l/:slug/cadastro" element={<Cadastro setSessao={setSessao} />} />
+        <Route path="/equipe/entrar" element={<Login equipe={true} setSessao={setSessao} />} />
 
         {/* Páginas do CLIENTE */}
         <Route
-          path="/pedidos"
+          path="/l/:slug/pedidos"
           element={
-            <RotaProtegida usuario={usuario} perfil="CLIENTE">
-              <MeusPedidos />
-            </RotaProtegida>
+            <PaginaDoCliente sessao={sessao}>
+              <MeusPedidos sessao={sessao} />
+            </PaginaDoCliente>
           }
         />
         <Route
-          path="/perfil"
+          path="/l/:slug/perfil"
           element={
-            <RotaProtegida usuario={usuario} perfil="CLIENTE">
-              <Perfil setUsuario={setUsuario} />
-            </RotaProtegida>
+            <PaginaDoCliente sessao={sessao}>
+              <Perfil sessao={sessao} setSessao={setSessao} />
+            </PaginaDoCliente>
           }
         />
 
-        {/* Páginas do AGENTE */}
+        {/* Páginas da EQUIPE (dono e atendente) */}
         <Route
-          path="/agente/pedidos"
+          path="/equipe/pedidos"
           element={
-            <RotaProtegida usuario={usuario} perfil="AGENTE">
-              <PedidosAgente usuario={usuario} />
+            <RotaProtegida sessao={sessao} tipo="equipe" entrada="/equipe/entrar">
+              <PedidosAgente />
             </RotaProtegida>
           }
         />
         <Route
-          path="/agente/clientes"
+          path="/equipe/clientes"
           element={
-            <RotaProtegida usuario={usuario} perfil="AGENTE">
+            <RotaProtegida sessao={sessao} tipo="equipe" entrada="/equipe/entrar">
               <Clientes />
             </RotaProtegida>
           }
@@ -70,7 +100,7 @@ function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      {usuario && <Rodape />}
+      {sessao && <Rodape />}
     </>
   )
 }

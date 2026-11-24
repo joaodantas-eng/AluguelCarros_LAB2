@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { entrar } from '../services/api'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { entrarCliente, entrarEquipe } from '../services/api'
 import Mensagem from '../components/Mensagem'
 
-function Login({ setUsuario }) {
-  const [login, setLogin] = useState('')
+// Tela de entrada. Serve para os dois tipos de acesso:
+//  - equipe = false: cliente de uma locadora (/l/:slug/entrar), entra com CPF
+//  - equipe = true: dono ou atendente (/equipe/entrar), entra com e-mail
+function Login({ equipe, setSessao }) {
+  const { slug } = useParams()
+  const [identificacao, setIdentificacao] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(false)
@@ -16,9 +20,9 @@ function Login({ setUsuario }) {
     setCarregando(true)
 
     try {
-      const usuario = await entrar(login, senha)
-      setUsuario(usuario)
-      navigate('/')
+      const sessao = equipe ? await entrarEquipe(identificacao, senha) : await entrarCliente(slug, identificacao, senha)
+      setSessao(sessao)
+      navigate(equipe ? '/equipe/pedidos' : '/l/' + sessao.slug + '/pedidos')
     } catch (e) {
       setErro(e.message)
     } finally {
@@ -32,14 +36,24 @@ function Login({ setUsuario }) {
         <h1 className="logo-grande">
           Aluga<span>Car</span>
         </h1>
-        <p className="texto-suave">Entre com seu usuário e senha para continuar.</p>
+        <p className="texto-suave">
+          {equipe ? 'Acesso da equipe da locadora.' : 'Entre com seu CPF e sua senha para continuar.'}
+        </p>
 
         <Mensagem tipo="erro">{erro}</Mensagem>
 
         <form onSubmit={handleSubmit}>
           <label>
-            Login
-            <input value={login} onChange={(e) => setLogin(e.target.value)} required autoFocus />
+            {equipe ? 'E-mail' : 'CPF'}
+            <input
+              type={equipe ? 'email' : 'text'}
+              inputMode={equipe ? 'email' : 'numeric'}
+              placeholder={equipe ? '' : '000.000.000-00'}
+              value={identificacao}
+              onChange={(e) => setIdentificacao(e.target.value)}
+              required
+              autoFocus
+            />
           </label>
 
           <label>
@@ -52,12 +66,14 @@ function Login({ setUsuario }) {
           </button>
         </form>
 
-        <p className="texto-suave centro">
-          Ainda não tem conta?{' '}
-          <Link to="/cadastro" className="link-animado">
-            Cadastre-se
-          </Link>
-        </p>
+        {!equipe && (
+          <p className="texto-suave centro">
+            Ainda não tem conta?{' '}
+            <Link to={'/l/' + slug + '/cadastro'} className="link-animado">
+              Cadastre-se
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   )

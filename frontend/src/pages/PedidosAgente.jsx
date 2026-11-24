@@ -1,63 +1,66 @@
-import { useEffect, useState } from 'react'
-import {
-  todosPedidos,
-  listarAutomoveis,
-  avaliarPedido,
-  executarContrato,
-  modificarPedidoAgente,
-} from '../services/api'
-import FormPedido from '../components/FormPedido'
+import { useCallback, useEffect, useState } from 'react'
+import { pedidosDaLocadora, avaliarPedido, marcarRetirada, marcarDevolucao, cancelarPedidoAprovado } from '../services/api'
 import DetalhesPedido from '../components/DetalhesPedido'
 import Mensagem from '../components/Mensagem'
 import CabecalhoPagina from '../components/CabecalhoPagina'
 
+// valor enviado ao servidor, texto do botão
 const FILTROS = [
-  ['TODOS', 'Todos'],
+  ['', 'Todos'],
   ['EM_ANALISE', 'Em análise'],
   ['APROVADO', 'Aprovados'],
+  ['RETIRADO', 'Retirados'],
+  ['DEVOLVIDO', 'Devolvidos'],
   ['REPROVADO', 'Reprovados'],
-  ['CONTRATADO', 'Contratados'],
   ['CANCELADO', 'Cancelados'],
 ]
 
-// Página do AGENTE: consultar, modificar, avaliar pedidos e executar contratos
-function PedidosAgente({ usuario }) {
+// Data e hora de agora no formato do campo datetime-local (hora do computador)
+function agoraParaCampo() {
+  const agora = new Date()
+  agora.setMinutes(agora.getMinutes() - agora.getTimezoneOffset())
+  return agora.toISOString().slice(0, 16)
+}
+
+// Página da EQUIPE: avaliar pedidos, marcar retirada e devolução, cancelar aprovados
+function PedidosAgente() {
   const [pedidos, setPedidos] = useState([])
-  const [automoveis, setAutomoveis] = useState([])
+  const [pagina, setPagina] = useState({ number: 0, totalPages: 0 })
   const [filtro, setFiltro] = useState('EM_ANALISE')
+  const [numeroPagina, setNumeroPagina] = useState(0)
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
 
-  // Qual ação está aberta: { id: 3, tipo: 'avaliar' | 'contrato' | 'modificar' }
+  // Qual ação está aberta: { id: 3, tipo: 'avaliar' | 'devolver' }
   const [acao, setAcao] = useState(null)
-
-  // Campos dos formulários de avaliação e de contrato
   const [parecer, setParecer] = useState('')
-  const [proprietario, setProprietario] = useState('CLIENTE')
-  const [valorCredito, setValorCredito] = useState('')
-  const [numeroParcelas, setNumeroParcelas] = useState('')
+  const [devolucaoReal, setDevolucaoReal] = useState('')
 
-  const ehBanco = usuario.tipoAgente === 'BANCO'
-
-  async function carregar() {
+  const carregar = useCallback(async () => {
     try {
-      setPedidos(await todosPedidos())
-      setAutomoveis(await listarAutomoveis())
+      const resposta = await pedidosDaLocadora(filtro, numeroPagina)
+      setPedidos(resposta.content)
+      setPagina(resposta.page)
     } catch (e) {
       setErro(e.message)
     }
-  }
+  }, [filtro, numeroPagina])
 
   useEffect(() => {
     carregar()
-  }, [])
+  }, [carregar])
+
+  function trocarFiltro(valor) {
+    setFiltro(valor)
+    setNumeroPagina(0)
+    setAcao(null)
+  }
 
   function abrirAcao(id, tipo) {
     setAcao({ id, tipo })
     setParecer('')
-    setProprietario('CLIENTE')
-    setValorCredito('')
-    setNumeroParcelas('')
+    setDevolucaoReal(agoraParaCampo())
+    setErro('')
   }
 
   // Executa uma chamada à API e mostra a mensagem de sucesso ou de erro
@@ -75,33 +78,31 @@ function PedidosAgente({ usuario }) {
   }
 
   function handleAvaliar(id, aprovado) {
-    if (!parecer.trim()) {
-      setErro('Escreva o parecer antes de avaliar.')
+    if (!aprovado && !parecer.trim()) {
+      setErro('Escreva o motivo para reprovar o pedido.')
       return
     }
     executar(
       () => avaliarPedido(id, { aprovado, parecer }),
-      aprovado ? 'Pedido aprovado (parecer positivo).' : 'Pedido reprovado.',
+      aprovado ? 'Pedido aprovado.' : 'Pedido reprovado.',
     )
   }
 
-  function handleContrato(evento, id) {
+  function handleDevolucao(evento, id) {
     evento.preventDefault()
-    const dados = {
-      proprietario,
-      valorCredito: valorCredito ? Number(valorCredito) : null,
-      numeroParcelas: numeroParcelas ? Number(numeroParcelas) : null,
-    }
-    executar(() => executarContrato(id, dados), 'Contrato executado com sucesso!')
+    executar(() => marcarDevolucao(id, devolucaoReal), 'Devolução registrada.')
   }
 
-  const pedidosFiltrados = filtro === 'TODOS' ? pedidos : pedidos.filter((p) => p.status === filtro)
+  function handleCancelar(id) {
+    if (!confirm('Deseja mesmo cancelar este pedido aprovado?')) return
+    executar(() => cancelarPedidoAprovado(id), 'Pedido cancelado.')
+  }
 
   return (
     <main className="pagina container">
       <CabecalhoPagina
         titulo="Pedidos de aluguel"
-        subtitulo="Analise os pedidos do ponto de vista financeiro. Pedidos aprovados podem ter o contrato executado."
+        subtitulo="Aprove ou reprove os pedidos novos e registre a retirada e a devolução dos carros."
       />
 
       <Mensagem tipo="erro">{erro}</Mensagem>
@@ -112,16 +113,16 @@ function PedidosAgente({ usuario }) {
           <button
             key={valor}
             className={'botao botao-pequeno ' + (filtro === valor ? '' : 'botao-secundario')}
-            onClick={() => setFiltro(valor)}
+            onClick={() => trocarFiltro(valor)}
           >
             {texto}
           </button>
         ))}
       </div>
 
-      {pedidosFiltrados.length === 0 && <p className="texto-suave">Nenhum pedido aqui.</p>}
+      {pedidos.length === 0 && <p className="texto-suave">Nenhum pedido aqui.</p>}
 
-      {pedidosFiltrados.map((pedido) => {
+      {pedidos.map((pedido) => {
         const aberta = acao && acao.id === pedido.id ? acao.tipo : null
 
         return (
@@ -137,16 +138,21 @@ function PedidosAgente({ usuario }) {
                   </button>
                 )}
                 {pedido.status === 'APROVADO' && (
-                  <button className="botao botao-pequeno" onClick={() => abrirAcao(pedido.id, 'contrato')}>
-                    Executar contrato
-                  </button>
+                  <>
+                    <button
+                      className="botao botao-pequeno"
+                      onClick={() => executar(() => marcarRetirada(pedido.id), 'Retirada registrada.')}
+                    >
+                      Marcar retirada
+                    </button>
+                    <button className="botao botao-perigo botao-pequeno" onClick={() => handleCancelar(pedido.id)}>
+                      Cancelar
+                    </button>
+                  </>
                 )}
-                {['EM_ANALISE', 'APROVADO', 'REPROVADO'].includes(pedido.status) && (
-                  <button
-                    className="botao botao-secundario botao-pequeno"
-                    onClick={() => abrirAcao(pedido.id, 'modificar')}
-                  >
-                    Modificar
+                {pedido.status === 'RETIRADO' && (
+                  <button className="botao botao-pequeno" onClick={() => abrirAcao(pedido.id, 'devolver')}>
+                    Registrar devolução
                   </button>
                 )}
               </div>
@@ -156,7 +162,7 @@ function PedidosAgente({ usuario }) {
             {aberta === 'avaliar' && (
               <div className="caixa-acao">
                 <label>
-                  Parecer financeiro
+                  Observação para o cliente (obrigatória ao reprovar)
                   <textarea rows="3" value={parecer} onChange={(e) => setParecer(e.target.value)} />
                 </label>
                 <div className="botoes">
@@ -173,48 +179,21 @@ function PedidosAgente({ usuario }) {
               </div>
             )}
 
-            {/* ----- Executar contrato ----- */}
-            {aberta === 'contrato' && (
-              <form className="caixa-acao" onSubmit={(e) => handleContrato(e, pedido.id)}>
-                <div className="grade">
-                  <label>
-                    Automóvel fica em nome de
-                    <select value={proprietario} onChange={(e) => setProprietario(e.target.value)}>
-                      <option value="CLIENTE">Cliente</option>
-                      <option value="EMPRESA">Empresa</option>
-                      <option value="BANCO">Banco</option>
-                    </select>
-                  </label>
-
-                  {/* Só bancos podem conceder crédito */}
-                  {ehBanco && (
-                    <>
-                      <label>
-                        Valor do crédito (opcional)
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={valorCredito}
-                          onChange={(e) => setValorCredito(e.target.value)}
-                        />
-                      </label>
-                      <label>
-                        Nº de parcelas
-                        <input
-                          type="number"
-                          min="1"
-                          value={numeroParcelas}
-                          onChange={(e) => setNumeroParcelas(e.target.value)}
-                          required={valorCredito !== ''}
-                        />
-                      </label>
-                    </>
-                  )}
-                </div>
+            {/* ----- Registrar devolução ----- */}
+            {aberta === 'devolver' && (
+              <form className="caixa-acao" onSubmit={(e) => handleDevolucao(e, pedido.id)}>
+                <label>
+                  Quando o carro voltou (dia e hora)
+                  <input
+                    type="datetime-local"
+                    value={devolucaoReal}
+                    onChange={(e) => setDevolucaoReal(e.target.value)}
+                    required
+                  />
+                </label>
                 <div className="botoes">
                   <button type="submit" className="botao botao-sucesso">
-                    Confirmar contrato
+                    Confirmar devolução
                   </button>
                   <button type="button" className="botao botao-secundario" onClick={() => setAcao(null)}>
                     Voltar
@@ -222,22 +201,31 @@ function PedidosAgente({ usuario }) {
                 </div>
               </form>
             )}
-
-            {/* ----- Modificar ----- */}
-            {aberta === 'modificar' && (
-              <div className="caixa-acao">
-                <FormPedido
-                  automoveis={automoveis}
-                  valoresIniciais={pedido}
-                  textoBotao="Salvar alterações"
-                  onSalvar={(dados) => executar(() => modificarPedidoAgente(pedido.id, dados), 'Pedido modificado.')}
-                  onCancelar={() => setAcao(null)}
-                />
-              </div>
-            )}
           </div>
         )
       })}
+
+      {pagina.totalPages > 1 && (
+        <div className="botoes">
+          <button
+            className="botao botao-secundario botao-pequeno"
+            disabled={pagina.number === 0}
+            onClick={() => setNumeroPagina(pagina.number - 1)}
+          >
+            Anterior
+          </button>
+          <span className="texto-suave">
+            Página {pagina.number + 1} de {pagina.totalPages}
+          </span>
+          <button
+            className="botao botao-secundario botao-pequeno"
+            disabled={pagina.number + 1 >= pagina.totalPages}
+            onClick={() => setNumeroPagina(pagina.number + 1)}
+          >
+            Próxima
+          </button>
+        </div>
+      )}
     </main>
   )
 }

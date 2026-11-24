@@ -1,18 +1,23 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom'
-import { sair } from '../services/api'
+import { sair, ehEquipe } from '../services/api'
 import Icone from './Icone'
 
-// Links do menu de cada perfil: [endereço, texto, ícone]
-const LINKS = {
-  CLIENTE: [
-    ['/pedidos', 'Meus pedidos', 'pedido'],
-    ['/perfil', 'Meu perfil', 'usuario'],
-  ],
-  AGENTE: [
-    ['/agente/pedidos', 'Pedidos', 'pedido'],
-    ['/agente/clientes', 'Clientes', 'usuarios'],
-  ],
+// Links do menu: [endereço, texto, ícone]
+function linksDa(sessao) {
+  if (ehEquipe(sessao)) {
+    return [
+      ['/equipe/pedidos', 'Pedidos', 'pedido'],
+      ['/equipe/clientes', 'Clientes', 'usuarios'],
+    ]
+  }
+  const base = '/l/' + sessao.slug
+  return [
+    [base + '/pedidos', 'Meus pedidos', 'pedido'],
+    [base + '/perfil', 'Meu perfil', 'usuario'],
+  ]
 }
+
+const TIPOS = { CLIENTE: 'Cliente', DONO: 'Dono da locadora', ATENDENTE: 'Atendente' }
 
 // Botão do menu igual ao do portfólio: no hover aparece um círculo com a seta
 function BotaoPagina({ para, texto, icone }) {
@@ -29,19 +34,15 @@ function BotaoPagina({ para, texto, icone }) {
   )
 }
 
-// Barra do topo: os links mudam conforme o perfil (CLIENTE ou AGENTE)
-function Navbar({ usuario, setUsuario }) {
+// Barra do topo: os links mudam conforme quem entrou (cliente ou equipe)
+function Navbar({ sessao, setSessao }) {
   const navigate = useNavigate()
 
   function handleSair() {
+    const destino = ehEquipe(sessao) ? '/equipe/entrar' : '/l/' + sessao.slug + '/entrar'
     sair()
-    setUsuario(null)
-    navigate('/login')
-  }
-
-  let tipo = 'Cliente'
-  if (usuario.perfil === 'AGENTE') {
-    tipo = usuario.tipoAgente === 'BANCO' ? 'Agente (banco)' : 'Agente (empresa)'
+    setSessao(null)
+    navigate(destino)
   }
 
   return (
@@ -52,15 +53,15 @@ function Navbar({ usuario, setUsuario }) {
         </Link>
 
         <nav className="menu-links">
-          {LINKS[usuario.perfil].map(([para, texto, icone]) => (
+          {linksDa(sessao).map(([para, texto, icone]) => (
             <BotaoPagina key={para} para={para} texto={texto} icone={icone} />
           ))}
         </nav>
 
         <div className="menu-usuario">
           <span>
-            <strong>{usuario.nome}</strong>
-            <small>{tipo}</small>
+            <strong>{sessao.nome}</strong>
+            <small>{TIPOS[sessao.perfil] || sessao.perfil}</small>
           </span>
           <button className="botao-sair" onClick={handleSair}>
             Sair

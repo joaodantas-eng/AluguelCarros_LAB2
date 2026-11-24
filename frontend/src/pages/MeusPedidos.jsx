@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
-import { meusPedidos, criarPedido, modificarMeuPedido, cancelarPedido, listarAutomoveis } from '../services/api'
+import { meusPedidos, criarPedido, modificarMeuPedido, cancelarPedido } from '../services/api'
 import FormPedido from '../components/FormPedido'
 import DetalhesPedido from '../components/DetalhesPedido'
 import Mensagem from '../components/Mensagem'
 import CabecalhoPagina from '../components/CabecalhoPagina'
 
 // Página do CLIENTE: introduzir, consultar, modificar e cancelar pedidos
-function MeusPedidos() {
+function MeusPedidos({ sessao }) {
   const [pedidos, setPedidos] = useState([])
-  const [automoveis, setAutomoveis] = useState([])
   const [editandoId, setEditandoId] = useState(null) // id do pedido que está sendo modificado
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
@@ -16,7 +15,6 @@ function MeusPedidos() {
   async function carregar() {
     try {
       setPedidos(await meusPedidos())
-      setAutomoveis(await listarAutomoveis())
     } catch (e) {
       setErro(e.message)
     }
@@ -34,7 +32,7 @@ function MeusPedidos() {
   async function handleCriar(dados) {
     try {
       await criarPedido(dados)
-      mostrarMensagem('Pedido enviado! Agora ele será analisado por um agente.')
+      mostrarMensagem('Pedido enviado! Agora ele será analisado pela locadora.')
       carregar()
     } catch (e) {
       setErro(e.message)
@@ -65,7 +63,7 @@ function MeusPedidos() {
 
   return (
     <main className="pagina container">
-      <CabecalhoPagina titulo="Meus pedidos" subtitulo="Faça um pedido de aluguel e acompanhe o status." />
+      <CabecalhoPagina titulo="Meus pedidos" subtitulo="Escolha as datas e o carro, e acompanhe seu pedido por aqui." />
 
       <Mensagem tipo="erro">{erro}</Mensagem>
       <Mensagem tipo="sucesso">{sucesso}</Mensagem>
@@ -73,7 +71,7 @@ function MeusPedidos() {
       <div className="cartao">
         <h3>Novo pedido</h3>
         {/* key muda depois de cada pedido para limpar o formulário */}
-        <FormPedido key={pedidos.length} automoveis={automoveis} textoBotao="Enviar pedido" onSalvar={handleCriar} />
+        <FormPedido key={pedidos.length} slug={sessao.slug} textoBotao="Enviar pedido" onSalvar={handleCriar} />
       </div>
 
       <h2 className="titulo-secao">Acompanhar pedidos</h2>
@@ -98,7 +96,7 @@ function MeusPedidos() {
           {editandoId === pedido.id && (
             <div className="caixa-acao">
               <FormPedido
-                automoveis={automoveis}
+                slug={sessao.slug}
                 valoresIniciais={pedido}
                 textoBotao="Salvar alterações"
                 onSalvar={(dados) => handleModificar(pedido.id, dados)}

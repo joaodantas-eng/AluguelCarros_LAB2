@@ -1,36 +1,35 @@
-import { formatarData, formatarMoeda } from '../utils/formatar'
+import { formatarCelular, formatarCpf, formatarDataHora, formatarMoeda } from '../utils/formatar'
 import StatusBadge from './StatusBadge'
 
-// Parte de cima do cartão de um pedido (usada pelo cliente e pelo agente)
+// Parte de cima do cartão de um pedido (usada pelo cliente e pela equipe)
 function DetalhesPedido({ pedido, mostrarCliente }) {
   return (
     <>
       <div className="pedido-topo">
         <strong>
-          Pedido #{pedido.id} — {pedido.automovel}
+          Pedido #{pedido.id} — {pedido.automovelDescricao}
         </strong>
         <StatusBadge status={pedido.status} />
       </div>
 
       <div className="pedido-detalhes">
-        {mostrarCliente && <span>Cliente: {pedido.clienteNome}</span>}
-        <span>Placa: {pedido.placa}</span>
+        {mostrarCliente && (
+          <span>
+            Cliente: {pedido.clienteNome} — CPF {formatarCpf(pedido.clienteCpf)} — {formatarCelular(pedido.clienteCelular)}
+          </span>
+        )}
+        <span>Retirada: {formatarDataHora(pedido.retirada)}</span>
+        <span>Devolução prevista: {formatarDataHora(pedido.devolucao)}</span>
+        {pedido.devolucaoReal && <span>Devolvido em: {formatarDataHora(pedido.devolucaoReal)}</span>}
         <span>
-          Período: {formatarData(pedido.dataInicio)} a {formatarData(pedido.dataFim)}
+          {pedido.quantidadeDiarias} {pedido.quantidadeDiarias === 1 ? 'diária' : 'diárias'} de{' '}
+          {formatarMoeda(pedido.valorDiaria)}
+        </span>
+        <span>
+          <strong>Total: {formatarMoeda(pedido.valorTotal)}</strong>
         </span>
         {pedido.observacao && <span>Obs.: {pedido.observacao}</span>}
-        {pedido.agenteAvaliador && <span>Avaliado por: {pedido.agenteAvaliador}</span>}
         {pedido.parecer && <span>Parecer: {pedido.parecer}</span>}
-        {pedido.contratoId && (
-          <span>
-            Contrato nº {pedido.contratoId} — carro em nome de: {pedido.proprietario}
-          </span>
-        )}
-        {pedido.valorCredito && (
-          <span>
-            Crédito: {formatarMoeda(pedido.valorCredito)} em {pedido.numeroParcelas}x ({pedido.bancoCredito})
-          </span>
-        )}
       </div>
     </>
   )

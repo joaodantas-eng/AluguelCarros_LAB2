@@ -5,8 +5,8 @@ import FormCliente from '../components/FormCliente'
 import Mensagem from '../components/Mensagem'
 import CabecalhoPagina from '../components/CabecalhoPagina'
 
-// READ, UPDATE e DELETE do CRUD de cliente (o próprio cliente logado)
-function Perfil({ setUsuario }) {
+// Ver, alterar e excluir os próprios dados (o cliente logado)
+function Perfil({ sessao, setSessao }) {
   const [perfil, setPerfil] = useState(null)
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
@@ -27,14 +27,6 @@ function Perfil({ setUsuario }) {
       setPerfil(atualizado)
       setSucesso('Dados atualizados com sucesso!')
       window.scrollTo(0, 0)
-
-      // Se trocou a senha, precisa entrar de novo (a senha salva no navegador ficou velha)
-      if (dados.senha) {
-        alert('Senha alterada. Faça login novamente.')
-        sair()
-        setUsuario(null)
-        navigate('/login')
-      }
     } catch (e) {
       setErro(e.message)
       window.scrollTo(0, 0)
@@ -48,8 +40,8 @@ function Perfil({ setUsuario }) {
     try {
       await excluirConta()
       sair()
-      setUsuario(null)
-      navigate('/login')
+      setSessao(null)
+      navigate('/l/' + sessao.slug + '/entrar')
     } catch (e) {
       setErro(e.message)
       window.scrollTo(0, 0)
@@ -58,7 +50,7 @@ function Perfil({ setUsuario }) {
 
   return (
     <main className="pagina container">
-      <CabecalhoPagina titulo="Meu perfil" subtitulo="Consulte, altere ou exclua os seus dados." />
+      <CabecalhoPagina titulo="Meu perfil" subtitulo="Veja ou altere seus dados." />
 
       <Mensagem tipo="erro">{erro}</Mensagem>
       <Mensagem tipo="sucesso">{sucesso}</Mensagem>
@@ -80,7 +72,7 @@ function Perfil({ setUsuario }) {
 
           <div className="cartao">
             <h3>Excluir conta</h3>
-            <p className="texto-suave">Só é possível excluir se você não tiver contrato ativo.</p>
+            <p className="texto-suave">Se você tiver pedido em andamento, a conta não poderá ser excluída.</p>
             <button className="botao botao-perigo" onClick={handleExcluir}>
               Excluir minha conta
             </button>

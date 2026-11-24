@@ -1,43 +1,64 @@
 // =====================================================================
 // Comunicação com o back-end (Spring Boot)
-// Todas as chamadas passam pela função "requisicao", que já coloca
-// o login no cabeçalho Authorization (HTTP Basic).
+// Todas as chamadas passam pela função "requisicao", que coloca o token
+// do login (JWT) no cabeçalho Authorization.
 // =====================================================================
 
 const URL_BASE = '/api'
+const CHAVE_SESSAO = 'sessao'
 
-// Transforma "login:senha" em Base64 (formato exigido pelo HTTP Basic).
-// O TextEncoder garante que acentos funcionem.
-function paraBase64(texto) {
-  const bytes = new TextEncoder().encode(texto)
-  let binario = ''
-  bytes.forEach((byte) => {
-    binario += String.fromCharCode(byte)
-  })
-  return btoa(binario)
-}
+// ===================== SESSÃO =====================
+// Guardamos { token, nome, perfil, slug } no navegador.
+// perfil: CLIENTE | DONO | ATENDENTE
 
-async function requisicao(caminho, metodo = 'GET', corpo = null) {
-  const headers = { 'Content-Type': 'application/json' }
-
-  const credenciais = localStorage.getItem('credenciais')
-  if (credenciais) {
-    headers.Authorization = 'Basic ' + credenciais
-  }
-
-  const resposta = await fetch(URL_BASE + caminho, {
-    method: metodo,
-    headers: headers,
-    body: corpo ? JSON.stringify(corpo) : undefined,
-  })
-
-  // 401 = não está logado (ou a senha mudou): volta para o login
-  if (resposta.status === 401 && credenciais) {
-    sair()
-    window.location.href = '/login'
+export function sessaoSalva() {
+  try {
+    const texto = localStorage.getItem(CHAVE_SESSAO)
+    return texto ? JSON.parse(texto) : null
+  } catch {
     return null
   }
+}
 
+function salvarSessao(resposta) {
+  const sessao = {
+    token: resposta.token,
+    nome: resposta.nome,
+    perfil: resposta.perfil,
+    slug: resposta.slug,
+  }
+  localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao))
+  return sessao
+}
+
+export function sair() {
+  localStorage.removeItem(CHAVE_SESSAO)
+}
+
+export function ehEquipe(sessao) {
+  return !!sessao && sessao.perfil !== 'CLIENTE'
+}
+
+// Endereço da tela de login certa para a sessão (ou para um slug)
+export function enderecoDeEntrada(sessao) {
+  if (ehEquipe(sessao)) return '/equipe/entrar'
+  return sessao && sessao.slug ? '/l/' + sessao.slug + '/entrar' : '/'
+}
+
+// ===================== BASE =====================
+
+function montarQuery(filtros) {
+  const parametros = new URLSearchParams()
+  Object.entries(filtros || {}).forEach(([chave, valor]) => {
+    if (valor !== undefined && valor !== null && valor !== '') {
+      parametros.set(chave, valor)
+    }
+  })
+  const texto = parametros.toString()
+  return texto ? '?' + texto : ''
+}
+
+async function lerResposta(resposta) {
   // 204 = deu certo, mas não tem conteúdo (ex.: depois de excluir)
   if (resposta.status === 204) {
     return null
@@ -53,51 +74,89 @@ async function requisicao(caminho, metodo = 'GET', corpo = null) {
   return dados
 }
 
-// ===================== AUTENTICAÇÃO =====================
+async function requisicao(caminho, metodo = 'GET', corpo = null) {
+  const headers = { 'Content-Type': 'application/json' }
 
-export async function entrar(login, senha) {
-  const credenciais = paraBase64(login.trim() + ':' + senha)
+  const sessao = sessaoSalva()
+  if (sessao && sessao.token) {
+    headers.Authorization = 'Bearer ' + sessao.token
+  }
 
   let resposta
   try {
-    resposta = await fetch(URL_BASE + '/auth/me', {
-      headers: { Authorization: 'Basic ' + credenciais },
+    resposta = await fetch(URL_BASE + caminho, {
+      method: metodo,
+      headers: headers,
+      body: corpo ? JSON.stringify(corpo) : undefined,
     })
   } catch {
-    throw new Error('Não foi possível falar com o servidor.')
+    throw new Error('Não foi possível falar com o servidor. Tente de novo em instantes.')
   }
 
-  // 401 = login ou senha errados
-  if (resposta.status === 401) {
-    throw new Error('Login ou senha inválidos')
+  // 401 = sessão vencida (ou token inválido): volta para a tela de entrada certa
+  if (resposta.status === 401 && sessao) {
+    sair()
+    window.location.href = enderecoDeEntrada(sessao)
+    return null
   }
 
-  // Qualquer outro erro: normalmente o back-end não está rodando
-  if (!resposta.ok) {
-    throw new Error('Erro ' + resposta.status + ': o back-end está rodando? (cd backend e mvn spring-boot:run)')
+  return lerResposta(resposta)
+}
+
+// ===================== ENTRAR E CADASTRAR =====================
+
+export async function entrarCliente(slug, cpf, senha) {
+  const resposta = await requisicaoSemSessao('/l/' + slug + '/login', 'POST', { cpf, senha })
+  return salvarSessao(resposta)
+}
+
+export async function entrarEquipe(email, senha) {
+  const resposta = await requisicaoSemSessao('/equipe/login', 'POST', { email: email.trim(), senha })
+  return salvarSessao(resposta)
+}
+
+export async function cadastrarCliente(slug, dados) {
+  const resposta = await requisicaoSemSessao('/l/' + slug + '/clientes', 'POST', dados)
+  return salvarSessao(resposta)
+}
+
+// Chamadas de entrada não levam token (e erro 401 aqui é "dados errados", não sessão vencida)
+async function requisicaoSemSessao(caminho, metodo, corpo) {
+  let resposta
+  try {
+    resposta = await fetch(URL_BASE + caminho, {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+    })
+  } catch {
+    throw new Error('Não foi possível falar com o servidor. Tente de novo em instantes.')
   }
-
-  const usuario = await resposta.json()
-  localStorage.setItem('credenciais', credenciais)
-  localStorage.setItem('usuario', JSON.stringify(usuario))
-  return usuario
+  return lerResposta(resposta)
 }
 
-export function sair() {
-  localStorage.removeItem('credenciais')
-  localStorage.removeItem('usuario')
+// ===================== VITRINE (pública) =====================
+
+export function buscarLocadora(slug) {
+  return requisicaoPublica('/l/' + slug)
 }
 
-export function usuarioSalvo() {
-  const texto = localStorage.getItem('usuario')
-  return texto ? JSON.parse(texto) : null
+// filtros: { categoria, retirada, devolucao, busca } (datas no formato 2026-12-12T09:00)
+export function listarAutomoveisVitrine(slug, filtros) {
+  return requisicaoPublica('/l/' + slug + '/automoveis' + montarQuery(filtros))
 }
 
-// ===================== CLIENTE (CRUD) =====================
-
-export function cadastrarCliente(dados) {
-  return requisicao('/auth/cadastro', 'POST', dados)
+async function requisicaoPublica(caminho) {
+  let resposta
+  try {
+    resposta = await fetch(URL_BASE + caminho)
+  } catch {
+    throw new Error('Não foi possível falar com o servidor. Tente de novo em instantes.')
+  }
+  return lerResposta(resposta)
 }
+
+// ===================== CLIENTE: PERFIL =====================
 
 export function buscarPerfil() {
   return requisicao('/cliente/perfil')
@@ -111,17 +170,7 @@ export function excluirConta() {
   return requisicao('/cliente/perfil', 'DELETE')
 }
 
-export function listarClientes() {
-  return requisicao('/agente/clientes')
-}
-
-// ===================== AUTOMÓVEIS =====================
-
-export function listarAutomoveis() {
-  return requisicao('/automoveis')
-}
-
-// ===================== PEDIDOS (CLIENTE) =====================
+// ===================== CLIENTE: PEDIDOS =====================
 
 export function meusPedidos() {
   return requisicao('/cliente/pedidos')
@@ -139,20 +188,29 @@ export function cancelarPedido(id) {
   return requisicao('/cliente/pedidos/' + id + '/cancelar', 'PATCH')
 }
 
-// ===================== PEDIDOS (AGENTE) =====================
+// ===================== EQUIPE: PEDIDOS E CLIENTES =====================
 
-export function todosPedidos() {
-  return requisicao('/agente/pedidos')
-}
-
-export function modificarPedidoAgente(id, dados) {
-  return requisicao('/agente/pedidos/' + id, 'PUT', dados)
+// status: texto separado por vírgula (ex.: "EM_ANALISE,APROVADO") ou vazio para todos
+export function pedidosDaLocadora(status, page = 0) {
+  return requisicao('/locadora/pedidos' + montarQuery({ status, page, size: 10 }))
 }
 
 export function avaliarPedido(id, dados) {
-  return requisicao('/agente/pedidos/' + id + '/avaliacao', 'PATCH', dados)
+  return requisicao('/locadora/pedidos/' + id + '/avaliacao', 'PATCH', dados)
 }
 
-export function executarContrato(id, dados) {
-  return requisicao('/agente/pedidos/' + id + '/contrato', 'POST', dados)
+export function marcarRetirada(id) {
+  return requisicao('/locadora/pedidos/' + id + '/retirada', 'PATCH')
+}
+
+export function marcarDevolucao(id, devolucaoReal) {
+  return requisicao('/locadora/pedidos/' + id + '/devolucao', 'PATCH', { devolucaoReal })
+}
+
+export function cancelarPedidoAprovado(id) {
+  return requisicao('/locadora/pedidos/' + id + '/cancelar', 'PATCH')
+}
+
+export function clientesDaLocadora(page = 0) {
+  return requisicao('/locadora/clientes' + montarQuery({ page, size: 20 }))
 }

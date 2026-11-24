@@ -1,28 +1,28 @@
 import { useEffect, useState } from 'react'
-import { listarClientes } from '../services/api'
-import { formatarMoeda } from '../utils/formatar'
+import { clientesDaLocadora } from '../services/api'
+import { formatarCelular, formatarCpf } from '../utils/formatar'
 import Mensagem from '../components/Mensagem'
 import CabecalhoPagina from '../components/CabecalhoPagina'
 
-// Soma os rendimentos de um cliente
-function rendaTotal(cliente) {
-  return cliente.rendimentos.reduce((soma, r) => soma + r.valor, 0)
-}
-
-// Agentes podem consultar os clientes cadastrados (com rendimentos, para a análise financeira)
+// A equipe consulta os clientes cadastrados na locadora
 function Clientes() {
   const [clientes, setClientes] = useState([])
+  const [pagina, setPagina] = useState({ number: 0, totalPages: 0 })
+  const [numeroPagina, setNumeroPagina] = useState(0)
   const [erro, setErro] = useState('')
 
   useEffect(() => {
-    listarClientes()
-      .then((dados) => setClientes(dados))
+    clientesDaLocadora(numeroPagina)
+      .then((resposta) => {
+        setClientes(resposta.content)
+        setPagina(resposta.page)
+      })
       .catch((e) => setErro(e.message))
-  }, [])
+  }, [numeroPagina])
 
   return (
     <main className="pagina container">
-      <CabecalhoPagina titulo="Clientes" subtitulo="Dados e rendimentos dos clientes, usados na análise financeira." />
+      <CabecalhoPagina titulo="Clientes" subtitulo="Quem já se cadastrou na sua locadora." />
       <Mensagem tipo="erro">{erro}</Mensagem>
 
       <div className="cartao tabela-container">
@@ -31,28 +31,22 @@ function Clientes() {
             <tr>
               <th>Nome</th>
               <th>CPF</th>
-              <th>RG</th>
-              <th>Profissão</th>
-              <th>Endereço</th>
-              <th>Rendimentos</th>
-              <th>Renda total</th>
+              <th>Celular</th>
+              <th>Pedidos</th>
             </tr>
           </thead>
           <tbody>
             {clientes.map((cliente) => (
               <tr key={cliente.id}>
                 <td>{cliente.nome}</td>
-                <td className="sem-quebra">{cliente.cpf}</td>
-                <td className="sem-quebra">{cliente.rg}</td>
-                <td>{cliente.profissao}</td>
-                <td>{cliente.endereco}</td>
-                <td>{cliente.rendimentos.map((r) => r.entidadeEmpregadora).join(', ')}</td>
-                <td className="sem-quebra">{formatarMoeda(rendaTotal(cliente))}</td>
+                <td className="sem-quebra">{formatarCpf(cliente.cpf)}</td>
+                <td className="sem-quebra">{formatarCelular(cliente.celular)}</td>
+                <td>{cliente.quantidadePedidos}</td>
               </tr>
             ))}
             {clientes.length === 0 && (
               <tr>
-                <td colSpan="7" className="texto-suave">
+                <td colSpan="4" className="texto-suave">
                   Nenhum cliente cadastrado.
                 </td>
               </tr>
@@ -60,6 +54,28 @@ function Clientes() {
           </tbody>
         </table>
       </div>
+
+      {pagina.totalPages > 1 && (
+        <div className="botoes">
+          <button
+            className="botao botao-secundario botao-pequeno"
+            disabled={pagina.number === 0}
+            onClick={() => setNumeroPagina(pagina.number - 1)}
+          >
+            Anterior
+          </button>
+          <span className="texto-suave">
+            Página {pagina.number + 1} de {pagina.totalPages}
+          </span>
+          <button
+            className="botao botao-secundario botao-pequeno"
+            disabled={pagina.number + 1 >= pagina.totalPages}
+            onClick={() => setNumeroPagina(pagina.number + 1)}
+          >
+            Próxima
+          </button>
+        </div>
+      )}
     </main>
   )
 }

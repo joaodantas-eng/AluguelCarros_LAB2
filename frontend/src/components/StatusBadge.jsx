@@ -4,11 +4,12 @@ const TEXTOS = {
   APROVADO: 'Aprovado',
   REPROVADO: 'Reprovado',
   CANCELADO: 'Cancelado',
-  CONTRATADO: 'Contratado',
+  RETIRADO: 'Retirado',
+  DEVOLVIDO: 'Devolvido',
 }
 
 function StatusBadge({ status }) {
-  return <span className={'status status-' + status}>{TEXTOS[status]}</span>
+  return <span className={'status status-' + status}>{TEXTOS[status] || status}</span>
 }
 
 export default StatusBadge

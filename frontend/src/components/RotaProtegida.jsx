@@ -1,13 +1,16 @@
 import { Navigate } from 'react-router-dom'
+import { enderecoDeEntrada, ehEquipe } from '../services/api'
 
-// Só deixa ver a página se o usuário estiver logado (e com o perfil certo, se for informado)
-function RotaProtegida({ usuario, perfil, children }) {
-  if (!usuario) {
-    return <Navigate to="/login" replace />
+// Só deixa ver a página se a pessoa estiver logada com o tipo certo.
+// tipo: "cliente" ou "equipe". "entrada" é a tela de login para onde mandar quem não entrou.
+function RotaProtegida({ sessao, tipo, entrada, children }) {
+  if (!sessao) {
+    return <Navigate to={entrada} replace />
   }
 
-  if (perfil && usuario.perfil !== perfil) {
-    return <Navigate to="/" replace />
+  const tipoDaSessao = ehEquipe(sessao) ? 'equipe' : 'cliente'
+  if (tipoDaSessao !== tipo) {
+    return <Navigate to={enderecoDeEntrada(sessao)} replace />
   }
 
   return children
