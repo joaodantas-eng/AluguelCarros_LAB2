@@ -1,0 +1,62 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "docs/wireframes-vitrine.html"
+        ],
+        "createdAt": "2026-11-24T03:19:02.032Z",
+        "reason": "Claude: grayscale wireframe built with the intent wireframe kit, whose fixed type scale has an 11px caption floor; final type is set in the visual design pass"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "docs/wireframes-vitrine.html"
+        ],
+        "createdAt": "2026-11-24T03:19:02.060Z",
+        "reason": "Claude: wireframe kit's locked type scale (22/18/16/14); type hierarchy is decided in the later visual design pass, not in the wireframe"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/mockups/vitrine-chaveiro.html"
+        ],
+        "createdAt": "2026-11-24T03:35:15.565Z",
+        "reason": "Claude: flagged elements are the full-bleed car image bands and the phone frame, edge-to-edge by design in the key-tag direction"
+      },
+      {
+        "rule": "repeated-container-text",
+        "value": "*",
+        "files": [
+          "docs/mockups/vitrine-chaveiro.html"
+        ],
+        "createdAt": "2026-11-24T03:35:15.587Z",
+        "reason": "Claude: 'desde R$ X/dia' is the consistent price line on each of the 4 category key tags, not a repeated status"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "general sans",
+        "files": [
+          "docs/wireframes-vitrine.html"
+        ],
+        "createdAt": "2026-11-24T03:44:05.200Z",
+        "reason": "Claude: fontes da moldura do kit de wireframe da skill intent, não fazem parte do produto"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "hanken grotesk",
+        "files": [
+          "docs/wireframes-vitrine.html"
+        ],
+        "createdAt": "2026-11-24T03:44:05.220Z",
+        "reason": "Claude: fontes da moldura do kit de wireframe da skill intent, não fazem parte do produto"
+      }
+    ]
+  }
+}

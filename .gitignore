@@ -16,3 +16,9 @@ frontend/.env.local
 .vscode/
 .DS_Store
 *.log
+
+# ===== Ferramentas de trabalho do Claude =====
+.superpowers/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/questions/

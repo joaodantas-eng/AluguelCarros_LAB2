@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlugaCar vitrine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#1A5FD0; --brand-deep:#154DAA; --brand-soft:#DCE8FD; --on-brand:#FFFFFF; --on-brand-2:#E3ECFF;
+  --hatch:#B85000; --hatch-soft:#FFEBD6;
+  --seda:#7A3FE0;  --seda-soft:#EDE4FC;
+  --suv:#08754F;   --suv-soft:#D9F2E8;
+  --ground:#EEF1F5; --paper:#FFFFFF; --ink:#15191F; --ink-2:#4D5663; --ink-3:#6B7482; --line:#D9DFE7;
+  --ok:#08754F; --warn:#9A5B00;
+  --r-tag:18px; --r-md:12px; --r-sm:8px;
+  --shadow:0 6px 18px rgba(21,25,31,.10);
+  --swing:cubic-bezier(.2,1.4,.4,1);
+}
+[data-brand="vermelho"]{--brand:#C8102E;--brand-deep:#9E0C24;--brand-soft:#FADDE2;--on-brand-2:#FFE6EA}
+[data-brand="petroleo"]{--brand:#0F5E66;--brand-deep:#0A474D;--brand-soft:#D6ECEE;--on-brand-2:#DDF0F2}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#E3E7ED}
+body{font-family:Sora,system-ui,sans-serif;color:var(--ink);background:#E3E7ED;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+::selection{background:var(--brand);color:var(--on-brand)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
+svg{display:block}
+
+/* Board chrome */
+.board{max-width:1760px;margin:0 auto;padding:32px 16px 56px}
+.board-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 32px;margin-bottom:28px}
+.board-head h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.board-head p{color:var(--ink-2);font-size:14px;margin-top:4px;max-width:56ch}
+.brands{display:flex;align-items:center;gap:8px;margin-left:auto}
+.brands span{font-size:13px;color:var(--ink-2);margin-right:4px}
+.sw{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:13px;font-weight:600}
+.sw i{width:20px;height:20px;border-radius:50%}
+.sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.phones{display:flex;flex-wrap:wrap;gap:40px 28px;justify-content:center}
+.phone-wrap h2{font-size:14px;font-weight:600;color:var(--ink-2);margin:0 0 10px 4px}
+.phone{width:390px;max-width:calc(100vw - 32px);height:844px;background:var(--ground);border-radius:36px;overflow:hidden;position:relative;box-shadow:0 1px 0 #fff inset,0 24px 60px rgba(21,25,31,.18),0 0 0 10px #15191F}
+.screen{height:100%;overflow-y:auto;scrollbar-width:none;padding-bottom:120px}
+.screen::-webkit-scrollbar{display:none}
+
+/* Shared pieces */
+.top{background:var(--brand);color:var(--on-brand);padding:14px 18px 22px;border-radius:0 0 24px 24px}
+.status{display:flex;justify-content:space-between;font-size:12px;font-weight:600;padding:0 6px 12px}
+.bar{display:flex;align-items:center;gap:10px}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--on-brand);display:grid;place-items:center;flex:none}
+.bar .name{flex:1;font-weight:700;font-size:16px}
+.ghost-on{color:var(--on-brand);font-weight:600;font-size:14px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.5)}
+.icon-on{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--on-brand);background:rgba(0,0,0,.18)}
+.top h3{font-size:27px;line-height:33px;font-weight:800;letter-spacing:-.02em;margin-top:18px}
+.top .lead{font-size:14px;line-height:21px;color:var(--on-brand-2);margin-top:6px}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.date{background:rgba(0,0,0,.18);border-radius:var(--r-md);padding:10px 12px;text-align:left;color:var(--on-brand)}
+.date small{display:block;font-size:12px;color:var(--on-brand-2)}
+.date b{font-size:15px;font-weight:600}
+.search{margin:16px 16px 0;display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);padding:0 14px;height:52px}
+.search input{border:0;outline:0;flex:1;font-size:15px;background:none}
+.search input::placeholder{color:var(--ink-3)}
+.search:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.h{font-size:18px;font-weight:800;letter-spacing:-.01em;margin:24px 18px 12px}
+.muted{color:var(--ink-2)}
+
+/* Key tag (signature) */
+.tag{position:relative;border-radius:var(--r-tag);color:#fff;text-align:left;padding:38px 14px 14px;transform-origin:21px 19px;transition:transform .6s var(--swing),box-shadow .2s}
+.tag::before{content:"";position:absolute;top:13px;left:14px;width:14px;height:14px;border-radius:50%;background:var(--ground);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+.tag .no{position:absolute;top:12px;right:14px;font-size:12px;font-weight:600}
+.tag strong{display:block;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.tag em{display:block;font-style:normal;font-size:13px;margin-top:2px}
+.tag .from{margin-top:12px;font-size:13px}
+.tag .from b{font-size:18px;font-weight:800}
+.tag:hover{box-shadow:0 8px 20px rgba(21,25,31,.18)}
+.tag.swing{animation:swing .9s var(--swing)}
+@keyframes swing{0%{transform:rotate(0)}25%{transform:rotate(-7deg)}55%{transform:rotate(4deg)}80%{transform:rotate(-1.5deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.tag.swing{animation:none}.tag{transition:none}}
+.c-hatch{background:var(--hatch)} .c-seda{background:var(--seda)} .c-suv{background:var(--suv)} .c-all{background:var(--ink)}
+.tags{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding:0 16px}
+.tags .tag{min-height:140px}
+
+
+/* mini tag (fleet number on cards) */
+.mini{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 6px;border-radius:8px;font-size:12px;font-weight:700;color:#fff}
+.mini::before{content:"";width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.9)}
+
+/* key holder (bottom stub) */
+.holder{position:absolute;left:12px;right:12px;bottom:16px;background:var(--paper);border-radius:20px;padding:10px 10px 10px 14px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);border:1px solid var(--line);z-index:5}
+.ring{width:44px;height:44px;border-radius:14px;background:var(--ground);border:1.5px solid var(--line);display:grid;place-items:center;flex:none}
+.holder .txt{flex:1;min-width:0}
+.holder small{display:block;font-size:12px;color:var(--ink-2)}
+.holder .txt b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border-radius:14px;font-weight:700;font-size:15px;transition:background .15s,transform .1s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--brand);color:var(--on-brand)}
+.btn-primary:hover{background:var(--brand-deep)}
+.btn-primary[disabled]{background:var(--line);color:var(--ink-3);cursor:not-allowed}
+.btn-block{width:100%}
+
+/* list (mais alugados) */
+.list{margin:0 16px;background:var(--paper);border-radius:var(--r-md);border:1px solid var(--line);overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;padding:12px 14px;width:100%;text-align:left}
+.li+.li{border-top:1px solid var(--line)}
+.li:hover{background:#F7F9FB}
+.thumb{width:64px;height:44px;border-radius:10px;display:grid;place-items:center;flex:none}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-size:15px;font-weight:700}
+.li .t span{font-size:12px;color:var(--ink-2)}
+.li .p{text-align:right}
+.li .p b{display:block;font-size:16px;font-weight:800}
+.li .p span{font-size:12px;color:var(--ink-2)}
+
+/* appbar for inner screens */
+.app{background:var(--brand);color:var(--on-brand);padding:14px 14px 16px;border-radius:0 0 24px 24px}
+.app .row{display:flex;align-items:center;gap:10px}
+.app .ttl{flex:1;min-width:0}
+.app .ttl b{display:block;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.app .ttl span{font-size:13px;color:var(--on-brand-2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 16px 2px;scrollbar-width:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 10px;border-radius:12px;background:var(--paper);border:1.5px solid var(--line);font-size:14px;font-weight:600}
+.chip i{width:10px;height:10px;border-radius:50%}
+.chip[aria-pressed="true"]{color:#fff;border-color:transparent}
+.chip[aria-pressed="true"] i{background:#fff!important}
+.chip.k-hatch[aria-pressed="true"]{background:var(--hatch)} .chip.k-seda[aria-pressed="true"]{background:var(--seda)} .chip.k-suv[aria-pressed="true"]{background:var(--suv)} .chip.k-auto[aria-pressed="true"]{background:var(--ink)}
+.sortrow{display:flex;align-items:center;gap:10px;margin:14px 16px 10px}
+.sortrow span{flex:1;font-size:13px;color:var(--ink-2)}
+.sortrow select{height:36px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--paper);font-size:13px;font-weight:600}
+.car{margin:0 16px 12px;background:var(--paper);border-radius:var(--r-tag);border:1px solid var(--line);overflow:hidden;display:block;width:calc(100% - 32px);text-align:left;transition:box-shadow .2s,transform .2s}
+.car:hover{box-shadow:var(--shadow)}
+.car .pic{height:124px;position:relative;display:grid;place-items:center}
+.car .pic .mini{position:absolute;top:12px;left:12px}
+.car .body{padding:12px 14px 14px}
+.car .r1{display:flex;align-items:flex-start;gap:10px}
+.car .r1 .n{flex:1}
+.car .r1 .n b{display:block;font-size:17px;font-weight:800}
+.car .r1 .n span{font-size:12px;color:var(--ink-2)}
+.car .r1 .pr{text-align:right}
+.car .r1 .pr b{display:block;font-size:20px;font-weight:800;line-height:24px}
+.car .r1 .pr span{font-size:12px;color:var(--ink-2)}
+.car .r2{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px}
+.ok{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-weight:600}
+.car.off{opacity:1}
+.car.off .pic{background:#E9ECF1}
+.car.off .n b{color:var(--ink-2);text-decoration:line-through;text-decoration-thickness:2px}
+.busy{display:inline-flex;align-items:center;gap:6px;color:var(--warn);font-weight:600}
+
+/* car detail */
+.gal{height:250px;display:grid;place-items:center;position:relative;background:var(--suv-soft)}
+.gal .back{position:absolute;top:14px;left:14px;width:40px;height:40px;border-radius:12px;background:var(--paper);display:grid;place-items:center;box-shadow:var(--shadow)}
+.gal .cnt{position:absolute;bottom:12px;right:14px;background:rgba(21,25,31,.72);color:#fff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+.gal .mini{position:absolute;top:20px;right:14px}
+.sec{padding:16px 18px 0}
+.ttlrow{display:flex;align-items:flex-start;gap:12px}
+.ttlrow .n{flex:1}
+.ttlrow h3{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:30px}
+.ttlrow .n span{font-size:13px;color:var(--ink-2)}
+.ttlrow .pr{text-align:right}
+.ttlrow .pr b{display:block;font-size:26px;font-weight:800;line-height:30px}
+.ttlrow .pr span{font-size:12px;color:var(--ink-2)}
+.specs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.spec{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);padding:10px;font-size:13px;font-weight:600}
+.spec svg{margin-bottom:6px;color:var(--suv)}
+.lbl{font-size:16px;font-weight:800;margin:22px 0 10px}
+.dates.light .date{background:var(--paper);border:1px solid var(--line);color:var(--ink)}
+.dates.light .date small{color:var(--ink-2)}
+.avail{display:flex;gap:12px;align-items:flex-start;margin-top:12px;background:var(--suv-soft);border-radius:var(--r-md);padding:12px 14px}
+.avail .ico{width:28px;height:28px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;flex:none}
+.avail b{display:block;font-size:14px;font-weight:700;color:var(--ok)}
+.avail span{font-size:13px;color:var(--ink)}
+.inc{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md)}
+.inc div{display:flex;gap:10px;align-items:center;padding:12px 14px;font-size:14px}
+.inc div+div{border-top:1px solid var(--line)}
+.inc svg{color:var(--ok);flex:none}
+.buybar{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 16px 20px;display:flex;align-items:center;gap:12px;z-index:5}
+.buybar .t{flex:1}
+.buybar .t b{display:block;font-size:22px;font-weight:800}
+.buybar .t span{font-size:12px;color:var(--ink-2)}
+
+/* review */
+.keycard{margin:16px 16px 0;padding:38px 16px 16px}
+.keycard .r{display:flex;justify-content:space-between;font-size:14px;margin-top:4px}
+.keycard .sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.5)}
+.keycard .sum b{font-size:24px;font-weight:800}
+.keycard .alt{position:absolute;top:8px;right:10px;font-size:13px;font-weight:700;color:#fff;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.2)}
+.form{padding:0 16px}
+.field{margin-top:12px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.field input{width:100%;height:50px;border:1.5px solid var(--line);border-radius:var(--r-md);padding:0 14px;font-size:15px;background:var(--paper)}
+.field input::placeholder{color:var(--ink-3)}
+.field input:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.field .hint{font-size:12px;color:var(--ink-2);margin-top:6px}
+.note{display:flex;gap:12px;margin:18px 16px 0;padding:14px;border-radius:var(--r-md);background:var(--brand-soft)}
+.note .ico{width:28px;height:28px;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;flex:none}
+.note b{display:block;font-size:14px;font-weight:700}
+.note span{font-size:13px;line-height:19px}
+.check{display:flex;gap:10px;align-items:flex-start;margin:16px 16px 0;font-size:14px;line-height:20px}
+.check input{width:22px;height:22px;accent-color:var(--brand);flex:none}
+.link{color:var(--brand);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sendwrap{padding:16px}
+
+.dock{position:absolute;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(to bottom,rgba(238,241,245,0),var(--ground) 18px);padding:22px 12px 0}
+.dock .holder{position:static;margin-bottom:8px}
+.tabbar{display:flex;background:var(--paper);border-top:1px solid var(--line);margin:0 -12px;padding:8px 0 18px}
+.tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.tb.on{color:var(--brand)}
+.sig{display:inline-flex;align-items:center;gap:6px}
+.screen{padding-bottom:180px}
+.car .pic{height:80px}
+.car .pic svg{height:64px;width:auto}
+.tags .tag{min-height:120px;padding-top:40px}
+.tags{gap:12px}
+.top h3{margin-top:14px}
+.top .lead{margin-top:4px}
+.top h3{margin-top:12px}
+.dates{margin-top:12px}
+.h{margin:18px 18px 10px}
+.car.off .body{padding-top:14px}
+/* key ring through the hole */
+.tag::after{content:"";position:absolute;top:-10px;left:-9px;width:36px;height:36px;border-radius:50%;border:3px solid #A7B0BC;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 1px 2px rgba(21,25,31,.25);pointer-events:none}
+.tags .tag[aria-pressed="true"]{box-shadow:0 10px 22px rgba(21,25,31,.22);transform:translateY(-3px)}
+.tags .tag[aria-pressed="true"]::after{border-color:#5E6876;border-width:4px}
+
+.mini{gap:8px}.mini::before{background:var(--ground);border:1.5px solid rgba(21,25,31,.35);width:7px;height:7px}
+.from,.holder small{white-space:nowrap}
+.brands{flex-wrap:wrap}
+@media (max-width:430px){
+  .board{padding:20px 0 40px}
+  .board-head{padding:0 16px}
+  .brands{margin-left:0}
+  .phones{gap:32px}
+  .phone{width:390px;max-width:none;border-radius:0;box-shadow:none}
+  .phone-wrap h2{margin-left:16px}
+}
+.top :focus-visible,.app :focus-visible{outline-color:var(--on-brand)}
+.wa{margin:0 16px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);padding:14px}
+.wa-top{display:flex;gap:12px;align-items:flex-start}
+.wa-ico{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--brand-soft);color:var(--brand)}
+.wa .t b{display:block;font-size:14px;font-weight:700}
+.wa .t span{font-size:13px;color:var(--ink-2)}
+.wa ul{margin:10px 0 0 42px;font-size:14px;line-height:22px}
+.wa-safe{display:flex;gap:6px;align-items:center;margin:10px 0 0 42px;font-size:12px;color:var(--ok);font-weight:600}
+</style>
+</head>
+<body data-brand="azul">
+<div class="board">
+  <header class="board-head">
+    <div>
+      <h1>AlugaCar · vitrine do cliente</h1>
+      <p>Mockup com uma locadora de exemplo (Locadora Estrela, fictícia). Preços, carros e endereço são ilustrativos. Toque nos chaveiros de categoria para ver o movimento.</p>
+    </div>
+    <div class="brands" role="group" aria-label="Cor da locadora">
+      <span>Cor da locadora:</span>
+      <button class="sw" data-b="azul" aria-pressed="true"><i style="background:#1A5FD0"></i>Azul</button>
+      <button class="sw" data-b="vermelho" aria-pressed="false"><i style="background:#C8102E"></i>Vermelho</button>
+      <button class="sw" data-b="petroleo" aria-pressed="false"><i style="background:#0F5E66"></i>Petróleo</button>
+    </div>
+  </header>
+
+  <div class="phones">
+
+    <!-- 1 · Início -->
+    <section class="phone-wrap" aria-label="Início da locadora">
+      <h2>1 · Início da locadora</h2>
+      <div class="phone">
+        <div class="screen">
+          <div class="top">
+            <div class="status"><span>9:41</span><span class="sig" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".4"/></svg><svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="22" height="11" rx="3" opacity=".5"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.5" fill="currentColor" stroke="none"/><path d="M24.5 4v4" stroke-linecap="round" opacity=".5"/></svg></span></div>
+            <div class="bar">
+              <div class="logo"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="var(--brand)"/></svg></div>
+              <span class="name">Locadora Estrela</span>
+              <button class="ghost-on">Entrar</button>
+            </div>
+            <h3>Escolha seu carro e pegue a chave</h3>
+            <p class="lead">Veja o preço por dia e o total antes de pedir.</p>
+            <div class="dates">
+              <button class="date"><small>Retirada</small><b>Sex, 12 dez · 9h</b></button>
+              <button class="date"><small>Devolução</small><b>Dom, 14 dez · 9h</b></button>
+            </div>
+          </div>
+          <label class="search">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="muted"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4" stroke-linecap="round"/></svg>
+            <input type="search" placeholder="Buscar modelo ou marca, ex.: Onix" aria-label="Buscar carro">
+          </label>
+          <p class="h">Que tipo de carro você procura?</p>
+          <div class="tags">
+            <button class="tag c-hatch" aria-pressed="false"><span class="no">12 livres</span><strong>Hatch</strong><em>Econômico, para a cidade</em><p class="from">desde <b>R$ 129</b>/dia</p></button>
+            <button class="tag c-seda" aria-pressed="false"><span class="no">7 livres</span><strong>Sedã</strong><em>Porta-malas grande</em><p class="from">desde <b>R$ 159</b>/dia</p></button>
+            <button class="tag c-suv" aria-pressed="true"><span class="no">5 livres</span><strong>SUV</strong><em>Alto, para viagem e família</em><p class="from">desde <b>R$ 179</b>/dia</p></button>
+            <button class="tag c-all" aria-pressed="false"><span class="no">24 livres</span><strong>Ver todos</strong><em>Toda a frota</em><p class="from">desde <b>R$ 129</b>/dia</p></button>
+          </div>
+          <p class="h">Mais alugados</p>
+          <div class="list">
+            <button class="li"><span class="thumb" style="background:var(--hatch-soft)"><svg width="52" height="22" viewBox="0 0 112 46"><path d="M12 34V26q0-4 4-5l14-4 12-10h34q4 0 6 4l6 11v12z" fill="var(--hatch)"/><path d="M44 10h13v8H34zM61 10h13l4 8H61z" fill="#fff" opacity=".55"/><circle cx="28" cy="36" r="7" fill="#15191F"/><circle cx="76" cy="36" r="7" fill="#15191F"/></svg></span><span class="t"><b>Chevrolet Onix 2024</b><span>Hatch · Automático · 5 lugares</span></span><span class="p"><b>R$ 129</b><span>por dia</span></span></button>
+            <button class="li"><span class="thumb" style="background:var(--suv-soft)"><svg width="52" height="22" viewBox="0 0 112 46"><path d="M6 34V20q0-3 3-4l13-2 8-9h52q4 0 6 3l8 7q10 1 10 5v14z" fill="var(--suv)"/><path d="M34 8h20v8H27zM58 8h22l7 8H58z" fill="#fff" opacity=".55"/><path d="M32 3h48" stroke="var(--suv)" stroke-width="2.5" stroke-linecap="round"/><circle cx="28" cy="35" r="8" fill="#15191F"/><circle cx="84" cy="35" r="8" fill="#15191F"/></svg></span><span class="t"><b>Jeep Compass 2023</b><span>SUV · Automático · 5 lugares</span></span><span class="p"><b>R$ 239</b><span>por dia</span></span></button>
+            <button class="li"><span class="thumb" style="background:var(--seda-soft)"><svg width="52" height="22" viewBox="0 0 112 46"><path d="M4 34v-7q0-4 4-5l20-4 14-10h28l14 10 18 3q6 1 6 6v7z" fill="var(--seda)"/><path d="M44 11h12v7H33zM60 11h10l9 7H60z" fill="#fff" opacity=".55"/><circle cx="26" cy="36" r="7" fill="#15191F"/><circle cx="88" cy="36" r="7" fill="#15191F"/></svg></span><span class="t"><b>Toyota Corolla 2023</b><span>Sedã · Automático · 5 lugares</span></span><span class="p"><b>R$ 199</b><span>por dia</span></span></button>
+          </div>
+        </div>
+        <div class="dock"><div class="holder">
+          <span class="ring" aria-hidden="true" style="background:var(--suv);color:#fff;border-color:var(--suv)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8" cy="12" r="4.5"/><path d="M12.5 12H21M18 12v3.5M21 12v2.5" stroke-linecap="round"/></svg></span>
+          <span class="txt"><small>Sua chave · 12 a 14 dez</small><b>Categoria: SUV</b></span>
+          <button class="btn btn-primary">Ver SUVs</button>
+        </div><nav class="tabbar" aria-label="Navegação"><a class="tb on"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l8-6 8 6v8H3z" stroke-linejoin="round"/></svg>Início</a><a class="tb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="12" r="4.5"/><path d="M12.5 12H21M18 12v3.5M21 12v2.5" stroke-linecap="round"/></svg>Meus aluguéis</a><a class="tb"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M8.8 8.6a2.3 2.3 0 114.2 1.3c-.6.8-2 1.3-2 2.6M11 15.5v.3" stroke-linecap="round"/></svg>Ajuda</a></nav></div>
+      </div>
+    </section>
+
+    <!-- 2 · Categoria -->
+    <section class="phone-wrap" aria-label="Carros da categoria">
+      <h2>2 · Carros da categoria</h2>
+      <div class="phone">
+        <div class="screen">
+          <div class="app">
+            <div class="status" style="padding:0 4px 10px"><span>9:41</span><span class="sig" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".4"/></svg><svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="22" height="11" rx="3" opacity=".5"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.5" fill="currentColor" stroke="none"/><path d="M24.5 4v4" stroke-linecap="round" opacity=".5"/></svg></span></div>
+            <div class="row">
+              <button class="icon-on" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="ttl"><b>SUVs</b><span>12 a 14 dez · 2 diárias</span></div>
+              <button class="ghost-on">Mudar datas</button>
+            </div>
+          </div>
+          <div class="chips" role="group" aria-label="Filtros">
+            <button class="chip k-hatch" aria-pressed="false"><i style="background:var(--hatch)"></i>Hatch</button>
+            <button class="chip k-seda" aria-pressed="false"><i style="background:var(--seda)"></i>Sedã</button>
+            <button class="chip k-suv" aria-pressed="true"><i style="background:var(--suv)"></i>SUV</button>
+            <button class="chip k-auto" aria-pressed="false"><i style="background:var(--ink)"></i>Automático</button>
+          </div>
+          <div class="sortrow"><span>5 carros livres nas suas datas</span>
+            <select aria-label="Ordenar"><option>Menor preço</option><option>Maior preço</option><option>Mais novo</option></select>
+          </div>
+
+          <button class="car">
+            <div class="pic" style="background:var(--suv-soft)"><span class="mini" style="background:var(--suv)">Nº 04</span><svg width="210" height="86" viewBox="0 0 112 46"><path d="M6 34V20q0-3 3-4l13-2 8-9h52q4 0 6 3l8 7q10 1 10 5v14z" fill="var(--suv)"/><path d="M34 8h20v8H27zM58 8h22l7 8H58z" fill="#fff" opacity=".55"/><path d="M32 3h48" stroke="var(--suv)" stroke-width="2.5" stroke-linecap="round"/><circle cx="28" cy="35" r="8" fill="#15191F"/><circle cx="84" cy="35" r="8" fill="#15191F"/></svg></div>
+            <div class="body">
+              <div class="r1"><div class="n"><b>Renault Duster 2023</b><span>Manual · 5 lugares · Ar-condicionado</span></div><div class="pr"><b>R$ 179</b><span>por dia</span></div></div>
+              <div class="r2"><span class="ok"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5l3 3 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>Livre nas suas datas</span><span>Total: <b>R$ 358</b></span></div>
+            </div>
+          </button>
+
+          <button class="car">
+            <div class="pic" style="background:var(--suv-soft)"><span class="mini" style="background:var(--suv)">Nº 07</span><svg width="210" height="86" viewBox="0 0 112 46"><path d="M6 34V20q0-3 3-4l13-2 8-9h52q4 0 6 3l8 7q10 1 10 5v14z" fill="var(--suv)"/><path d="M34 8h20v8H27zM58 8h22l7 8H58z" fill="#fff" opacity=".55"/><path d="M32 3h48" stroke="var(--suv)" stroke-width="2.5" stroke-linecap="round"/><circle cx="28" cy="35" r="8" fill="#15191F"/><circle cx="84" cy="35" r="8" fill="#15191F"/></svg></div>
+            <div class="body">
+              <div class="r1"><div class="n"><b>Hyundai Creta 2024</b><span>Automático · 5 lugares · Ar-condicionado</span></div><div class="pr"><b>R$ 219</b><span>por dia</span></div></div>
+              <div class="r2"><span class="ok"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5l3 3 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>Livre nas suas datas</span><span>Total: <b>R$ 438</b></span></div>
+            </div>
+          </button>
+
+          <div class="car off" aria-disabled="true">
+            <div class="body">
+              <div class="r1"><div class="n"><b>Toyota SW4 2022</b><span>Automático · 7 lugares · Diesel</span></div><div class="pr"><b class="muted">R$ 389</b><span>por dia</span></div></div>
+              <div class="r2"><span class="busy"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.5l2 1.5" stroke-linecap="round"/></svg>Alugado nessas datas</span><span>Livre a partir de <b>17 dez</b></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="dock"><nav class="tabbar" aria-label="Navegação"><a class="tb on"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l8-6 8 6v8H3z" stroke-linejoin="round"/></svg>Início</a><a class="tb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="12" r="4.5"/><path d="M12.5 12H21M18 12v3.5M21 12v2.5" stroke-linecap="round"/></svg>Meus aluguéis</a><a class="tb"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M8.8 8.6a2.3 2.3 0 114.2 1.3c-.6.8-2 1.3-2 2.6M11 15.5v.3" stroke-linecap="round"/></svg>Ajuda</a></nav></div>
+      </div>
+    </section>
+
+    <!-- 3 · Carro -->
+    <section class="phone-wrap" aria-label="Página do carro">
+      <h2>3 · Página do carro</h2>
+      <div class="phone">
+        <div class="screen">
+          <div class="gal">
+            <button class="back" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <span class="mini" style="background:var(--suv)">Nº 07 · SUV</span>
+            <svg width="320" height="132" viewBox="0 0 112 46"><path d="M6 34V20q0-3 3-4l13-2 8-9h52q4 0 6 3l8 7q10 1 10 5v14z" fill="var(--suv)"/><path d="M34 8h20v8H27zM58 8h22l7 8H58z" fill="#fff" opacity=".55"/><path d="M32 3h48" stroke="var(--suv)" stroke-width="2.5" stroke-linecap="round"/><circle cx="28" cy="35" r="8" fill="#15191F"/><circle cx="84" cy="35" r="8" fill="#15191F"/><circle cx="28" cy="35" r="3" fill="#8E97A3"/><circle cx="84" cy="35" r="3" fill="#8E97A3"/></svg>
+            <span class="cnt">1 de 6 fotos</span>
+          </div>
+          <div class="sec">
+            <div class="ttlrow">
+              <div class="n"><h3>Hyundai Creta</h3><span>2024 · SUV · Prata</span></div>
+              <div class="pr"><b>R$ 219</b><span>por dia</span></div>
+            </div>
+            <div class="specs">
+              <div class="spec"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="6" r="3"/><circle cx="14" cy="7" r="2.5"/><path d="M2 17c0-3 2-5 5-5s5 2 5 5M12 12c3 0 6 1 6 5"/></svg>5 lugares</div>
+              <div class="spec"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="5" cy="15" r="2"/><path d="M5 7v6M15 7v3H5"/></svg>Automático</div>
+              <div class="spec"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="14" height="11" rx="2"/><path d="M7 6V4h6v2"/></svg>2 malas grandes</div>
+            </div>
+            <p class="lbl">Quando você vai usar?</p>
+            <div class="dates light">
+              <button class="date"><small>Retirada</small><b>Sex, 12 dez · 9h</b></button>
+              <button class="date"><small>Devolução</small><b>Dom, 14 dez · 9h</b></button>
+            </div>
+            <div class="avail">
+              <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5l3 3 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <div><b>Livre nessas datas</b><span>2 diárias × R$ 219 = R$ 438 no total</span></div>
+            </div>
+            <p class="lbl">O que está incluído</p>
+            <div class="inc">
+              <div><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5l3 3 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>Seguro básico</div>
+              <div><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5l3 3 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>Quilometragem livre</div>
+              <div><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="var(--ink-2)" stroke-width="2"><path d="M10 18s6-5.5 6-10a6 6 0 10-12 0c0 4.5 6 10 6 10z"/><circle cx="10" cy="8" r="2"/></svg>Retirada na loja: Av. Afonso Pena, 1500</div>
+            </div>
+            <p class="lbl">Para alugar, a locadora pede</p>
+            <div class="inc docs">
+              <div><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="var(--ink-2)" stroke-width="2"><rect x="3" y="5" width="14" height="10" rx="2"/><circle cx="7.5" cy="10" r="1.8"/><path d="M11 9h4M11 12h3"/></svg>CNH válida (frente e verso)</div>
+              <div><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="var(--ink-2)" stroke-width="2"><path d="M5 2h7l4 4v12H5z"/><path d="M12 2v4h4"/></svg>Comprovante de residência</div>
+              <div><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="var(--ink-2)" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M10 6v8M7.5 8.2c0-1 1-1.7 2.5-1.7s2.5.7 2.5 1.7-1 1.5-2.5 1.8-2.5.8-2.5 1.8 1 1.7 2.5 1.7 2.5-.7 2.5-1.7"/></svg>Caução de R$ 500, combinada na retirada</div>
+            </div>
+            <p class="muted" style="font-size:12px;margin-top:8px">Você manda os documentos direto para a locadora pelo WhatsApp depois de fazer o pedido. Nada fica salvo no site.</p>
+          </div>
+        </div>
+        <div class="buybar">
+          <div class="t"><b>R$ 438</b><span>total · 2 diárias</span></div>
+          <button class="btn btn-primary">Quero este carro</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · Revisar -->
+    <section class="phone-wrap" aria-label="Revisar e enviar pedido">
+      <h2>4 · Revisar e enviar pedido</h2>
+      <div class="phone">
+        <div class="screen">
+          <div class="app">
+            <div class="status" style="padding:0 4px 10px"><span>9:41</span><span class="sig" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".4"/></svg><svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="22" height="11" rx="3" opacity=".5"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.5" fill="currentColor" stroke="none"/><path d="M24.5 4v4" stroke-linecap="round" opacity=".5"/></svg></span></div>
+            <div class="row">
+              <button class="icon-on" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="ttl"><b>Revisar pedido</b><span>Falta só um passo</span></div>
+            </div>
+          </div>
+          <div class="tag c-suv keycard">
+            <span class="no" style="right:auto;left:36px">Nº 07</span>
+            <button class="alt">Alterar</button>
+            <strong>Hyundai Creta 2024</strong>
+            <div class="r"><span>Retirada</span><span>Sex, 12 dez · 9h</span></div>
+            <div class="r"><span>Devolução</span><span>Dom, 14 dez · 9h</span></div>
+            <div class="r"><span>2 diárias × R$ 219</span><span>R$ 438</span></div>
+            <div class="r"><span>Caução (devolvida no fim)</span><span>R$ 500</span></div>
+            <div class="sum"><span>Total</span><b>R$ 438</b></div>
+          </div>
+          <p class="h">Seus dados</p>
+          <p class="muted" style="margin:-6px 18px 0;font-size:13px">Já alugou com a gente? <a class="link">Entrar na minha conta</a></p>
+          <div class="form">
+            <div class="field"><label for="f1">Nome completo</label><input id="f1" placeholder="Como está no documento"></div>
+            <div class="field"><label for="f2">CPF</label><input id="f2" inputmode="numeric" placeholder="000.000.000-00"></div>
+            <div class="field"><label for="f3">Celular (WhatsApp)</label><input id="f3" type="tel" placeholder="(31) 90000-0000"><p class="hint">A locadora avisa por aqui quando o pedido for aprovado.</p></div>
+            <div class="field"><label for="f4">Crie uma senha</label><input id="f4" type="password" placeholder="Pelo menos 6 caracteres"></div>
+          </div>
+          <p class="h">Documentos pelo WhatsApp</p>
+          <div class="wa">
+            <div class="wa-top"><span class="wa-ico"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16l1-3.2A6.5 6.5 0 1110 16.5a6.6 6.6 0 01-3-.7z" stroke-linejoin="round"/></svg></span><span class="t"><b>Depois de enviar o pedido</b><span>você manda para a Locadora Estrela, no WhatsApp:</span></span></div>
+            <ul>
+              <li>CNH válida (frente e verso)</li>
+              <li>Comprovante de residência</li>
+            </ul>
+            <p class="wa-safe"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>Seus documentos não ficam salvos no site.</p>
+          </div>
+          <div class="note">
+            <span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 7v4M8 4.5v.5" stroke-linecap="round"/></svg></span>
+            <div><b>Você ainda não paga nada</b><span>A locadora confere seus documentos, responde pelo WhatsApp se aprova, e combina o pagamento e a caução de R$ 500 na retirada.</span></div>
+          </div>
+          <label class="check"><input type="checkbox" id="agree"><span>Li e aceito as <a class="link">regras de aluguel</a> da locadora</span></label>
+          <div class="sendwrap"><button class="btn btn-primary btn-block" id="send" disabled>Enviar pedido</button></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+<script>
+document.querySelectorAll('.sw').forEach(function(b){b.addEventListener('click',function(){
+  document.body.dataset.brand=b.dataset.b;
+  document.querySelectorAll('.sw').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+})});
+document.querySelectorAll('.tags .tag').forEach(function(t){t.addEventListener('click',function(){
+  document.querySelectorAll('.tags .tag').forEach(function(x){x.setAttribute('aria-pressed',String(x===t))});
+  t.classList.remove('swing');void t.offsetWidth;t.classList.add('swing');
+  var holder=t.closest('.phone').querySelector('.holder');
+  var col=getComputedStyle(t).backgroundColor, ring=holder.querySelector('.ring');
+  ring.style.background=col;ring.style.borderColor=col;ring.style.color='#fff';
+  var name=t.querySelector('strong').textContent;
+  holder.querySelector('.txt b').textContent=name==='Ver todos'?'Toda a frota':'Categoria: '+name;
+  holder.querySelector('.btn').textContent=name==='Ver todos'?'Ver carros':'Ver '+(name==='Sedã'?'sedãs':name+'s');
+})});
+document.querySelectorAll('.chip').forEach(function(c){c.addEventListener('click',function(){
+  c.setAttribute('aria-pressed',String(c.getAttribute('aria-pressed')!=='true'));
+})});
+var agree=document.getElementById('agree'),send=document.getElementById('send');
+agree.addEventListener('change',function(){send.disabled=!agree.checked});
+</script>
+</body>
+</html>
