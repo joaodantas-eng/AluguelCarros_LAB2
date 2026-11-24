@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 /**
  * Pedido de aluguel feito por um cliente para um automóvel.
@@ -26,6 +27,10 @@ public class PedidoAluguel {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Trava otimista: a segunda gravação concorrente do mesmo pedido falha em vez de apagar a primeira
+    @Version
+    private Long versao;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "locadora_id")
@@ -78,6 +83,8 @@ public class PedidoAluguel {
     public boolean podeSerAlteradoPeloCliente() {
         return status == StatusPedido.EM_ANALISE;
     }
+
+    public Long getVersao() { return versao; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

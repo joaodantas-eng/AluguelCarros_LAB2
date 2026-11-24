@@ -1,6 +1,7 @@
 package br.pucminas.aluguelcarros.locadora;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -21,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -241,6 +243,43 @@ class PedidoLocadoraIT {
         mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/cancelar"), tokenAtendente))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("Só é possível cancelar pedidos aprovados"));
+    }
+
+    @Test
+    void naoMarcaRetiradaAntesDoDiaAgendado() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.APROVADO, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A retirada só pode ser marcada a partir do dia agendado (12/12)."));
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.APROVADO);
+    }
+
+    @Test
+    void naoAprovaPedidoComRetiradaVencida() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-20T09:00", "2026-11-22T09:00").getId();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A data de retirada deste pedido já passou."));
+        // Reprovar um pedido vencido continua possível
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":false,\"parecer\":\"Vencido\"}"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void segundaGravacaoDoMesmoPedidoFalhaPorVersao() {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+        PedidoAluguel daEquipe = pedidos.findById(id).orElseThrow();
+        PedidoAluguel doCliente = pedidos.findById(id).orElseThrow();
+
+        daEquipe.setStatus(StatusPedido.APROVADO);
+        pedidos.save(daEquipe);
+
+        doCliente.setStatus(StatusPedido.CANCELADO);
+        assertThatThrownBy(() -> pedidos.saveAndFlush(doCliente))
+            .isInstanceOf(ObjectOptimisticLockingFailureException.class);
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.APROVADO);
     }
 
     @Test

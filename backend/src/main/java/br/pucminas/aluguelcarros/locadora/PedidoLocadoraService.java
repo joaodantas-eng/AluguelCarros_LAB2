@@ -1,7 +1,9 @@
 package br.pucminas.aluguelcarros.locadora;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
@@ -52,6 +54,9 @@ public class PedidoLocadoraService {
         if (pedido.getStatus() != StatusPedido.EM_ANALISE) {
             throw new RegraNegocioException("Só é possível avaliar pedidos em análise");
         }
+        if (dados.aprovado() && pedido.getRetirada().toLocalDate().isBefore(LocalDate.now(relogio))) {
+            throw new RegraNegocioException("A data de retirada deste pedido já passou.");
+        }
         String parecer = dados.parecer() == null ? "" : dados.parecer().trim();
         if (!dados.aprovado() && parecer.isEmpty()) {
             throw new RegraNegocioException("Informe o motivo da reprovação");
@@ -69,6 +74,11 @@ public class PedidoLocadoraService {
         PedidoAluguel pedido = doPedido(logado, id);
         if (pedido.getStatus() != StatusPedido.APROVADO) {
             throw new RegraNegocioException("Só é possível registrar a retirada de pedidos aprovados");
+        }
+        LocalDate diaAgendado = pedido.getRetirada().toLocalDate();
+        if (LocalDate.now(relogio).isBefore(diaAgendado)) {
+            throw new RegraNegocioException("A retirada só pode ser marcada a partir do dia agendado ("
+                    + diaAgendado.format(DateTimeFormatter.ofPattern("dd/MM")) + ").");
         }
         pedido.setStatus(StatusPedido.RETIRADO);
         return PedidoResponse.paraEquipe(pedido);

@@ -2,6 +2,15 @@ package br.pucminas.aluguelcarros.exception;
 
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import jakarta.persistence.OptimisticLockException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -15,6 +24,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 public class TratadorDeErros {
+
+    private static final Logger log = LoggerFactory.getLogger(TratadorDeErros.class);
 
     @ExceptionHandler(RegraNegocioException.class)
     public ResponseEntity<Map<String, String>> regraNegocio(RegraNegocioException e) {
@@ -56,5 +67,31 @@ public class TratadorDeErros {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> corpoInvalido(HttpMessageNotReadableException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("mensagem", "Dados inválidos na requisição"));
+    }
+
+    // Parâmetro de URL com valor que não serve (ex.: ?categoria=XYZ)
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> parametroInvalido(MethodArgumentTypeMismatchException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("mensagem", "Valor inválido para o campo " + e.getName()));
+    }
+
+    // Duas pessoas mexeram no mesmo pedido ao mesmo tempo (@Version)
+    @ExceptionHandler({ ObjectOptimisticLockingFailureException.class, OptimisticLockException.class })
+    public ResponseEntity<Map<String, String>> conflitoDeVersao(Exception e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensagem",
+                "Este pedido acabou de ser alterado por outra pessoa. Atualize a página e tente de novo."));
+    }
+
+    // Último recurso: erro inesperado vira 500 no formato padrão, sem expor detalhes
+    // Exceções que o Spring já resolve com status próprio (ErrorResponse) ou o Spring Security trata são relançadas
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, String>> inesperado(Exception e) throws Exception {
+        if (e instanceof ErrorResponse || e instanceof AccessDeniedException || e instanceof AuthenticationException) {
+            throw e;
+        }
+        log.error("Erro inesperado", e);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("mensagem", "Algo deu errado. Tente de novo em instantes."));
     }
 }
