@@ -6,6 +6,9 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -76,7 +79,9 @@ public class Automovel {
     private boolean ativo = true;
 
     // Documentos que a locadora pede (ficam na tabela automovel_documentos)
+    // SELECT (e não JOIN): duas coleções EAGER juntas num só join multiplicariam as linhas; o lote vem de default_batch_fetch_size
     @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SELECT)
     @CollectionTable(name = "automovel_documentos", joinColumns = @JoinColumn(name = "automovel_id"))
     @Column(name = "documento")
     @Enumerated(EnumType.STRING)
@@ -98,6 +103,7 @@ public class Automovel {
 
     // Itens incluídos no aluguel, na ordem em que o dono escreveu (tabela automovel_itens_incluidos)
     @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SELECT)
     @CollectionTable(name = "automovel_itens_incluidos", joinColumns = @JoinColumn(name = "automovel_id"))
     @OrderColumn(name = "ordem")
     @Column(name = "item", length = 60, nullable = false)

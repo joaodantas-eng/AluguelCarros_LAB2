@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,8 @@ import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
+import br.pucminas.aluguelcarros.midia.FotoAutomovel;
+import br.pucminas.aluguelcarros.midia.FotoAutomovelRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTesteConfig;
 
@@ -47,6 +50,7 @@ class VitrineIT {
     @Autowired AutomovelRepository automoveis;
     @Autowired ClienteRepository clientes;
     @Autowired PedidoRepository pedidos;
+    @Autowired FotoAutomovelRepository fotos;
     @Autowired PasswordEncoder encoder;
 
     Locadora locadoraA;
@@ -194,6 +198,164 @@ class VitrineIT {
 
         mvc.perform(get("/api/l/locadora-a/automoveis/" + inativo.getId())).andExpect(status().isNotFound());
         mvc.perform(get("/api/l/locadora-a/automoveis/" + deB.getId())).andExpect(status().isNotFound());
+    }
+
+    private static final String DATAS = "retirada=2026-12-12T09:00&devolucao=2026-12-14T09:00";
+
+    @Test
+    void resumoContaLivresPorCategoria() throws Exception {
+        automoveis.delete(onix);
+        automoveis.flush();
+        automoveis.save(carro(locadoraA, 2, "Chevrolet", "Onix", Categoria.HATCH, "129.00", true, "BBB2B22"));
+        automoveis.save(carro(locadoraA, 3, "Fiat", "Argo", Categoria.HATCH, "149.00", true, "CCC3C33"));
+        Automovel ocupado = automoveis.save(carro(locadoraA, 4, "Fiat", "Mobi", Categoria.HATCH, "99.00", true, "DDD4D44"));
+        automoveis.save(carro(locadoraA, 5, "Jeep", "Renegade", Categoria.SUV, "300.00", true, "EEE5E55"));
+        automoveis.save(carro(locadoraB, 1, "VW", "Polo", Categoria.SEDA, "50.00", true, "FFF6F66"));
+        pedido(ocupado, StatusPedido.APROVADO, "2026-12-13T09:00", "2026-12-15T09:00");
+
+        mvc.perform(get("/api/l/locadora-a/resumo?" + DATAS))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.categorias.length()").value(3))
+            .andExpect(jsonPath("$.categorias[0].categoria").value("HATCH"))
+            .andExpect(jsonPath("$.categorias[0].livres").value(2))
+            .andExpect(jsonPath("$.categorias[0].desdeDiaria").value(129.00))
+            .andExpect(jsonPath("$.categorias[1].categoria").value("SEDA"))
+            .andExpect(jsonPath("$.categorias[1].livres").value(0))
+            .andExpect(jsonPath("$.categorias[1].desdeDiaria").doesNotExist())
+            .andExpect(jsonPath("$.categorias[2].categoria").value("SUV"))
+            .andExpect(jsonPath("$.categorias[2].livres").value(1))
+            .andExpect(jsonPath("$.todos.categoria").doesNotExist())
+            .andExpect(jsonPath("$.todos.livres").value(3))
+            .andExpect(jsonPath("$.todos.desdeDiaria").value(129.00));
+    }
+
+    @Test
+    void resumoSemDatasDa400() throws Exception {
+        mvc.perform(get("/api/l/locadora-a/resumo"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Informe a retirada e a devolução"));
+        mvc.perform(get("/api/l/locadora-a/resumo?retirada=2026-12-12T09:00"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Informe a retirada e a devolução"));
+    }
+
+    @Test
+    void maisAlugadosPorQuantidadeDePedidos() throws Exception {
+        automoveis.delete(onix);
+        automoveis.flush();
+        Automovel a = automoveis.save(carro(locadoraA, 1, "Fiat", "A", Categoria.HATCH, "300.00", true, "AAA1A11"));
+        Automovel b = automoveis.save(carro(locadoraA, 2, "Fiat", "B", Categoria.HATCH, "100.00", true, "BBB2B22"));
+        automoveis.save(carro(locadoraA, 3, "Fiat", "C", Categoria.HATCH, "50.00", true, "CCC3C33"));
+        Automovel d = automoveis.save(carro(locadoraA, 4, "Fiat", "D", Categoria.HATCH, "200.00", true, "DDD4D44"));
+        for (int i = 0; i < 3; i++) {
+            pedido(a, StatusPedido.REPROVADO, "2026-10-0" + (i + 1) + "T09:00", "2026-10-0" + (i + 1) + "T18:00");
+        }
+        pedido(b, StatusPedido.EM_ANALISE, "2026-10-01T09:00", "2026-10-02T09:00");
+        pedido(d, StatusPedido.CANCELADO, "2026-10-01T09:00", "2026-10-02T09:00");
+        pedido(d, StatusPedido.APROVADO, "2026-12-13T09:00", "2026-12-15T09:00");
+
+        mvc.perform(get("/api/l/locadora-a/resumo?" + DATAS))
+            .andExpect(jsonPath("$.maisAlugados.length()").value(3))
+            .andExpect(jsonPath("$.maisAlugados[0].id").value(a.getId()))
+            .andExpect(jsonPath("$.maisAlugados[1].id").value(d.getId()))
+            .andExpect(jsonPath("$.maisAlugados[1].livre").value(false))
+            .andExpect(jsonPath("$.maisAlugados[2].id").value(b.getId()))
+            .andExpect(jsonPath("$.maisAlugados[0].livre").value(true));
+    }
+
+    @Test
+    void maisAlugadosSemPedidosUsaMenorDiaria() throws Exception {
+        automoveis.delete(onix);
+        automoveis.flush();
+        automoveis.save(carro(locadoraA, 1, "Fiat", "Caro", Categoria.SUV, "300.00", true, "AAA1A11"));
+        automoveis.save(carro(locadoraA, 2, "Fiat", "Medio", Categoria.HATCH, "150.00", true, "BBB2B22"));
+        automoveis.save(carro(locadoraA, 3, "Fiat", "Barato", Categoria.HATCH, "90.00", true, "CCC3C33"));
+        automoveis.save(carro(locadoraA, 4, "Fiat", "Normal", Categoria.HATCH, "120.00", true, "DDD4D44"));
+        automoveis.save(carro(locadoraA, 5, "Fiat", "Desativado", Categoria.HATCH, "10.00", false, "EEE5E55"));
+
+        mvc.perform(get("/api/l/locadora-a/resumo?" + DATAS))
+            .andExpect(jsonPath("$.maisAlugados.length()").value(3))
+            .andExpect(jsonPath("$.maisAlugados[0].modelo").value("Barato"))
+            .andExpect(jsonPath("$.maisAlugados[1].modelo").value("Normal"))
+            .andExpect(jsonPath("$.maisAlugados[2].modelo").value("Medio"));
+    }
+
+    @Test
+    void maisAlugadosIgnoraCarroDesativadoMesmoComPedidos() throws Exception {
+        Automovel velho = automoveis.save(carro(locadoraA, 2, "Fiat", "Velho", Categoria.HATCH, "80.00", false, "BBB2B22"));
+        pedido(velho, StatusPedido.REPROVADO, "2026-10-01T09:00", "2026-10-02T09:00");
+
+        mvc.perform(get("/api/l/locadora-a/resumo?" + DATAS))
+            .andExpect(jsonPath("$.maisAlugados.length()").value(1))
+            .andExpect(jsonPath("$.maisAlugados[0].id").value(onix.getId()));
+    }
+
+    @Test
+    void filtroDeCambio() throws Exception {
+        Automovel auto = carro(locadoraA, 2, "Fiat", "Argo", Categoria.HATCH, "150.00", true, "BBB2B22");
+        auto.setCambio(Cambio.AUTOMATICO);
+        automoveis.save(auto);
+
+        mvc.perform(get("/api/l/locadora-a/automoveis").param("cambio", "AUTOMATICO"))
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].modelo").value("Argo"))
+            .andExpect(jsonPath("$[0].cambio").value("AUTOMATICO"));
+        mvc.perform(get("/api/l/locadora-a/automoveis").param("cambio", "MANUAL"))
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].modelo").value("Onix"));
+    }
+
+    @Test
+    void detalheTrazFotosCaucaoEItens() throws Exception {
+        onix.setCaucao(new BigDecimal("500.00"));
+        onix.setItensIncluidos(new java.util.ArrayList<>(List.of("Km livre", "Seguro", "Cadeirinha")));
+        onix.setArCondicionado(true);
+        onix.setCombustivel("Flex");
+        onix.setAprovacaoPropria(true);
+        automoveis.saveAndFlush(onix);
+        FotoAutomovel f1 = fotos.save(new FotoAutomovel(onix, 0, "image/png", new byte[] {1}, LocalDateTime.parse("2026-11-24T10:00")));
+        FotoAutomovel f2 = fotos.save(new FotoAutomovel(onix, 1, "image/png", new byte[] {2}, LocalDateTime.parse("2026-11-24T10:00")));
+
+        mvc.perform(get("/api/l/locadora-a/automoveis/" + onix.getId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fotos.length()").value(2))
+            .andExpect(jsonPath("$.fotos[0]").value("/api/l/locadora-a/fotos/" + f1.getId()))
+            .andExpect(jsonPath("$.fotos[1]").value("/api/l/locadora-a/fotos/" + f2.getId()))
+            .andExpect(jsonPath("$.caucao").value(500.00))
+            .andExpect(jsonPath("$.itensIncluidos[0]").value("Km livre"))
+            .andExpect(jsonPath("$.itensIncluidos[2]").value("Cadeirinha"))
+            .andExpect(jsonPath("$.arCondicionado").value(true))
+            .andExpect(jsonPath("$.combustivel").value("Flex"))
+            .andExpect(jsonPath("$.aprovacaoPropria").value(true));
+    }
+
+    @Test
+    void listaTrazCapaEDadosNovos() throws Exception {
+        onix.setArCondicionado(true);
+        onix.setCombustivel("Flex");
+        automoveis.saveAndFlush(onix);
+        FotoAutomovel f1 = fotos.save(new FotoAutomovel(onix, 0, "image/png", new byte[] {1}, LocalDateTime.parse("2026-11-24T10:00")));
+        fotos.save(new FotoAutomovel(onix, 1, "image/png", new byte[] {2}, LocalDateTime.parse("2026-11-24T10:00")));
+        automoveis.save(carro(locadoraA, 2, "Fiat", "Argo", Categoria.HATCH, "300.00", true, "BBB2B22"));
+
+        mvc.perform(get("/api/l/locadora-a/automoveis"))
+            .andExpect(jsonPath("$[0].capaUrl").value("/api/l/locadora-a/fotos/" + f1.getId()))
+            .andExpect(jsonPath("$[0].arCondicionado").value(true))
+            .andExpect(jsonPath("$[0].combustivel").value("Flex"))
+            .andExpect(jsonPath("$[1].capaUrl").doesNotExist());
+    }
+
+    @Test
+    void listaUsaNomeSimplificado() throws Exception {
+        Automovel cru = automoveis.save(carro(locadoraA, 2, "GM - Chevrolet", "ONIX HATCH 1.0 12V Flex 5p Mec.",
+                Categoria.HATCH, "100.00", true, "BBB2B22"));
+
+        mvc.perform(get("/api/l/locadora-a/automoveis"))
+            .andExpect(jsonPath("$[0].marca").value("Chevrolet"))
+            .andExpect(jsonPath("$[0].modelo").value("Onix"));
+        mvc.perform(get("/api/l/locadora-a/automoveis/" + cru.getId()))
+            .andExpect(jsonPath("$.marca").value("Chevrolet"))
+            .andExpect(jsonPath("$.modelo").value("Onix"));
     }
 
     @Test

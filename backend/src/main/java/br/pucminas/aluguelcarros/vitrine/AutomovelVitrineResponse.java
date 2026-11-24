@@ -8,16 +8,19 @@ import br.pucminas.aluguelcarros.model.Cambio;
 import br.pucminas.aluguelcarros.model.Categoria;
 
 /**
- * Carro na lista da vitrine. Sem datas, quantidadeDiarias, valorTotal e livre vêm nulos.
- * livreAPartirDe só vem quando o carro está ocupado e tem previsão de volta.
+ * Carro na lista da vitrine, com marca e modelo simplificados. Sem datas, quantidadeDiarias, valorTotal e
+ * livre vêm nulos. livreAPartirDe só vem quando o carro está ocupado e tem previsão de volta.
+ * capaUrl é a primeira foto da galeria, ou nulo se o carro não tem foto.
  */
 public record AutomovelVitrineResponse(Long id, Integer numeroFrota, String marca, String modelo, Integer ano,
         String cor, Categoria categoria, Cambio cambio, Integer lugares, Integer malas, BigDecimal valorDiaria,
-        Integer quantidadeDiarias, BigDecimal valorTotal, Boolean livre, LocalDate livreAPartirDe) {
+        Integer quantidadeDiarias, BigDecimal valorTotal, Boolean livre, LocalDate livreAPartirDe, String capaUrl,
+        boolean arCondicionado, String combustivel) {
 
-    static AutomovelVitrineResponse de(Automovel a, Disponibilidade d) {
-        return new AutomovelVitrineResponse(a.getId(), a.getNumeroFrota(), a.getMarca(), a.getModelo(), a.getAno(),
-                a.getCor(), a.getCategoria(), a.getCambio(), a.getLugares(), a.getMalas(), a.getValorDiaria(),
-                d.quantidadeDiarias(), d.valorTotal(), d.livre(), d.livreAPartirDe());
+    static AutomovelVitrineResponse de(Automovel a, Disponibilidade d, String capaUrl) {
+        return new AutomovelVitrineResponse(a.getId(), a.getNumeroFrota(), NomeVeiculo.marca(a.getMarca()),
+                NomeVeiculo.modelo(a.getModelo()), a.getAno(), a.getCor(), a.getCategoria(), a.getCambio(),
+                a.getLugares(), a.getMalas(), a.getValorDiaria(), d.quantidadeDiarias(), d.valorTotal(), d.livre(),
+                d.livreAPartirDe(), capaUrl, a.isArCondicionado(), a.getCombustivel());
     }
 }

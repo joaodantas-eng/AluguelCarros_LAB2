@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.pucminas.aluguelcarros.dto.TokenResponse;
+import br.pucminas.aluguelcarros.model.Cambio;
 import br.pucminas.aluguelcarros.model.Categoria;
 import jakarta.validation.Valid;
 
@@ -40,8 +41,16 @@ public class VitrineController {
             @RequestParam(required = false) Categoria categoria,
             @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE_TIME) LocalDateTime retirada,
             @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE_TIME) LocalDateTime devolucao,
-            @RequestParam(required = false) String busca) {
-        return service.listar(slug, categoria, retirada, devolucao, busca);
+            @RequestParam(required = false) String busca,
+            @RequestParam(required = false) Cambio cambio) {
+        return service.listar(slug, categoria, retirada, devolucao, busca, cambio);
+    }
+
+    @GetMapping("/resumo")
+    public ResumoVitrineResponse resumo(@PathVariable String slug,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE_TIME) LocalDateTime retirada,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE_TIME) LocalDateTime devolucao) {
+        return service.resumo(slug, retirada, devolucao);
     }
 
     @GetMapping("/automoveis/{id}")

@@ -2,13 +2,20 @@ package br.pucminas.aluguelcarros.vitrine;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,10 +25,14 @@ import org.springframework.transaction.annotation.Transactional;
 import br.pucminas.aluguelcarros.dto.TokenResponse;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
+import br.pucminas.aluguelcarros.midia.FotoResponse;
+import br.pucminas.aluguelcarros.midia.MidiaService;
 import br.pucminas.aluguelcarros.model.Automovel;
+import br.pucminas.aluguelcarros.model.Cambio;
 import br.pucminas.aluguelcarros.model.Categoria;
 import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.Locadora;
+import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.regras.Cpf;
 import br.pucminas.aluguelcarros.regras.Ocupacao;
@@ -40,6 +51,7 @@ public class VitrineService {
     private static final Set<StatusPedido> STATUS_QUE_OCUPAM = EnumSet.of(
             StatusPedido.EM_ANALISE, StatusPedido.APROVADO, StatusPedido.RETIRADO, StatusPedido.DEVOLVIDO);
 
+    private static final int MAIS_ALUGADOS = 3;
     private static final int SENHA_MINIMA = 6;
     private static final String CPF_REPETIDO = "Já existe uma conta com este CPF";
 
@@ -50,9 +62,11 @@ public class VitrineService {
     private final PasswordEncoder encoder;
     private final TokenService tokens;
     private final Clock relogio;
+    private final MidiaService midia;
 
     public VitrineService(LocadoraRepository locadoras, AutomovelRepository automoveis, PedidoRepository pedidos,
-            ClienteRepository clientes, PasswordEncoder encoder, TokenService tokens, Clock relogio) {
+            ClienteRepository clientes, PasswordEncoder encoder, TokenService tokens, Clock relogio,
+            MidiaService midia) {
         this.locadoras = locadoras;
         this.automoveis = automoveis;
         this.pedidos = pedidos;
@@ -60,6 +74,7 @@ public class VitrineService {
         this.encoder = encoder;
         this.tokens = tokens;
         this.relogio = relogio;
+        this.midia = midia;
     }
 
     @Transactional(readOnly = true)
@@ -69,17 +84,72 @@ public class VitrineService {
 
     @Transactional(readOnly = true)
     public List<AutomovelVitrineResponse> listar(String slug, Categoria categoria, LocalDateTime retirada,
-            LocalDateTime devolucao, String busca) {
+            LocalDateTime devolucao, String busca, Cambio cambio) {
         Locadora locadora = locadoraAtiva(slug);
         validarPeriodo(retirada, devolucao);
         String termo = busca == null ? "" : busca.trim().toLowerCase(Locale.ROOT);
 
-        return automoveis.findByLocadoraIdAndAtivoTrue(locadora.getId()).stream()
+        List<Automovel> carros = automoveis.findByLocadoraIdAndAtivoTrue(locadora.getId()).stream()
                 .filter(a -> categoria == null || a.getCategoria() == categoria)
+                .filter(a -> cambio == null || a.getCambio() == cambio)
                 .filter(a -> termo.isEmpty() || contem(a.getMarca(), termo) || contem(a.getModelo(), termo))
                 .sorted(Comparator.comparing(Automovel::getValorDiaria))
-                .map(a -> AutomovelVitrineResponse.de(a, disponibilidade(a, retirada, devolucao)))
                 .toList();
+        return responder(locadora, carros, retirada, devolucao);
+    }
+
+    /** Números da home para o período: livres e menor diária por categoria, no total e os 3 mais alugados. */
+    @Transactional(readOnly = true)
+    public ResumoVitrineResponse resumo(String slug, LocalDateTime retirada, LocalDateTime devolucao) {
+        Locadora locadora = locadoraAtiva(slug);
+        if (retirada == null || devolucao == null) {
+            throw new RegraNegocioException("Informe a retirada e a devolução");
+        }
+        List<Automovel> carros = automoveis.findByLocadoraIdAndAtivoTrue(locadora.getId());
+        Map<Long, Disponibilidade> disponibilidades = disponibilidades(locadora, carros, retirada, devolucao);
+        List<Automovel> livres = carros.stream()
+                .filter(a -> Boolean.TRUE.equals(disponibilidades.get(a.getId()).livre()))
+                .toList();
+
+        List<CategoriaResumo> categorias = Arrays.stream(Categoria.values())
+                .map(c -> resumoDe(c, livres.stream().filter(a -> a.getCategoria() == c).toList()))
+                .toList();
+
+        // Mais pedidos primeiro; empate: menor diária, depois menor id
+        Map<Long, Long> pedidosPorCarro = pedidos.contarPorCarro(locadora.getId()).stream()
+                .collect(Collectors.toMap(PedidoRepository.ContagemPorCarro::getAutomovelId,
+                        PedidoRepository.ContagemPorCarro::getTotal));
+        List<Automovel> top = carros.stream()
+                .sorted(Comparator.<Automovel, Long>comparing(a -> pedidosPorCarro.getOrDefault(a.getId(), 0L)).reversed()
+                        .thenComparing(Automovel::getValorDiaria)
+                        .thenComparing(Automovel::getId))
+                .limit(MAIS_ALUGADOS)
+                .toList();
+        return new ResumoVitrineResponse(categorias, resumoDe(null, livres),
+                responder(locadora, top, retirada, devolucao));
+    }
+
+    private static CategoriaResumo resumoDe(Categoria categoria, List<Automovel> livres) {
+        BigDecimal menor = livres.stream().map(Automovel::getValorDiaria).min(Comparator.naturalOrder()).orElse(null);
+        return new CategoriaResumo(categoria, livres.size(), menor);
+    }
+
+    // Monta a lista com fotos e ocupação carregadas uma vez para todos os carros (sem consulta por carro)
+    private List<AutomovelVitrineResponse> responder(Locadora locadora, List<Automovel> carros,
+            LocalDateTime retirada, LocalDateTime devolucao) {
+        if (carros.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Disponibilidade> disponibilidades = disponibilidades(locadora, carros, retirada, devolucao);
+        Map<Long, List<FotoResponse>> fotos = midia.fotosDe(carros.stream().map(Automovel::getId).toList(),
+                locadora.getSlug());
+        return carros.stream()
+                .map(a -> AutomovelVitrineResponse.de(a, disponibilidades.get(a.getId()), capaDe(fotos.get(a.getId()))))
+                .toList();
+    }
+
+    private static String capaDe(List<FotoResponse> fotos) {
+        return fotos == null || fotos.isEmpty() ? null : fotos.get(0).url();
     }
 
     @Transactional(readOnly = true)
@@ -89,7 +159,8 @@ public class VitrineService {
         Automovel automovel = automoveis.findByIdAndLocadoraId(id, locadora.getId())
                 .filter(Automovel::isAtivo)
                 .orElseThrow(() -> new NaoEncontradoException("Carro não encontrado"));
-        return AutomovelDetalheResponse.de(automovel, disponibilidade(automovel, retirada, devolucao));
+        return AutomovelDetalheResponse.de(automovel, disponibilidade(automovel, retirada, devolucao, ocupacoesDo(automovel)),
+                midia.fotosDe(automovel.getId(), slug));
     }
 
     /**
@@ -99,9 +170,13 @@ public class VitrineService {
      */
     @Transactional(readOnly = true)
     public List<Ocupacao> ocupacoesDo(Automovel automovel) {
+        return ocupacoesDe(automovel, pedidos.findByAutomovelIdAndStatusIn(automovel.getId(), STATUS_QUE_OCUPAM));
+    }
+
+    private List<Ocupacao> ocupacoesDe(Automovel automovel, List<PedidoAluguel> pedidosDoCarro) {
         int intervalo = automovel.getLocadora().getIntervaloEntreAlugueisDias();
         LocalDate hoje = LocalDate.now(relogio);
-        return pedidos.findByAutomovelIdAndStatusIn(automovel.getId(), STATUS_QUE_OCUPAM).stream()
+        return pedidosDoCarro.stream()
                 .map(p -> RegrasAluguel.ocupacaoDe(p, intervalo))
                 .filter(o -> o.livreAPartirDe() == null || o.livreAPartirDe().isAfter(hoje))
                 .toList();
@@ -165,12 +240,32 @@ public class VitrineService {
         }
     }
 
-    private Disponibilidade disponibilidade(Automovel a, LocalDateTime retirada, LocalDateTime devolucao) {
+    // Sem datas, ninguém precisa de ocupação; com datas, os pedidos de todos os carros vêm numa consulta só
+    private Map<Long, Disponibilidade> disponibilidades(Locadora locadora, Collection<Automovel> carros,
+            LocalDateTime retirada, LocalDateTime devolucao) {
+        Map<Long, Disponibilidade> resultado = new HashMap<>();
+        if (retirada == null) {
+            carros.forEach(a -> resultado.put(a.getId(), Disponibilidade.SEM_DATAS));
+            return resultado;
+        }
+        Map<Long, List<PedidoAluguel>> pedidosPorCarro = carros.isEmpty() ? Map.of()
+                : pedidos.findByAutomovelIdInAndStatusIn(carros.stream().map(Automovel::getId).toList(),
+                        STATUS_QUE_OCUPAM).stream()
+                        .collect(Collectors.groupingBy(p -> p.getAutomovel().getId()));
+        for (Automovel a : carros) {
+            List<Ocupacao> ocupacoes = ocupacoesDe(a, pedidosPorCarro.getOrDefault(a.getId(), new ArrayList<>()));
+            resultado.put(a.getId(), disponibilidade(a, retirada, devolucao, ocupacoes));
+        }
+        return resultado;
+    }
+
+    private static Disponibilidade disponibilidade(Automovel a, LocalDateTime retirada, LocalDateTime devolucao,
+            List<Ocupacao> ocupacoes) {
         if (retirada == null) {
             return Disponibilidade.SEM_DATAS;
         }
         int diarias = RegrasAluguel.quantidadeDiarias(retirada, devolucao);
-        Optional<LocalDate> conflito = RegrasAluguel.conflito(retirada, devolucao, ocupacoesDo(a), null);
+        Optional<LocalDate> conflito = RegrasAluguel.conflito(retirada, devolucao, ocupacoes, null);
         LocalDate livreAPartirDe = conflito.filter(d -> !LocalDate.MAX.equals(d)).orElse(null);
         return new Disponibilidade(diarias, RegrasAluguel.valorTotal(a.getValorDiaria(), diarias),
                 conflito.isEmpty(), livreAPartirDe);
