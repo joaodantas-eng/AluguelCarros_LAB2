@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react'
+import { fipeMarcas, fipeModelos, fipeAnos, fipeVeiculo } from '../services/api'
+import Mensagem from './Mensagem'
+
+/**
+ * Três listas em sequência (Marca, Modelo, Ano) que consultam a tabela FIPE.
+ * Ao escolher o ano, devolve { marca, modelo, ano, combustivel, codigoFipe, valor } por onSelecionar.
+ * Se a consulta falhar, mostra o aviso e os campos do formulário continuam livres para digitar.
+ */
+function SeletorFipe({ onSelecionar }) {
+  const [marcas, setMarcas] = useState([])
+  const [modelos, setModelos] = useState([])
+  const [anos, setAnos] = useState([])
+  const [marca, setMarca] = useState('')
+  const [modelo, setModelo] = useState('')
+  const [ano, setAno] = useState('')
+  const [erro, setErro] = useState('')
+
+  useEffect(() => {
+    fipeMarcas()
+      .then(setMarcas)
+      .catch((e) => setErro(e.message))
+  }, [])
+
+  function escolherMarca(codigo) {
+    setMarca(codigo)
+    setModelo('')
+    setAno('')
+    setModelos([])
+    setAnos([])
+    setErro('')
+    if (!codigo) return
+    fipeModelos(codigo)
+      .then(setModelos)
+      .catch((e) => setErro(e.message))
+  }
+
+  function escolherModelo(codigo) {
+    setModelo(codigo)
+    setAno('')
+    setAnos([])
+    setErro('')
+    if (!codigo) return
+    fipeAnos(marca, codigo)
+      .then(setAnos)
+      .catch((e) => setErro(e.message))
+  }
+
+  function escolherAno(codigo) {
+    setAno(codigo)
+    setErro('')
+    if (!codigo) return
+    fipeVeiculo(marca, modelo, codigo)
+      .then((veiculo) => {
+        if (veiculo) onSelecionar(veiculo)
+      })
+      .catch((e) => setErro(e.message))
+  }
+
+  return (
+    <div>
+      <div className="grade">
+        <label>
+          Marca
+          <select value={marca} onChange={(e) => escolherMarca(e.target.value)}>
+            <option value="">Escolha a marca</option>
+            {marcas.map((m) => (
+              <option key={m.codigo} value={m.codigo}>
+                {m.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Modelo
+          <select value={modelo} onChange={(e) => escolherModelo(e.target.value)} disabled={!marca}>
+            <option value="">Escolha o modelo</option>
+            {modelos.map((m) => (
+              <option key={m.codigo} value={m.codigo}>
+                {m.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Ano
+          <select value={ano} onChange={(e) => escolherAno(e.target.value)} disabled={!modelo}>
+            <option value="">Escolha o ano</option>
+            {anos.map((a) => (
+              <option key={a.codigo} value={a.codigo}>
+                {a.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <Mensagem tipo="erro">
+        {erro && erro + ' Você pode preencher os dados do carro à mão.'}
+      </Mensagem>
+    </div>
+  )
+}
+
+export default SeletorFipe

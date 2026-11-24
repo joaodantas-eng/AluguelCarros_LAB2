@@ -568,3 +568,15 @@ tbody tr:last-child td {
     min-width: 140px;
   }
 }
+
+/* ---------- caixa de seleção com texto ao lado (documentos do carro) ---------- */
+.opcao-caixa {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.opcao-caixa input {
+  width: auto;
+}

@@ -10,6 +10,7 @@ import Perfil from './pages/Perfil'
 import MeusPedidos from './pages/MeusPedidos'
 import PedidosAgente from './pages/PedidosAgente'
 import Clientes from './pages/Clientes'
+import Frota from './pages/Frota'
 
 // Rota protegida do cliente: pega o slug da própria URL e exige que a sessão seja dessa locadora
 function PaginaDoCliente({ sessao, children }) {
@@ -85,6 +86,14 @@ function App() {
           element={
             <RotaProtegida sessao={sessao} tipo="equipe" entrada="/equipe/entrar">
               <PedidosAgente />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/equipe/frota"
+          element={
+            <RotaProtegida sessao={sessao} tipo="equipe" entrada="/equipe/entrar">
+              <Frota sessao={sessao} />
             </RotaProtegida>
           }
         />

@@ -214,3 +214,44 @@ export function cancelarPedidoAprovado(id) {
 export function clientesDaLocadora(page = 0) {
   return requisicao('/locadora/clientes' + montarQuery({ page, size: 20 }))
 }
+
+// ===================== EQUIPE: FROTA =====================
+
+export function automoveisDaLocadora(page = 0) {
+  return requisicao('/locadora/automoveis' + montarQuery({ page, size: 10 }))
+}
+
+export function criarAutomovel(dados) {
+  return requisicao('/locadora/automoveis', 'POST', dados)
+}
+
+export function atualizarAutomovel(id, dados) {
+  return requisicao('/locadora/automoveis/' + id, 'PUT', dados)
+}
+
+// Devolve o carro desativado (tinha pedidos) ou null (foi excluído de vez)
+export function excluirAutomovel(id) {
+  return requisicao('/locadora/automoveis/' + id, 'DELETE')
+}
+
+// ===================== EQUIPE: CONSULTAS FIPE =====================
+
+const FIPE = '/locadora/consultas/fipe'
+
+export function fipeMarcas() {
+  return requisicao(FIPE + '/marcas')
+}
+
+export function fipeModelos(marca) {
+  return requisicao(FIPE + '/marcas/' + encodeURIComponent(marca) + '/modelos')
+}
+
+export function fipeAnos(marca, modelo) {
+  return requisicao(FIPE + '/marcas/' + encodeURIComponent(marca) + '/modelos/' + encodeURIComponent(modelo) + '/anos')
+}
+
+export function fipeVeiculo(marca, modelo, ano) {
+  return requisicao(
+    FIPE + '/marcas/' + encodeURIComponent(marca) + '/modelos/' + encodeURIComponent(modelo) + '/anos/' + encodeURIComponent(ano),
+  )
+}

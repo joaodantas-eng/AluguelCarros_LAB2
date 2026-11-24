@@ -7,6 +7,7 @@ function linksDa(sessao) {
   if (ehEquipe(sessao)) {
     return [
       ['/equipe/pedidos', 'Pedidos', 'pedido'],
+      ['/equipe/frota', 'Frota', 'carro'],
       ['/equipe/clientes', 'Clientes', 'usuarios'],
     ]
   }
