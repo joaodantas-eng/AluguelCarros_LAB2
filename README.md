@@ -176,6 +176,20 @@ Isso carrega a **Locadora Estrela** (fictícia), com 8 carros. Endereço da vitr
 
 Esses dados existem **apenas no perfil dev**; no perfil padrão (produção) nada disso é criado.
 
+#### Banco local (sem Supabase)
+
+Para rodar tudo na própria máquina, com PostgreSQL instalado pelo Homebrew:
+
+```bash
+brew install postgresql@17
+brew services start postgresql@17
+/opt/homebrew/opt/postgresql@17/bin/createdb alugacar
+cd backend
+mvn spring-boot:run -Dspring-boot.run.profiles=dev,local
+```
+
+O perfil `local` usa `jdbc:postgresql://localhost:5432/alugacar` com o usuário do sistema. O `backend/.env` ainda precisa ter `JWT_SECRET` (gere com `openssl rand -base64 48`).
+
 ### ⚡ Como executar
 
 **Terminal 1 — back-end**
