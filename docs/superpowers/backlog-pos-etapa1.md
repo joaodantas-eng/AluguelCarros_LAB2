@@ -2,10 +2,15 @@
 
 Itens que as revisões da etapa 1 encontraram e deixaram para depois. Nenhum é grave. Estão agrupados por quando convém resolver.
 
-## Decisões do dono do produto (em aberto)
+## Decisões do dono do produto
 
-- **Atendente e diária:** o atendente não muda a diária. Mas num carro sem pedidos, ele pode excluir o carro e cadastrar de novo com outro valor. Bloquear exclusão e cadastro para o atendente?
-- **Exclusão de conta do cliente:** hoje apaga também os pedidos encerrados (DEVOLVIDO), e a locadora perde o histórico. A alternativa é manter os pedidos e apagar só o nome, o CPF e o celular.
+Decididas em 24/11/2026:
+
+- **Atendente e diária:** não bloquear. O atendente continua podendo excluir um carro sem pedidos e cadastrar de novo.
+- **Exclusão de conta do cliente:** apagar tudo, inclusive os pedidos encerrados. Fica como está hoje.
+
+Em aberto:
+
 - **Cadastro revela CPF:** a mensagem "Já existe uma conta com este CPF" é útil para o leigo, mas revela que a pessoa é cliente da locadora.
 
 ## Antes de produção
