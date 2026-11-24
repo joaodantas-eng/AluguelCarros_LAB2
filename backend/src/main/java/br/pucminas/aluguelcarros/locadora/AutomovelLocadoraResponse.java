@@ -12,12 +12,12 @@ import br.pucminas.aluguelcarros.model.DocumentoExigido;
 public record AutomovelLocadoraResponse(Long id, Integer numeroFrota, String marca, String modelo, Integer ano,
         String cor, String placa, Categoria categoria, Cambio cambio, Integer lugares, Integer malas,
         BigDecimal valorDiaria, boolean ativo, List<DocumentoExigido> documentosExigidos,
-        String observacaoDocumentos) {
+        String observacaoDocumentos, String codigoFipe, String combustivel) {
 
     static AutomovelLocadoraResponse de(Automovel a) {
         return new AutomovelLocadoraResponse(a.getId(), a.getNumeroFrota(), a.getMarca(), a.getModelo(), a.getAno(),
                 a.getCor(), a.getPlaca(), a.getCategoria(), a.getCambio(), a.getLugares(), a.getMalas(),
                 a.getValorDiaria(), a.isAtivo(), a.getDocumentosExigidos().stream().sorted().toList(),
-                a.getObservacaoDocumentos());
+                a.getObservacaoDocumentos(), a.getCodigoFipe(), a.getCombustivel());
     }
 }

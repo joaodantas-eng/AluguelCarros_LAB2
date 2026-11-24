@@ -151,6 +151,12 @@ public class AutomovelLocadoraService {
         carro.setDocumentosExigidos(documentos);
         String observacao = dados.observacaoDocumentos();
         carro.setObservacaoDocumentos(observacao == null || observacao.isBlank() ? null : observacao.trim());
+        carro.setCodigoFipe(textoOuNulo(dados.codigoFipe()));
+        carro.setCombustivel(textoOuNulo(dados.combustivel()));
+    }
+
+    private static String textoOuNulo(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
     }
 
     // Maiúscula, sem espaços nem hífens: "abc-1d23" vira "ABC1D23"

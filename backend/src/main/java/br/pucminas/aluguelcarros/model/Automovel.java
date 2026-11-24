@@ -82,6 +82,13 @@ public class Automovel {
     // Texto livre, ex.: "caução de R$ 500"
     private String observacaoDocumentos;
 
+    // Código da tabela FIPE e combustível, opcionais
+    @Column(length = 10)
+    private String codigoFipe;
+
+    @Column(length = 30)
+    private String combustivel;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -129,4 +136,10 @@ public class Automovel {
 
     public String getObservacaoDocumentos() { return observacaoDocumentos; }
     public void setObservacaoDocumentos(String observacaoDocumentos) { this.observacaoDocumentos = observacaoDocumentos; }
+
+    public String getCodigoFipe() { return codigoFipe; }
+    public void setCodigoFipe(String codigoFipe) { this.codigoFipe = codigoFipe; }
+
+    public String getCombustivel() { return combustivel; }
+    public void setCombustivel(String combustivel) { this.combustivel = combustivel; }
 }

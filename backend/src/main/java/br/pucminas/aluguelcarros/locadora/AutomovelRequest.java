@@ -28,5 +28,7 @@ public record AutomovelRequest(
         @NotNull(message = "Informe a quantidade de malas") @Min(value = 0, message = "As malas devem ficar entre 0 e 10") @Max(value = 10, message = "As malas devem ficar entre 0 e 10") Integer malas,
         @NotNull(message = "Informe o valor da diária") @DecimalMin(value = "0", inclusive = false, message = "O valor da diária deve ser maior que zero") @Digits(integer = 8, fraction = 2, message = "O valor da diária pode ter no máximo 2 casas decimais") BigDecimal valorDiaria,
         Set<DocumentoExigido> documentosExigidos,
-        @Size(max = 300, message = "A observação pode ter no máximo 300 caracteres") String observacaoDocumentos) {
+        @Size(max = 300, message = "A observação pode ter no máximo 300 caracteres") String observacaoDocumentos,
+        @Size(max = 10, message = "O código FIPE pode ter no máximo 10 caracteres") String codigoFipe,
+        @Size(max = 30, message = "O combustível pode ter no máximo 30 caracteres") String combustivel) {
 }

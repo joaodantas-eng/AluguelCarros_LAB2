@@ -36,6 +36,11 @@ public class TratadorDeErros {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("mensagem", e.getMessage()));
     }
 
+    @ExceptionHandler(ServicoExternoIndisponivelException.class)
+    public ResponseEntity<Map<String, String>> servicoExterno(ServicoExternoIndisponivelException e) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("mensagem", e.getMessage()));
+    }
+
     // Erros das anotações de validação (@NotBlank, @Size...) dos DTOs
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> validacao(MethodArgumentNotValidException e) {
