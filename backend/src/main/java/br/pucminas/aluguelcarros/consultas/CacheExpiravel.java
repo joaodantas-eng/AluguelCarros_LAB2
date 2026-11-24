@@ -33,4 +33,9 @@ public class CacheExpiravel {
         itens.put(chave, new Item(valor, agora.plus(validade)));
         return valor;
     }
+
+    /** Esvazia o cache (usado nos testes). */
+    public void limpar() {
+        itens.clear();
+    }
 }

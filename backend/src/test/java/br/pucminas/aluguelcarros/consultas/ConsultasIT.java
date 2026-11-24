@@ -85,6 +85,7 @@ class ConsultasIT {
     }
 
     @Autowired MockMvc mvc;
+    @Autowired CacheExpiravel cache;
     @Autowired LocadoraRepository locadoras;
     @Autowired FuncionarioRepository funcionarios;
     @Autowired ClienteRepository clientes;
@@ -99,6 +100,7 @@ class ConsultasIT {
 
     @BeforeEach
     void criarDados() {
+        cache.limpar();
         RESPOSTAS.clear();
         CHAMADAS.clear();
         Locadora l = new Locadora();
