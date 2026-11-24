@@ -54,8 +54,9 @@ public class PedidoAluguel {
     @Column(nullable = false)
     private StatusPedido status = StatusPedido.EM_ANALISE;
 
+    // Definido pelo service a partir do Clock injetável (America/Sao_Paulo)
     @Column(nullable = false)
-    private LocalDateTime criadoEm = LocalDateTime.now();
+    private LocalDateTime criadoEm;
 
     // Preenchidos quando um funcionário avalia o pedido
     @ManyToOne
