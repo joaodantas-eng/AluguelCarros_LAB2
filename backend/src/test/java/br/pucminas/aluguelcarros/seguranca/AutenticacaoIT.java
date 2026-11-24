@@ -123,6 +123,38 @@ class AutenticacaoIT {
     }
 
     @Test
+    void loginDeClienteIgnoraTokenVencidoNoCabecalho() throws Exception {
+        relogio.deslocar(Duration.ofHours(-13));
+        String vencido = tokens.gerar(clienteA);
+        relogio.voltarAoNormal();
+
+        mvc.perform(post("/api/l/locadora-a/login").header("Authorization", "Bearer " + vencido)
+                .contentType(MediaType.APPLICATION_JSON).content(loginCliente("12345678900", SENHA)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void loginDaEquipeIgnoraTokenInvalidoNoCabecalho() throws Exception {
+        mvc.perform(post("/api/equipe/login").header("Authorization", "Bearer lixo")
+                .contentType(MediaType.APPLICATION_JSON).content(loginEquipe("alice@locadora-a.com", SENHA)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.perfil").value("DONO"));
+    }
+
+    @Test
+    void rotaPublicaIgnoraTokenDeLocadoraDesativada() throws Exception {
+        String token = tokens.gerar(clienteA);
+        locadoraA.setAtiva(false);
+        locadoras.saveAndFlush(locadoraA);
+
+        // Locadora B segue ativa: o token da A (desativada) não pode barrar o login na B
+        mvc.perform(post("/api/l/locadora-b/login").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(loginCliente("98765432100", SENHA)))
+            .andExpect(status().isOk());
+    }
+
+    @Test
     void equipeComSenhaErradaDa401() throws Exception {
         mvc.perform(post("/api/equipe/login").contentType(MediaType.APPLICATION_JSON)
                 .content(loginEquipe("alice@locadora-a.com", "errada")))

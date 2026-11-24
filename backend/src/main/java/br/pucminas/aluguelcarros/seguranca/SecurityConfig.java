@@ -26,10 +26,15 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 import jakarta.servlet.http.HttpServletResponse;
@@ -60,6 +65,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/locadora/**").hasAnyRole(UsuarioLogado.DONO, UsuarioLogado.ATENDENTE)
                 .anyRequest().authenticated())
             .oauth2ResourceServer(recurso -> recurso
+                .bearerTokenResolver(tokenSoEmRotaLogada())
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorDePerfil()))
                 .authenticationEntryPoint(naoAutenticado)
                 .accessDeniedHandler(semPermissao))
@@ -68,6 +74,16 @@ public class SecurityConfig {
                 .accessDeniedHandler(semPermissao))
             .addFilterAfter(filtroLocadoraAtiva, BearerTokenAuthenticationFilter.class);
         return http.build();
+    }
+
+    // Nas rotas públicas o cabeçalho Authorization é ignorado: um token vencido guardado no
+    // front não pode impedir o login nem a vitrine (e o FiltroLocadoraAtiva nem chega a vê-lo)
+    private static BearerTokenResolver tokenSoEmRotaLogada() {
+        RequestMatcher rotasPublicas = new OrRequestMatcher(
+                PathPatternRequestMatcher.withDefaults().matcher("/api/l/**"),
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/equipe/login"));
+        DefaultBearerTokenResolver padrao = new DefaultBearerTokenResolver();
+        return requisicao -> rotasPublicas.matches(requisicao) ? null : padrao.resolve(requisicao);
     }
 
     // O claim "perfil" vira a autoridade ROLE_CLIENTE, ROLE_DONO ou ROLE_ATENDENTE
