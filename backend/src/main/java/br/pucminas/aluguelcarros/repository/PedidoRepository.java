@@ -26,4 +26,6 @@ public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
     boolean existsByAutomovelId(Long automovelId);
 
     long countByClienteId(Long clienteId);
+
+    boolean existsByClienteIdAndStatusIn(Long clienteId, Collection<StatusPedido> status);
 }

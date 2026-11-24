@@ -171,9 +171,9 @@ class AutenticacaoIT {
 
     @Test
     void tokenValidoPassaPelaSeguranca() throws Exception {
-        // Ainda não existe controller de pedidos: passar pela segurança dá 404, não 401/403
+        // Passar pela segurança chega ao controller de pedidos do cliente (200, não 401/403)
         mvc.perform(get("/api/cliente/pedidos").header("Authorization", "Bearer " + tokens.gerar(clienteA)))
-            .andExpect(status().isNotFound());
+            .andExpect(status().isOk());
     }
 
     @Test
@@ -218,7 +218,7 @@ class AutenticacaoIT {
         relogio.voltarAoNormal();
 
         mvc.perform(get("/api/cliente/pedidos").header("Authorization", "Bearer " + token))
-            .andExpect(status().isNotFound());
+            .andExpect(status().isOk());
     }
 
     @Test
@@ -238,7 +238,7 @@ class AutenticacaoIT {
     void locadoraDesativadaRecusaTokenJaEmitido() throws Exception {
         String token = tokens.gerar(clienteA);
         mvc.perform(get("/api/cliente/pedidos").header("Authorization", "Bearer " + token))
-            .andExpect(status().isNotFound());
+            .andExpect(status().isOk());
 
         locadoraA.setAtiva(false);
         locadoras.saveAndFlush(locadoraA);
