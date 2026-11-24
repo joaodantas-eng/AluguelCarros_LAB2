@@ -231,6 +231,31 @@ class VitrineIT {
     }
 
     @Test
+    void senhaMuitoLongaRecusaSem500() throws Exception {
+        mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                .content(cadastro("Ana", "12345678900", "31988887777", "a".repeat(80))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").exists());
+    }
+
+    @Test
+    void celularForaDoTamanhoRecusa() throws Exception {
+        for (String celular : new String[] {"3198888", "3198888777712"}) {
+            mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                    .content(cadastro("Ana", "12345678900", celular, "segredo123")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("Celular deve ter DDD e número (10 ou 11 dígitos)"));
+        }
+    }
+
+    @Test
+    void categoriaInvalidaDa400ComMensagem() throws Exception {
+        mvc.perform(get("/api/l/locadora-a/automoveis?categoria=XYZ"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Valor inválido para o campo categoria"));
+    }
+
+    @Test
     void mesmoCpfEmOutraLocadoraPermite() throws Exception {
         String corpo = cadastro("Ana", "12345678900", "31988887777", "segredo123");
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON).content(corpo))

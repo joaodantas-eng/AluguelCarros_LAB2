@@ -331,6 +331,18 @@ class PedidoClienteIT {
     }
 
     @Test
+    void perfilComCelularOuSenhaForaDoLimiteDa400() throws Exception {
+        mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna)
+                .content("{\"nome\":\"Ana\",\"celular\":\"" + "9".repeat(25) + "\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Celular deve ter DDD e número (10 ou 11 dígitos)"));
+        mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna)
+                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaNova\":\"" + "a".repeat(80) + "\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").exists());
+    }
+
+    @Test
     void perfilSemSenhaNovaMantemSenhaESenhaCurtaRecusa() throws Exception {
         mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna)
                 .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\"}"))

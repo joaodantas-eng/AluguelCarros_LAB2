@@ -46,6 +46,9 @@ public class PerfilClienteService {
         if (celular.isEmpty()) {
             throw new RegraNegocioException("Informe o celular");
         }
+        if (celular.length() < 10 || celular.length() > 11) {
+            throw new RegraNegocioException("Celular deve ter DDD e número (10 ou 11 dígitos)");
+        }
         // Senha nova vazia ou ausente = mantém a atual
         String senhaNova = dados.senhaNova();
         if (senhaNova != null && !senhaNova.isEmpty()) {

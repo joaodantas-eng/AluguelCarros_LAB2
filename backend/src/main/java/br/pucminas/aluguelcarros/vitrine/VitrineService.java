@@ -115,6 +115,9 @@ public class VitrineService {
         if (celular.isEmpty()) {
             throw new RegraNegocioException("Informe o celular");
         }
+        if (celular.length() < 10 || celular.length() > 11) {
+            throw new RegraNegocioException("Celular deve ter DDD e número (10 ou 11 dígitos)");
+        }
         if (dados.senha().length() < SENHA_MINIMA) {
             throw new RegraNegocioException("A senha precisa ter pelo menos 6 caracteres");
         }
@@ -132,9 +135,23 @@ public class VitrineService {
             cliente = clientes.saveAndFlush(cliente);
         } catch (DataIntegrityViolationException e) {
             // Dois cadastros simultâneos com o mesmo CPF: o banco barra o segundo
-            throw new RegraNegocioException(CPF_REPETIDO);
+            if (violouUnicidadeDoCpf(e)) {
+                throw new RegraNegocioException(CPF_REPETIDO);
+            }
+            throw e;
         }
         return new TokenResponse(tokens.gerar(cliente), cliente.getNome(), cliente.getPerfil(), locadora.getSlug());
+    }
+
+    // Só a constraint do CPF vira "já existe conta"; qualquer outra violação é um erro de verdade
+    private static boolean violouUnicidadeDoCpf(DataIntegrityViolationException e) {
+        for (Throwable causa = e; causa != null; causa = causa.getCause()) {
+            String texto = causa.getMessage();
+            if (texto != null && texto.toLowerCase().contains("uk_clientes_locadora_cpf")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Locadora locadoraAtiva(String slug) {
