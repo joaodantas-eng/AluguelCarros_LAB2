@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 import br.pucminas.aluguelcarros.model.Automovel;
 import br.pucminas.aluguelcarros.model.Categoria;
+import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 
@@ -25,5 +26,15 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
                 a.getCategoria(), p.getRetirada(), p.getDevolucao(), p.getDevolucaoReal(), p.getQuantidadeDiarias(),
                 p.getValorDiaria(), p.getValorTotal(), p.getStatus(), p.getObservacao(), p.getParecer(),
                 p.getCriadoEm(), null, null, null);
+    }
+
+    // Visão da equipe da locadora: com nome, CPF e celular do cliente
+    public static PedidoResponse paraEquipe(PedidoAluguel p) {
+        PedidoResponse base = paraCliente(p);
+        Cliente c = p.getCliente();
+        return new PedidoResponse(base.id(), base.automovelId(), base.automovelDescricao(), base.numeroFrota(),
+                base.categoria(), base.retirada(), base.devolucao(), base.devolucaoReal(), base.quantidadeDiarias(),
+                base.valorDiaria(), base.valorTotal(), base.status(), base.observacao(), base.parecer(),
+                base.criadoEm(), c.getNome(), c.getCpf(), c.getCelular());
     }
 }

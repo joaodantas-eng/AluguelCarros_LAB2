@@ -9,4 +9,6 @@ import br.pucminas.aluguelcarros.model.Funcionario;
 public interface FuncionarioRepository extends JpaRepository<Funcionario, Long> {
 
     Optional<Funcionario> findByEmail(String email);
+
+    Optional<Funcionario> findByIdAndLocadoraId(Long id, Long locadoraId);
 }

@@ -1,0 +1,125 @@
+package br.pucminas.aluguelcarros.locadora;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Set;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import br.pucminas.aluguelcarros.dto.PedidoResponse;
+import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
+import br.pucminas.aluguelcarros.exception.RegraNegocioException;
+import br.pucminas.aluguelcarros.model.Funcionario;
+import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.StatusPedido;
+import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
+import br.pucminas.aluguelcarros.repository.PedidoRepository;
+import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
+
+/** Trabalho da equipe sobre os pedidos da própria locadora; pedido de outra locadora é "não encontrado". */
+@Service
+public class PedidoLocadoraService {
+
+    private final PedidoRepository pedidos;
+    private final FuncionarioRepository funcionarios;
+    private final Clock relogio;
+
+    public PedidoLocadoraService(PedidoRepository pedidos, FuncionarioRepository funcionarios, Clock relogio) {
+        this.pedidos = pedidos;
+        this.funcionarios = funcionarios;
+        this.relogio = relogio;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PedidoResponse> listar(UsuarioLogado logado, String status, int page, int size) {
+        PageRequest pagina = AutomovelLocadoraService.pagina(page, size, Sort.by("retirada", "id"));
+        Set<StatusPedido> filtro = lerStatus(status);
+        Page<PedidoAluguel> resultado = filtro.isEmpty()
+                ? pedidos.findByLocadoraId(logado.locadoraId(), pagina)
+                : pedidos.findByLocadoraIdAndStatusIn(logado.locadoraId(), filtro, pagina);
+        return resultado.map(PedidoResponse::paraEquipe);
+    }
+
+    @Transactional
+    public PedidoResponse avaliar(UsuarioLogado logado, Long id, AvaliacaoRequest dados) {
+        PedidoAluguel pedido = doPedido(logado, id);
+        if (pedido.getStatus() != StatusPedido.EM_ANALISE) {
+            throw new RegraNegocioException("Só é possível avaliar pedidos em análise");
+        }
+        String parecer = dados.parecer() == null ? "" : dados.parecer().trim();
+        if (!dados.aprovado() && parecer.isEmpty()) {
+            throw new RegraNegocioException("Informe o motivo da reprovação");
+        }
+        Funcionario avaliador = funcionarios.findByIdAndLocadoraId(logado.usuarioId(), logado.locadoraId())
+                .orElseThrow(() -> new NaoEncontradoException("Funcionário não encontrado"));
+        pedido.setStatus(dados.aprovado() ? StatusPedido.APROVADO : StatusPedido.REPROVADO);
+        pedido.setAvaliadoPor(avaliador);
+        pedido.setParecer(parecer.isEmpty() ? null : parecer);
+        return PedidoResponse.paraEquipe(pedido);
+    }
+
+    @Transactional
+    public PedidoResponse registrarRetirada(UsuarioLogado logado, Long id) {
+        PedidoAluguel pedido = doPedido(logado, id);
+        if (pedido.getStatus() != StatusPedido.APROVADO) {
+            throw new RegraNegocioException("Só é possível registrar a retirada de pedidos aprovados");
+        }
+        pedido.setStatus(StatusPedido.RETIRADO);
+        return PedidoResponse.paraEquipe(pedido);
+    }
+
+    @Transactional
+    public PedidoResponse registrarDevolucao(UsuarioLogado logado, Long id, DevolucaoRequest dados) {
+        PedidoAluguel pedido = doPedido(logado, id);
+        if (pedido.getStatus() != StatusPedido.RETIRADO) {
+            throw new RegraNegocioException("Só é possível registrar a devolução de pedidos retirados");
+        }
+        LocalDateTime real = dados.devolucaoReal();
+        if (real.isBefore(pedido.getRetirada())) {
+            throw new RegraNegocioException("A devolução não pode ser antes da retirada");
+        }
+        if (real.isAfter(LocalDateTime.now(relogio))) {
+            throw new RegraNegocioException("A devolução não pode ser no futuro");
+        }
+        pedido.setDevolucaoReal(real);
+        pedido.setStatus(StatusPedido.DEVOLVIDO);
+        return PedidoResponse.paraEquipe(pedido);
+    }
+
+    @Transactional
+    public PedidoResponse cancelar(UsuarioLogado logado, Long id) {
+        PedidoAluguel pedido = doPedido(logado, id);
+        if (pedido.getStatus() != StatusPedido.APROVADO) {
+            throw new RegraNegocioException("Só é possível cancelar pedidos aprovados");
+        }
+        pedido.setStatus(StatusPedido.CANCELADO);
+        return PedidoResponse.paraEquipe(pedido);
+    }
+
+    private PedidoAluguel doPedido(UsuarioLogado logado, Long id) {
+        return pedidos.findByIdAndLocadoraId(id, logado.locadoraId())
+                .orElseThrow(() -> new NaoEncontradoException("Pedido não encontrado"));
+    }
+
+    // Lista separada por vírgula; vazio = sem filtro
+    private static Set<StatusPedido> lerStatus(String texto) {
+        Set<StatusPedido> status = EnumSet.noneOf(StatusPedido.class);
+        if (texto == null) {
+            return status;
+        }
+        for (String nome : Arrays.stream(texto.split(",")).map(String::trim).filter(n -> !n.isEmpty()).toList()) {
+            try {
+                status.add(StatusPedido.valueOf(nome));
+            } catch (IllegalArgumentException e) {
+                throw new RegraNegocioException("Status inválido: " + nome);
+            }
+        }
+        return status;
+    }
+}

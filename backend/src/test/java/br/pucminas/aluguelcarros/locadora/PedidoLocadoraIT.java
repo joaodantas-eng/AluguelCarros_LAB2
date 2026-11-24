@@ -1,0 +1,385 @@
+package br.pucminas.aluguelcarros.locadora;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.EnumSet;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import br.pucminas.aluguelcarros.model.Automovel;
+import br.pucminas.aluguelcarros.model.Cambio;
+import br.pucminas.aluguelcarros.model.Categoria;
+import br.pucminas.aluguelcarros.model.Cliente;
+import br.pucminas.aluguelcarros.model.DocumentoExigido;
+import br.pucminas.aluguelcarros.model.Funcionario;
+import br.pucminas.aluguelcarros.model.Locadora;
+import br.pucminas.aluguelcarros.model.PapelFuncionario;
+import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.StatusPedido;
+import br.pucminas.aluguelcarros.repository.AutomovelRepository;
+import br.pucminas.aluguelcarros.repository.ClienteRepository;
+import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
+import br.pucminas.aluguelcarros.repository.LocadoraRepository;
+import br.pucminas.aluguelcarros.repository.PedidoRepository;
+import br.pucminas.aluguelcarros.seguranca.RelogioConfig;
+import br.pucminas.aluguelcarros.seguranca.RelogioDeTeste;
+import br.pucminas.aluguelcarros.seguranca.RelogioDeTesteConfig;
+import br.pucminas.aluguelcarros.seguranca.TokenService;
+
+/** Fluxo da equipe sobre os pedidos: listar, avaliar, retirada, devolução e cancelamento. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(RelogioDeTesteConfig.class)
+class PedidoLocadoraIT {
+
+    private static final LocalDateTime AGORA = LocalDateTime.parse("2026-11-24T10:00");
+
+    @Autowired MockMvc mvc;
+    @Autowired LocadoraRepository locadoras;
+    @Autowired AutomovelRepository automoveis;
+    @Autowired ClienteRepository clientes;
+    @Autowired FuncionarioRepository funcionarios;
+    @Autowired PedidoRepository pedidos;
+    @Autowired PasswordEncoder encoder;
+    @Autowired TokenService tokens;
+    @Autowired RelogioDeTeste relogio;
+
+    Locadora locadoraA;
+    Locadora locadoraB;
+    Automovel onix;
+    Automovel carroDeB;
+    Cliente ana;
+    Cliente bruno;
+    Cliente clienteDeB;
+    Funcionario atendente;
+    String tokenAtendente;
+    String tokenDonoB;
+
+    @BeforeEach
+    void criarDados() {
+        definirAgora(AGORA);
+        locadoraA = locadoras.save(locadora("Ped Loc A", "ped-loc-a", "77777777000177", 1));
+        locadoraB = locadoras.save(locadora("Ped Loc B", "ped-loc-b", "88888888000188", 1));
+        onix = automoveis.save(carro(locadoraA, 1, "Onix", "219.00", "AAA1A11"));
+        carroDeB = automoveis.save(carro(locadoraB, 1, "Argo", "199.00", "BBB2B22"));
+        ana = clientes.save(cliente(locadoraA, "Ana", "12345678900"));
+        bruno = clientes.save(cliente(locadoraA, "Bruno", "98765432100"));
+        clienteDeB = clientes.save(cliente(locadoraB, "Carla", "11122233344"));
+        atendente = funcionario(locadoraA, "atendente@ped-loc-a.com", PapelFuncionario.ATENDENTE);
+        tokenAtendente = tokens.gerar(atendente);
+        tokenDonoB = tokens.gerar(funcionario(locadoraB, "dono@ped-loc-b.com", PapelFuncionario.DONO));
+    }
+
+    @AfterEach
+    void apagarDados() {
+        relogio.voltarAoNormal();
+        List<Long> minhas = List.of(locadoraA.getId(), locadoraB.getId());
+        pedidos.deleteAll(pedidos.findAll().stream().filter(p -> minhas.contains(p.getLocadora().getId())).toList());
+        clientes.deleteAll(clientes.findAll().stream().filter(c -> minhas.contains(c.getLocadora().getId())).toList());
+        funcionarios.deleteAll(funcionarios.findAll().stream().filter(f -> minhas.contains(f.getLocadora().getId())).toList());
+        automoveis.deleteAll(automoveis.findAll().stream().filter(a -> minhas.contains(a.getLocadora().getId())).toList());
+        locadoras.deleteAllById(minhas);
+    }
+
+    @Test
+    void fluxoCompleto() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true,\"parecer\":\"Documentos ok\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("APROVADO"))
+            .andExpect(jsonPath("$.parecer").value("Documentos ok"))
+            .andExpect(jsonPath("$.clienteNome").value("Ana"))
+            .andExpect(jsonPath("$.clienteCpf").value("12345678900"))
+            .andExpect(jsonPath("$.clienteCelular").value("31988887777"));
+        PedidoAluguel avaliado = pedidos.findById(id).orElseThrow();
+        assertThat(avaliado.getAvaliadoPor().getId()).isEqualTo(atendente.getId());
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("RETIRADO"));
+
+        definirAgora(LocalDateTime.parse("2026-11-27T10:00"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-27T08:30\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("DEVOLVIDO"))
+            .andExpect(jsonPath("$.devolucaoReal").value("2026-11-27T08:30:00"));
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.DEVOLVIDO);
+    }
+
+    @Test
+    void reprovarLiberaOPeriodo() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+        String pedidoDeBruno = "{\"automovelId\":" + onix.getId()
+                + ",\"retirada\":\"2026-12-12T09:00\",\"devolucao\":\"2026-12-14T09:00\"}";
+        String tokenBruno = tokens.gerar(bruno);
+
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenBruno).content(pedidoDeBruno))
+            .andExpect(status().isBadRequest());
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":false,\"parecer\":\"CNH vencida\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("REPROVADO"))
+            .andExpect(jsonPath("$.parecer").value("CNH vencida"));
+
+        mvc.perform(comToken(post("/api/cliente/pedidos"), tokenBruno).content(pedidoDeBruno))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void reprovarExigeMotivo() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":false,\"parecer\":\"  \"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Informe o motivo da reprovação"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true,\"parecer\":\"" + "x".repeat(501) + "\"}"))
+            .andExpect(status().isBadRequest());
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.EM_ANALISE);
+    }
+
+    @Test
+    void devolucaoAntecipadaLiberaAntes() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.RETIRADO, "2026-12-10T09:00", "2026-12-14T09:00").getId();
+        definirAgora(LocalDateTime.parse("2026-12-12T10:00"));
+
+        mvc.perform(get("/api/l/ped-loc-a/automoveis")
+                .param("retirada", "2026-12-13T09:00").param("devolucao", "2026-12-15T09:00"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].livre").value(false));
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-12-12T09:00\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("DEVOLVIDO"));
+
+        mvc.perform(get("/api/l/ped-loc-a/automoveis")
+                .param("retirada", "2026-12-13T09:00").param("devolucao", "2026-12-15T09:00"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].livre").value(true));
+        mvc.perform(get("/api/l/ped-loc-a/automoveis")
+                .param("retirada", "2026-12-12T11:00").param("devolucao", "2026-12-15T09:00"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].livre").value(false))
+            .andExpect(jsonPath("$[0].livreAPartirDe").value("2026-12-13"));
+    }
+
+    @Test
+    void devolucaoRealValidaAsDatas() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.RETIRADO, "2026-11-20T09:00", "2026-11-26T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-19T09:00\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A devolução não pode ser antes da retirada"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-25T09:00\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A devolução não pode ser no futuro"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{}"))
+            .andExpect(status().isBadRequest());
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.RETIRADO);
+    }
+
+    @Test
+    void cancelaPedidoAprovado() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.APROVADO, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/cancelar"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("CANCELADO"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/cancelar"), tokenAtendente))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Só é possível cancelar pedidos aprovados"));
+    }
+
+    @Test
+    void naoAvaliaForaDeAnalise() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.APROVADO, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Só é possível avaliar pedidos em análise"));
+    }
+
+    @Test
+    void naoRetiraSemAprovar() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Só é possível registrar a retirada de pedidos aprovados"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-24T09:00\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Só é possível registrar a devolução de pedidos retirados"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/cancelar"), tokenAtendente))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Só é possível cancelar pedidos aprovados"));
+    }
+
+    @Test
+    void isolamento() throws Exception {
+        Long deB = pedido(carroDeB, clienteDeB, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+        pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00");
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + deB + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true}"))
+            .andExpect(status().isNotFound());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + deB + "/retirada"), tokenAtendente))
+            .andExpect(status().isNotFound());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + deB + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-24T09:00\"}"))
+            .andExpect(status().isNotFound());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + deB + "/cancelar"), tokenAtendente))
+            .andExpect(status().isNotFound());
+        assertThat(pedidos.findById(deB).orElseThrow().getStatus()).isEqualTo(StatusPedido.EM_ANALISE);
+
+        mvc.perform(comToken(get("/api/locadora/pedidos"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.page.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].clienteNome").value("Ana"));
+        mvc.perform(comToken(get("/api/locadora/pedidos"), tokenDonoB))
+            .andExpect(jsonPath("$.page.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].clienteNome").value("Carla"));
+    }
+
+    @Test
+    void clienteNaoAcessaPedidosDaLocadora() throws Exception {
+        mvc.perform(comToken(get("/api/locadora/pedidos"), tokens.gerar(ana)))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void filtroPorStatusEPaginacao() throws Exception {
+        for (int i = 0; i < 25; i++) {
+            StatusPedido st = i < 10 ? StatusPedido.APROVADO : StatusPedido.EM_ANALISE;
+            pedido(onix, ana, st, LocalDateTime.parse("2026-12-01T09:00").plusDays(i).toString(),
+                    LocalDateTime.parse("2026-12-01T09:00").plusDays(i).plusHours(5).toString());
+        }
+        mvc.perform(comToken(get("/api/locadora/pedidos?size=20"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.page.totalElements").value(25))
+            .andExpect(jsonPath("$.page.totalPages").value(2))
+            .andExpect(jsonPath("$.content.length()").value(20))
+            .andExpect(jsonPath("$.content[0].retirada").value("2026-12-01T09:00:00"));
+        mvc.perform(comToken(get("/api/locadora/pedidos?size=20&page=1"), tokenAtendente))
+            .andExpect(jsonPath("$.content.length()").value(5));
+        mvc.perform(comToken(get("/api/locadora/pedidos?status=APROVADO"), tokenAtendente))
+            .andExpect(jsonPath("$.page.totalElements").value(10));
+        mvc.perform(comToken(get("/api/locadora/pedidos?status=APROVADO,EM_ANALISE"), tokenAtendente))
+            .andExpect(jsonPath("$.page.totalElements").value(25));
+        mvc.perform(comToken(get("/api/locadora/pedidos?status=DEVOLVIDO"), tokenAtendente))
+            .andExpect(jsonPath("$.page.totalElements").value(0));
+        mvc.perform(comToken(get("/api/locadora/pedidos?status=VOANDO"), tokenAtendente))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Status inválido: VOANDO"));
+    }
+
+    private void definirAgora(LocalDateTime agora) {
+        Instant instante = agora.atZone(RelogioConfig.FUSO).toInstant();
+        relogio.voltarAoNormal();
+        relogio.deslocar(Duration.between(Instant.now(), instante));
+        if (atendente != null) {
+            // O token tem validade: ao avançar o relógio, emite um novo
+            tokenAtendente = tokens.gerar(atendente);
+        }
+    }
+
+    private PedidoAluguel pedido(Automovel automovel, Cliente cliente, StatusPedido status, String retirada,
+            String devolucao) {
+        PedidoAluguel p = new PedidoAluguel();
+        p.setLocadora(automovel.getLocadora());
+        p.setCliente(cliente);
+        p.setAutomovel(automovel);
+        p.setRetirada(LocalDateTime.parse(retirada));
+        p.setDevolucao(LocalDateTime.parse(devolucao));
+        p.setStatus(status);
+        p.setCriadoEm(AGORA);
+        p.setValorDiaria(automovel.getValorDiaria());
+        p.setQuantidadeDiarias(1);
+        p.setValorTotal(automovel.getValorDiaria());
+        return pedidos.save(p);
+    }
+
+    private static MockHttpServletRequestBuilder comToken(MockHttpServletRequestBuilder requisicao, String token) {
+        return requisicao.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private Funcionario funcionario(Locadora locadora, String email, PapelFuncionario papel) {
+        Funcionario f = new Funcionario();
+        f.setNome(papel.name());
+        f.setEmail(email);
+        f.setPapel(papel);
+        f.setSenha(encoder.encode("segredo123"));
+        f.setLocadora(locadora);
+        return funcionarios.save(f);
+    }
+
+    private Cliente cliente(Locadora locadora, String nome, String cpf) {
+        Cliente c = new Cliente();
+        c.setNome(nome);
+        c.setCpf(cpf);
+        c.setCelular("31988887777");
+        c.setSenha(encoder.encode("segredo123"));
+        c.setLocadora(locadora);
+        return c;
+    }
+
+    private static Locadora locadora(String nome, String slug, String cnpj, int intervalo) {
+        Locadora l = new Locadora();
+        l.setNome(nome);
+        l.setSlug(slug);
+        l.setCnpj(cnpj);
+        l.setCorPrincipal("#1A5FD0");
+        l.setEndereco("Rua Teste, 1");
+        l.setTelefone("31999990000");
+        l.setWhatsapp("31999990000");
+        l.setIntervaloEntreAlugueisDias(intervalo);
+        return l;
+    }
+
+    private static Automovel carro(Locadora locadora, int frota, String modelo, String diaria, String placa) {
+        Automovel a = new Automovel();
+        a.setLocadora(locadora);
+        a.setMarca("Chevrolet");
+        a.setModelo(modelo);
+        a.setAno(2024);
+        a.setCor("Branco");
+        a.setPlaca(placa);
+        a.setNumeroFrota(frota);
+        a.setCategoria(Categoria.HATCH);
+        a.setCambio(Cambio.MANUAL);
+        a.setLugares(5);
+        a.setMalas(2);
+        a.setValorDiaria(new BigDecimal(diaria));
+        a.setAtivo(true);
+        a.setDocumentosExigidos(EnumSet.of(DocumentoExigido.CNH));
+        return a;
+    }
+}

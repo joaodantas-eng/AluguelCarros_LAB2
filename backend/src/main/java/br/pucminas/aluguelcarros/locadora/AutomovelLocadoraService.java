@@ -47,9 +47,13 @@ public class AutomovelLocadoraService {
 
     @Transactional(readOnly = true)
     public Page<AutomovelLocadoraResponse> listar(UsuarioLogado logado, int page, int size) {
-        PageRequest pagina = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
-                Sort.by("numeroFrota"));
-        return automoveis.findByLocadoraId(logado.locadoraId(), pagina).map(AutomovelLocadoraResponse::de);
+        return automoveis.findByLocadoraId(logado.locadoraId(), pagina(page, size, Sort.by("numeroFrota")))
+                .map(AutomovelLocadoraResponse::de);
+    }
+
+    // Página nunca negativa e tamanho entre 1 e 100
+    static PageRequest pagina(int page, int size, Sort ordem) {
+        return PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), ordem);
     }
 
     @Transactional(readOnly = true)

@@ -19,6 +19,8 @@ public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
 
     Optional<PedidoAluguel> findByIdAndClienteId(Long id, Long clienteId);
 
+    Page<PedidoAluguel> findByLocadoraId(Long locadoraId, Pageable pageable);
+
     Page<PedidoAluguel> findByLocadoraIdAndStatusIn(Long locadoraId, Collection<StatusPedido> status, Pageable pageable);
 
     List<PedidoAluguel> findByClienteIdOrderByIdDesc(Long clienteId);
