@@ -1,0 +1,32 @@
+package br.pucminas.aluguelcarros.locadora;
+
+import java.math.BigDecimal;
+import java.util.Set;
+
+import br.pucminas.aluguelcarros.model.Cambio;
+import br.pucminas.aluguelcarros.model.Categoria;
+import br.pucminas.aluguelcarros.model.DocumentoExigido;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/** Cadastro ou edição de carro pela equipe. O limite do ano (ano atual + 1) é conferido no service, com o Clock. */
+public record AutomovelRequest(
+        @NotBlank(message = "Informe a marca") String marca,
+        @NotBlank(message = "Informe o modelo") String modelo,
+        @NotNull(message = "Informe o ano") Integer ano,
+        @NotBlank(message = "Informe a cor") String cor,
+        @NotBlank(message = "Informe a placa") String placa,
+        @NotNull(message = "Informe o número da frota") @Min(value = 1, message = "O número da frota deve ser maior que zero") Integer numeroFrota,
+        @NotNull(message = "Informe a categoria") Categoria categoria,
+        @NotNull(message = "Informe o câmbio") Cambio cambio,
+        @NotNull(message = "Informe a quantidade de lugares") @Min(value = 1, message = "Os lugares devem ficar entre 1 e 9") @Max(value = 9, message = "Os lugares devem ficar entre 1 e 9") Integer lugares,
+        @NotNull(message = "Informe a quantidade de malas") @Min(value = 0, message = "As malas devem ficar entre 0 e 10") @Max(value = 10, message = "As malas devem ficar entre 0 e 10") Integer malas,
+        @NotNull(message = "Informe o valor da diária") @DecimalMin(value = "0", inclusive = false, message = "O valor da diária deve ser maior que zero") @Digits(integer = 8, fraction = 2, message = "O valor da diária pode ter no máximo 2 casas decimais") BigDecimal valorDiaria,
+        Set<DocumentoExigido> documentosExigidos,
+        @Size(max = 300, message = "A observação pode ter no máximo 300 caracteres") String observacaoDocumentos) {
+}
