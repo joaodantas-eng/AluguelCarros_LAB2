@@ -36,6 +36,10 @@ Quando o mockup e o `DESIGN.md` discordarem, vale o `DESIGN.md`.
    - O back-end recusa um pedido sem aceite quando a locadora tem regras.
 7. **Ar-condicionado:** vira uma caixinha no cadastro do carro e aparece nos cartões.
 8. **Mensagem de CPF já cadastrado:** continua como está ("Já existe uma conta com este CPF"), mas agora vem acompanhada do botão "Entrar na minha conta".
+9. **Jeito de aprovar, escolhido por cada locadora** na configuração. São três opções:
+   - **Pedido por pedido** (padrão, é o que existe hoje): todo pedido entra "em análise" e a equipe aprova ou reprova.
+   - **Aprovar o cliente uma vez:** depois que o cliente é aprovado, os pedidos dele entram direto como aprovados, sem análise.
+   - **Misto:** igual a "aprovar o cliente uma vez", mas os carros marcados como "Precisa de aprovação própria" no cadastro da frota sempre passam por análise, mesmo para cliente aprovado.
 
 ## Escolhas feitas por mim
 
@@ -62,6 +66,15 @@ O dono do produto concordou com as 4 primeiras no resumo. As demais vieram da re
 - **Carro desativado:**
   - a frota ganha o botão "Reativar";
   - ao desativar um carro, os pedidos dele que estão em análise ou aprovados são cancelados, com o motivo "Carro retirado da frota", e passam a aparecer assim para o cliente.
+- **Como o jeito de aprovar funciona:**
+  - **Situação do cliente:** cada cliente tem uma situação na locadora: "aguardando aprovação" (quando a conta é nova), "aprovado" ou "bloqueado". Na tela de clientes, a equipe aprova ou bloqueia. Cliente bloqueado não consegue enviar pedido e vê a mensagem "Fale com a locadora pelo WhatsApp".
+  - **Primeiro pedido nos modos "cliente" e "misto":** um cliente ainda não aprovado pode fazer pedido. O pedido entra em análise. Ao aprovar esse pedido, a equipe vê a caixa "Aprovar também o cliente para os próximos pedidos", que já vem marcada.
+  - **Pedido aprovado na hora:** o carro precisa estar livre, como em qualquer pedido. Na confirmação, o cliente lê "Pedido aprovado" em vez de "Em análise", e o botão do WhatsApp continua aparecendo para combinar a retirada.
+  - **Textos da vitrine** acompanham o modo:
+    - quando o pedido vai para análise: "A locadora confere seus documentos e responde pelo WhatsApp";
+    - quando o pedido é aprovado na hora: "Seu pedido já sai aprovado".
+  - **Troca de modo:** vale só para os pedidos novos. Os pedidos que já estão em análise continuam como estão.
+  - **Locadoras que já existem:** começam no modo "pedido por pedido". Os clientes que já existem começam como "aprovado" se tiverem algum pedido devolvido, e como "aguardando aprovação" se não tiverem.
 - **Aba "Meus aluguéis" sem login:** leva para a tela de entrar e, depois do login, volta para onde a pessoa estava.
 
 ## O que entra
@@ -113,8 +126,10 @@ As telas seguem o mockup:
   - escolha da cor;
   - envio do logo;
   - uma prévia do topo da vitrine;
-  - o texto das regras de aluguel.
-- **Cadastro do carro:** ganha os campos caução, itens incluídos e ar-condicionado.
+  - o texto das regras de aluguel;
+  - o jeito de aprovar (pedido por pedido, cliente uma vez ou misto).
+- **Cadastro do carro:** ganha os campos caução, itens incluídos, ar-condicionado e "Precisa de aprovação própria" (este último aparece só no modo misto).
+- **Clientes:** a tela mostra a situação de cada cliente e tem os botões aprovar e bloquear.
 
 ### Back-end
 
