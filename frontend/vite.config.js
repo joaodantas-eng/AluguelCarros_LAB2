@@ -10,7 +10,8 @@ export default defineConfig({
     // Usamos 127.0.0.1 em vez de "localhost" porque, no Mac, o "localhost" às vezes
     // vira o endereço IPv6 (::1) e a conexão com o Spring falha.
     proxy: {
-      '/api': 'http://127.0.0.1:8080',
+      // API_PORT troca a porta do back-end quando a 8080 está ocupada por outro projeto.
+      '/api': `http://127.0.0.1:${process.env.API_PORT ?? 8080}`,
     },
   },
 })

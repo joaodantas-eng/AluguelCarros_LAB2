@@ -329,19 +329,6 @@ select.ac-campo-controle {
     box-shadow 0.2s;
 }
 
-/* Furo: 14px, a 13px do topo e 14px da esquerda, mostrando o fundo */
-.ac-etiqueta::before {
-  content: '';
-  position: absolute;
-  top: 13px;
-  left: 14px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--ground);
-  box-shadow: var(--sombra-furo);
-}
-
 button.ac-etiqueta:hover,
 a.ac-etiqueta:hover {
   box-shadow: var(--sombra-etiqueta-hover);
@@ -351,12 +338,6 @@ a.ac-etiqueta:hover {
 button.ac-etiqueta-selecionada:hover {
   transform: translateY(-3px);
   box-shadow: var(--sombra-etiqueta-escolhida);
-}
-
-.ac-etiqueta-selecionada::before {
-  box-shadow:
-    var(--sombra-furo),
-    0 0 0 2px var(--ink);
 }
 
 .ac-etiqueta-canto {
