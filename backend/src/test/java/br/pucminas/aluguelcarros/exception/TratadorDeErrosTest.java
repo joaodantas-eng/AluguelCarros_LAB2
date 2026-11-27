@@ -33,9 +33,18 @@ class TratadorDeErrosTest {
     }
 
     @Test
-    void arquivoAcimaDoLimiteDoMultipartVira400() {
-        var resposta = tratador.arquivoGrandeDemais(new org.springframework.web.multipart.MaxUploadSizeExceededException(5L * 1024 * 1024));
+    void fotoAcimaDoLimiteDoMultipartVira400ComTextoDaFoto() {
+        var requisicao = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/locadora/automoveis/2/fotos");
+        var resposta = tratador.arquivoGrandeDemais(new org.springframework.web.multipart.MaxUploadSizeExceededException(5L * 1024 * 1024), requisicao);
         assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(resposta.getBody()).containsEntry("mensagem", "A foto pode ter no máximo 5 MB");
+    }
+
+    @Test
+    void logoAcimaDoLimiteDoMultipartVira400ComTextoDoLogo() {
+        var requisicao = new org.springframework.mock.web.MockHttpServletRequest("PUT", "/api/locadora/configuracoes/logo");
+        var resposta = tratador.arquivoGrandeDemais(new org.springframework.web.multipart.MaxUploadSizeExceededException(5L * 1024 * 1024), requisicao);
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(resposta.getBody()).containsEntry("mensagem", "O logo pode ter no máximo 1 MB");
     }
 }

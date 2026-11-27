@@ -184,12 +184,12 @@ O sistema tem duas camadas de cor com donos diferentes. A cor da locadora (`--br
 O preço é tipografia de primeira classe: Sora em peso 800 com algarismos tabulares, sempre "por dia" ao lado do total das datas. O público é leigo e inclui pessoas mais velhas, então nada depende só de cor: toda etiqueta tem nome escrito, todo status tem ícone e texto.
 
 **Key Characteristics:**
-- Etiqueta de chaveiro (cantos de 18px e um furo no canto superior esquerdo, sem argola) como assinatura reutilizável.
+- Etiqueta de chaveiro (cantos de 18px, sem furo nem argola) como assinatura reutilizável.
 - Topo sólido na cor da locadora com cantos inferiores de 24px; o resto da tela é fundo `ground` e superfícies `paper`.
 - Três cores de categoria fixas, cada uma com um par "soft" para faixas de imagem.
 - Sora em toda a interface, algarismos tabulares, pesos altos (700/800) para preços e títulos.
 - Porta-chaves fixo no rodapé que assume a cor da etiqueta escolhida.
-- Movimento único e físico: a etiqueta balança presa pelo furo.
+- Movimento único e físico: a etiqueta balança ao ser escolhida.
 
 ## Colors
 
@@ -208,7 +208,7 @@ Uma paleta de balcão: neutros frios e limpos, uma cor de marca trocável por lo
 - A etiqueta "Ver todos" e o chip "Automático" usam **Tinta** (`ink`) como quarta cor neutra de etiqueta.
 
 ### Neutral
-- **Balcão** (`ground`): fundo de todas as telas; também a cor do furo da etiqueta, que "mostra" o fundo através dela.
+- **Balcão** (`ground`): fundo de todas as telas.
 - **Papel** (`paper`): cartões, lista, campos, porta-chaves, barra de compra, barra de abas.
 - **Tinta** (`ink`): texto principal e etiqueta neutra.
 - **Tinta 2** (`ink-2`): texto secundário (metadados, "por dia", dicas).
@@ -265,7 +265,6 @@ Quase plano. Superfícies se separam por cor (`paper` sobre `ground`) e por fio 
 - **Flutuante** (`box-shadow: 0 6px 18px rgba(21,25,31,.10)`): porta-chaves, botão voltar na galeria, hover do cartão de carro.
 - **Etiqueta em hover** (`box-shadow: 0 8px 20px rgba(21,25,31,.18)`): ponteiro sobre uma etiqueta de categoria.
 - **Etiqueta escolhida** (`box-shadow: 0 10px 22px rgba(21,25,31,.22)` com `translateY(-3px)`): a etiqueta selecionada se levanta do quadro.
-- **Furo** (`box-shadow: inset 0 1px 2px rgba(0,0,0,.25)`): profundidade do furo da etiqueta.
 
 ### Named Rules
 **The Só a Chave Levanta Rule.** Em repouso, só o que flutua sobre a rolagem ou sobre uma imagem tem sombra (porta-chaves, voltar na galeria). Cartões, listas e campos são planos; nas etiquetas, a sombra é resposta a hover ou à escolha, não decoração.
@@ -274,7 +273,7 @@ Quase plano. Superfícies se separam por cor (`paper` sobre `ground`) e por fio 
 
 Cantos generosos e consistentes, em uma escala curta: 8px para peças pequenas (número de frota, seletor), 12px para campos, chips, listas, datas e avisos, 14px para botões e argola do porta-chaves, 18px para etiquetas e cartões de carro (o cartão de carro é uma etiqueta grande), 20px para o porta-chaves, 24px nos cantos inferiores do topo, e pílula apenas para o botão fantasma sobre a marca e o contador de fotos.
 
-A silhueta assinatura é a etiqueta: retângulo de 18px com um furo circular de 14px a 13px do topo e 14px da esquerda, preenchido com `ground`; não há argola desenhada, o furo sozinho diz "chaveiro". O número de frota repete a forma em miniatura com um anel vazado de 9px. Divisores internos de resumos (cartão de carro, chaveiro de revisão) são tracejados, como o picote de uma etiqueta.
+A silhueta assinatura é a etiqueta: retângulo de 18px, liso, sem furo nem argola; a cor da categoria e o nome escrito já dizem "chaveiro". O número de frota repete a forma em miniatura. Divisores internos de resumos (cartão de carro, chaveiro de revisão) são tracejados, como o picote de uma etiqueta.
 
 ## Components
 
@@ -311,10 +310,10 @@ Diretos e grandes, feitos para o polegar.
 - **Foco global:** contorno de 3px `brand` com 2px de afastamento.
 
 ### Etiqueta de chaveiro (assinatura)
-A peça que define o mundo. Fundo na cor da categoria, texto branco, cantos de 18px, padding superior de 40px para abrir espaço ao furo. Conteúdo: contagem no canto superior direito ("12 livres", 12px/600), nome da categoria (20px/800), descrição curta (13px), e "desde **R$ 129**/dia" (13px com valor em 18px/800).
-- **Selecionada:** levanta 3px com a sombra de etiqueta escolhida e o furo ganha um anel de 2px `ink`. `aria-pressed` carrega o estado.
-- **Movimento:** ao escolher, a etiqueta balança presa pelo furo (origem da rotação no centro do furo, 21px 19px): 0 → -7° → 4° → -1.5° → 0 em 900ms com `cubic-bezier(.2,1.4,.4,1)`. Com `prefers-reduced-motion: reduce`, não há balanço nem transição.
-- **Chaveiro de revisão:** a mesma etiqueta em largura total na tela de revisão, com "Nº 07" ao lado do furo, botão "Alterar" no canto, linhas de retirada, devolução e conta, e o total separado por tracejado branco a 50%.
+A peça que define o mundo. Fundo na cor da categoria, texto branco, cantos de 18px, padding superior de 40px, que deixa respiro acima do conteúdo. Conteúdo: contagem no canto superior direito ("12 livres", 12px/600), nome da categoria (20px/800), descrição curta (13px), e "desde **R$ 129**/dia" (13px com valor em 18px/800).
+- **Selecionada:** levanta 3px com a sombra de etiqueta escolhida sem outra marca. `aria-pressed` carrega o estado.
+- **Movimento:** ao escolher, a etiqueta balança (origem da rotação no canto superior esquerdo, 21px 20px): 0 → -7° → 4° → -1.5° → 0 em 900ms com `cubic-bezier(.2,1.4,.4,1)`. Com `prefers-reduced-motion: reduce`, não há balanço nem transição.
+- **Chaveiro de revisão:** a mesma etiqueta em largura total na tela de revisão, com "Nº 07" no topo, botão "Alterar" no canto, linhas de retirada, devolução e conta, e o total separado por tracejado branco a 50%.
 
 ### Número de frota
 Miniatura da etiqueta: 24px de altura, cantos de 8px, fundo na cor da categoria, texto branco 12px/700 ("Nº 04"), anel vazado de 9px à esquerda. Fica no canto da imagem do carro; na página do carro inclui a categoria ("Nº 07 · SUV").
@@ -330,7 +329,7 @@ Barra flutuante fixa no rodapé: `paper`, cantos de 20px, fio `line`, sombra flu
 - **Do** escrever o nome da categoria e o status junto da cor; status sempre com ícone e texto.
 - **Do** mostrar diária e total juntos, em peso 800 e algarismos tabulares, com a unidade em `ink-2`.
 - **Do** manter um único botão principal por tela, de 48px, no porta-chaves, na barra de compra ou ao fim do formulário.
-- **Do** usar a etiqueta de 18px com furo para qualquer objeto que represente "um carro" ou "uma categoria" a ser escolhido.
+- **Do** usar a etiqueta de 18px para qualquer objeto que represente "um carro" ou "uma categoria" a ser escolhido.
 - **Do** desligar o balanço e as transições da etiqueta sob `prefers-reduced-motion: reduce`.
 
 ### Don't:

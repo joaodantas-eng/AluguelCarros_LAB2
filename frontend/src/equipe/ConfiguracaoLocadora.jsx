@@ -6,6 +6,7 @@ import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
 import LogoLocadora from '../ui/LogoLocadora'
+import { reduzirImagem } from '../utils/reduzirImagem'
 import {
   CODIGOS_DE_MODO,
   contadorDeRegras,
@@ -92,17 +93,19 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
 
   // O logo é enviado na hora, sem esperar o "Salvar": só a imagem muda, o resto do formulário fica como está
   async function trocarLogo(evento) {
-    const arquivo = evento.target.files[0]
+    const original = evento.target.files[0]
     evento.target.value = ''
-    if (!arquivo) return
+    if (!original) return
     setErroLogo('')
-    const erroLocal = erroDoArquivo(arquivo, 'logo')
-    if (erroLocal) {
-      setErroLogo(erroLocal)
-      return
-    }
     setLogoOcupado(true)
     try {
+      // O limite de 1 MB vale para o logo já reduzido
+      const arquivo = await reduzirImagem(original, 'logo')
+      const erroLocal = erroDoArquivo(arquivo, 'logo')
+      if (erroLocal) {
+        setErroLogo(erroLocal)
+        return
+      }
       const resposta = await enviarLogo(arquivo)
       atualizarConfiguracoes({ ...configuracoes, logoUrl: resposta.logoUrl })
     } catch (e) {

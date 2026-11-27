@@ -8,6 +8,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import jakarta.persistence.OptimisticLockException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.ErrorResponse;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
@@ -79,8 +80,12 @@ public class TratadorDeErros {
 
     // Arquivo maior que o limite do multipart (application.properties), antes de chegar ao serviço
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<Map<String, String>> arquivoGrandeDemais(MaxUploadSizeExceededException e) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("mensagem", "A foto pode ter no máximo 5 MB"));
+    public ResponseEntity<Map<String, String>> arquivoGrandeDemais(MaxUploadSizeExceededException e, HttpServletRequest requisicao) {
+        // O limite do multipart vale para tudo; a mensagem segue a rota: o logo tem limite menor que a foto
+        String mensagem = requisicao.getRequestURI().endsWith("/configuracoes/logo")
+                ? "O logo pode ter no máximo 1 MB"
+                : "A foto pode ter no máximo 5 MB";
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("mensagem", mensagem));
     }
 
     // Duas pessoas mexeram no mesmo pedido ao mesmo tempo (@Version)

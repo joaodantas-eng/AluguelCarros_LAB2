@@ -376,7 +376,7 @@ button.ac-etiqueta-selecionada:hover {
   font-weight: 800;
 }
 
-/* Balanço ao escolher: gira em torno do centro do furo (transform-origin), 900ms */
+/* Balanço ao escolher: gira em torno do canto superior esquerdo (transform-origin), 900ms */
 .ac-etiqueta-balancando {
   animation: ac-balanco 0.9s var(--balanco);
 }

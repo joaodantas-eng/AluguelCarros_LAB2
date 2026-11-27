@@ -3,6 +3,7 @@ import { apagarFoto, enviarFoto, ordenarFotos } from '../services/api'
 import Aviso from '../ui/Aviso'
 import FotoCarro from '../ui/FotoCarro'
 import Icone from '../ui/Icone'
+import { reduzirImagem } from '../utils/reduzirImagem'
 import { erroDoArquivo, MAXIMO_FOTOS, moverFoto, TIPOS_DE_IMAGEM } from '../utils/frota'
 import Confirmar from './Confirmar'
 
@@ -45,13 +46,15 @@ function FotosDoCarro({ automovelId, fotosIniciais = [], categoria, nome }) {
     setEnviando(true)
     // Uma de cada vez: o servidor numera as fotos e confere o limite de cada carro
     for (const item of lote) {
-      const erroLocal = erroDoArquivo(item.arquivo, 'foto')
+      // O limite de 5 MB vale para a foto já reduzida
+      const arquivo = await reduzirImagem(item.arquivo, 'foto')
+      const erroLocal = erroDoArquivo(arquivo, 'foto')
       if (erroLocal) {
         mudarEnvio(item.chave, { estado: 'erro', mensagem: erroLocal })
         continue
       }
       try {
-        const foto = await enviarFoto(automovelId, item.arquivo)
+        const foto = await enviarFoto(automovelId, arquivo)
         setFotos((atuais) => [...atuais, foto])
         mudarEnvio(item.chave, { estado: 'ok' })
       } catch (e) {
