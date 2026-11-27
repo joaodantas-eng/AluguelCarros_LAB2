@@ -1,7 +1,6 @@
 /* =====================================================================
    Base do design novo: reset, tipografia e layout.
-   Tudo fica dentro de .ac (a raiz das telas novas) para não mexer nas
-   telas antigas, que ainda usam o index.css até a Task 9.
+   Tudo fica dentro de .ac (a raiz das telas).
    ===================================================================== */
 
 .ac {
@@ -22,13 +21,7 @@
   box-sizing: border-box;
 }
 
-/* Reset sem especificidade (:where), para qualquer classe de componente vencer.
-   O index.css antigo está na camada "antigo": os estilos de elemento dele (h1, a, form, label,
-   input, table...) voltam aqui ao padrão do navegador, como se ele não existisse. */
-:where(.ac) :where(h1, h2, h3, a, form, label, input, select, textarea, table, tbody, tr, th, td) {
-  all: revert;
-}
-
+/* Reset sem especificidade (:where), para qualquer classe de componente vencer. */
 :where(.ac) :where(h1, h2, h3, h4, p, ul, ol, figure, blockquote) {
   margin: 0;
 }

@@ -5,6 +5,7 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -20,6 +21,8 @@ import br.pucminas.aluguelcarros.exception.AcessoNegadoException;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.midia.FotoAutomovelRepository;
+import br.pucminas.aluguelcarros.midia.FotoResponse;
+import br.pucminas.aluguelcarros.midia.MidiaService;
 import br.pucminas.aluguelcarros.model.Automovel;
 import br.pucminas.aluguelcarros.model.DocumentoExigido;
 import br.pucminas.aluguelcarros.model.Locadora;
@@ -43,21 +46,27 @@ public class AutomovelLocadoraService {
     private final LocadoraRepository locadoras;
     private final PedidoRepository pedidos;
     private final FotoAutomovelRepository fotos;
+    private final MidiaService midia;
     private final Clock relogio;
 
     public AutomovelLocadoraService(AutomovelRepository automoveis, LocadoraRepository locadoras,
-            PedidoRepository pedidos, FotoAutomovelRepository fotos, Clock relogio) {
+            PedidoRepository pedidos, FotoAutomovelRepository fotos, MidiaService midia, Clock relogio) {
         this.automoveis = automoveis;
         this.locadoras = locadoras;
         this.pedidos = pedidos;
         this.fotos = fotos;
+        this.midia = midia;
         this.relogio = relogio;
     }
 
     @Transactional(readOnly = true)
     public Page<AutomovelLocadoraResponse> listar(UsuarioLogado logado, int page, int size) {
-        return automoveis.findByLocadoraId(logado.locadoraId(), pagina(page, size, Sort.by("numeroFrota")))
-                .map(AutomovelLocadoraResponse::de);
+        Page<Automovel> carros = automoveis.findByLocadoraId(logado.locadoraId(),
+                pagina(page, size, Sort.by("numeroFrota")));
+        // Fotos de todos os carros da página numa consulta só
+        Map<Long, List<FotoResponse>> fotosDosCarros = midia.fotosDe(
+                carros.getContent().stream().map(Automovel::getId).toList(), logado.slug());
+        return carros.map(c -> AutomovelLocadoraResponse.de(c, fotosDosCarros.get(c.getId())));
     }
 
     // Página nunca negativa e tamanho entre 1 e 100
@@ -67,7 +76,7 @@ public class AutomovelLocadoraService {
 
     @Transactional(readOnly = true)
     public AutomovelLocadoraResponse buscar(UsuarioLogado logado, Long id) {
-        return AutomovelLocadoraResponse.de(carroDaLocadora(logado, id));
+        return resposta(carroDaLocadora(logado, id), logado);
     }
 
     @Transactional
@@ -86,7 +95,7 @@ public class AutomovelLocadoraService {
         carro.setLocadora(locadora);
         carro.setAtivo(true);
         copiar(dados, placa, carro);
-        return salvar(carro);
+        return salvar(carro, logado);
     }
 
     @Transactional
@@ -104,7 +113,7 @@ public class AutomovelLocadoraService {
             throw new RegraNegocioException(FROTA_REPETIDA);
         }
         copiar(dados, placa, carro);
-        return salvar(carro);
+        return salvar(carro, logado);
     }
 
     /**
@@ -121,7 +130,7 @@ public class AutomovelLocadoraService {
                 pedido.setStatus(StatusPedido.CANCELADO);
                 pedido.setParecer("Carro retirado da frota");
             }
-            return Optional.of(AutomovelLocadoraResponse.de(automoveis.save(carro)));
+            return Optional.of(resposta(automoveis.save(carro), logado));
         }
         // As fotos têm chave estrangeira para o carro: saem antes dele
         fotos.apagarTodasDoCarro(id);
@@ -136,7 +145,7 @@ public class AutomovelLocadoraService {
             throw new RegraNegocioException("Este carro já está ativo");
         }
         carro.setAtivo(true);
-        return AutomovelLocadoraResponse.de(automoveis.save(carro));
+        return resposta(automoveis.save(carro), logado);
     }
 
     // Id de outra locadora responde 404, igual a um id que não existe
@@ -145,9 +154,13 @@ public class AutomovelLocadoraService {
                 .orElseThrow(() -> new NaoEncontradoException("Carro não encontrado"));
     }
 
-    private AutomovelLocadoraResponse salvar(Automovel carro) {
+    private AutomovelLocadoraResponse resposta(Automovel carro, UsuarioLogado logado) {
+        return AutomovelLocadoraResponse.de(carro, midia.fotosDe(carro.getId(), logado.slug()));
+    }
+
+    private AutomovelLocadoraResponse salvar(Automovel carro, UsuarioLogado logado) {
         try {
-            return AutomovelLocadoraResponse.de(automoveis.saveAndFlush(carro));
+            return resposta(automoveis.saveAndFlush(carro), logado);
         } catch (DataIntegrityViolationException e) {
             // Dois cadastros simultâneos com a mesma placa ou frota: o banco barra o segundo
             String causa = String.valueOf(e.getMostSpecificCause().getMessage()).toLowerCase(Locale.ROOT);

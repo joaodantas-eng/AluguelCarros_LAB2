@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { buscarConfiguracoes, sair } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -8,15 +8,11 @@ import LogoLocadora from '../ui/LogoLocadora'
 import { navegacaoDaEquipe } from '../utils/equipe'
 import { aplicarTema } from '../utils/tema'
 
-// A Frota ainda é a tela antiga (até a Task 10): fica fora da raiz .ac, senão o reset do design
-// novo desfaz os estilos de label, input e tabela que ela usa.
-const TELA_ANTIGA = /^\/equipe\/frota/
-
 // Área da equipe (/equipe/...): barra na cor da locadora com o logo e "Sair", navegação
 // (abas embaixo no celular, barra lateral a partir de 900px) e a tela escolhida.
-// As configurações da locadora são buscadas uma vez e chegam às telas por useOutletContext().
+// As configurações da locadora são buscadas uma vez e chegam às telas por useOutletContext(),
+// junto com atualizarConfiguracoes(), que a tela da locadora usa depois de salvar (cor e logo mudam na hora).
 function LayoutEquipe({ sessao, setSessao }) {
-  const { pathname } = useLocation()
   const navigate = useNavigate()
   const [carga, setCarga] = useState({ pronta: false, configuracoes: null, erro: null })
 
@@ -34,6 +30,11 @@ function LayoutEquipe({ sessao, setSessao }) {
     }
   }, [])
 
+  function atualizarConfiguracoes(configuracoes) {
+    aplicarTema(configuracoes.tema)
+    setCarga({ pronta: true, configuracoes, erro: null })
+  }
+
   function handleSair() {
     sair()
     navigate('/equipe/entrar', { replace: true })
@@ -42,7 +43,6 @@ function LayoutEquipe({ sessao, setSessao }) {
 
   const { configuracoes } = carga
   const nome = configuracoes ? configuracoes.nome : ''
-  const telaAntiga = TELA_ANTIGA.test(pathname)
 
   return (
     <div className="ac-equipe">
@@ -71,7 +71,7 @@ function LayoutEquipe({ sessao, setSessao }) {
         </ul>
       </nav>
 
-      <div className={'ac-equipe-conteudo' + (telaAntiga ? '' : ' ac')} aria-busy={!carga.pronta}>
+      <div className="ac-equipe-conteudo ac" aria-busy={!carga.pronta}>
         {carga.erro && (
           <div className="ac ac-equipe-pagina">
             <Aviso tom="atencao" icone="alerta" titulo="Não deu para carregar os dados da locadora." role="alert">
@@ -79,7 +79,7 @@ function LayoutEquipe({ sessao, setSessao }) {
             </Aviso>
           </div>
         )}
-        {carga.pronta && <Outlet context={{ configuracoes, sessao }} />}
+        {carga.pronta && <Outlet context={{ configuracoes, sessao, atualizarConfiguracoes }} />}
       </div>
     </div>
   )

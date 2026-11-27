@@ -2177,3 +2177,396 @@ a.ac-lista-item:hover {
     display: flex;
   }
 }
+
+/* ===================== FROTA E CONFIGURAÇÃO (equipe) ===================== */
+/* Lista da frota: capa, dados e ações; no computador as ações vão para a direita */
+.ac-frota {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ac-frota-item {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  grid-template-areas:
+    'capa texto'
+    'acoes acoes';
+  align-items: center;
+  gap: 10px 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.ac-frota-capa {
+  grid-area: capa;
+  width: 88px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.ac-frota-capa .ac-foto-sem {
+  padding: 0;
+}
+
+.ac-frota-capa .ac-foto-sem svg {
+  height: 28px;
+  min-height: 0;
+}
+
+.ac-frota-texto {
+  grid-area: texto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ac-frota-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.ac-frota-nome {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.ac-frota-dados {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ac-frota-dados b {
+  color: var(--ink);
+}
+
+.ac-frota-acoes {
+  grid-area: acoes;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ac-frota-desativado .ac-frota-capa,
+.ac-frota-desativado .ac-frota-nome {
+  opacity: 0.6;
+}
+
+@media (min-width: 700px) {
+  .ac-frota-item {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    grid-template-areas: 'capa texto acoes';
+  }
+
+  .ac-frota-capa {
+    width: 96px;
+  }
+
+  .ac-frota-acoes {
+    justify-content: flex-end;
+  }
+}
+
+/* Formulários da equipe */
+.ac-form-carro {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.ac-form-carro > section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ac-form-secao {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ac-form-grade {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .ac-form-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ac-form-grade > .ac-campo + .ac-campo {
+  margin-top: 0;
+}
+
+.ac-form-aviso {
+  margin-top: 12px;
+}
+
+.ac-form-marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.ac-dica-marcar {
+  margin: 0 0 0 32px;
+}
+
+/* Itens incluídos: um campo e o botão de remover por linha */
+.ac-itens-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ac-itens-form li {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ac-itens-form .ac-campo {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-itens-form .ac-botao {
+  height: 50px;
+}
+
+/* Fotos do carro */
+.ac-fotos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.ac-fotos-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  gap: 12px;
+}
+
+.ac-foto-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ac-foto-item-imagem {
+  position: relative;
+  height: 104px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+}
+
+.ac-foto-capa {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ac-foto-item-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ac-foto-botao,
+.ac-foto-apagar {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ac-foto-apagar {
+  flex: 1;
+  white-space: nowrap;
+  color: var(--warn);
+}
+
+.ac-foto-botao:disabled,
+.ac-foto-apagar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ac-envios {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ac-envio-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ac-envio-nome {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ac-envio-estado {
+  color: var(--ink-2);
+}
+
+.ac-envio-erro {
+  color: var(--warn);
+}
+
+.ac-envio-ok {
+  color: var(--ok);
+}
+
+/* Botão que abre o seletor de arquivos: o input fica escondido só para os olhos */
+.ac-envio-arquivo {
+  align-self: flex-start;
+  position: relative;
+  cursor: pointer;
+}
+
+.ac-envio-arquivo:focus-within {
+  outline: 3px solid var(--brand-soft);
+  outline-offset: 2px;
+}
+
+.ac-envio-desligado {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Escolha da cor: botões de rádio com a amostra e o nome */
+.ac-cores {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.ac-cores-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ac-cor,
+.ac-modo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 14px 6px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ac-cor input,
+.ac-modo input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+.ac-cor-amostra {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  flex: none;
+}
+
+.ac-cor-escolhida,
+.ac-modo-escolhido {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.ac-modos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.ac-modo {
+  align-items: flex-start;
+  padding: 10px 14px 10px 12px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.ac-modo input {
+  margin-top: 1px;
+}
+
+/* Prévia do topo da vitrine na tela da locadora */
+.ac-previa .ac-topo {
+  border-radius: var(--r-top);
+}
+
+.ac-logo-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.ac-logo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.ac-link-vitrine {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+}

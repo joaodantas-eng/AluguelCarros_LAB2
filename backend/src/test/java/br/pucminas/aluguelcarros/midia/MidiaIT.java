@@ -186,6 +186,24 @@ class MidiaIT {
     }
 
     @Test
+    void listaEDetalheDaEquipeTrazemAsFotosNaOrdem() throws Exception {
+        long a = enviar(onix.getId(), tokenDono);
+        long b = enviar(onix.getId(), tokenDono);
+
+        mvc.perform(comToken(get("/api/locadora/automoveis/" + onix.getId()), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fotos[0].id").value(a))
+            .andExpect(jsonPath("$.fotos[0].url").value("/api/l/midia-a/fotos/" + a))
+            .andExpect(jsonPath("$.fotos[1].id").value(b));
+
+        mvc.perform(comToken(get("/api/locadora/automoveis?size=50"), tokenDono))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].id").value(onix.getId()))
+            .andExpect(jsonPath("$.content[0].fotos.length()").value(2))
+            .andExpect(jsonPath("$.content[1].fotos.length()").value(0));
+    }
+
+    @Test
     void reordenaEApaga() throws Exception {
         long a = enviar(onix.getId(), tokenDono);
         long b = enviar(onix.getId(), tokenDono);

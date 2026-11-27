@@ -7,8 +7,6 @@ import '@fontsource/sora/600.css'
 import '@fontsource/sora/700.css'
 import '@fontsource/sora/800.css'
 
-// CSS antigo (telas da etapa 1, na camada "antigo") e o design novo, que convivem até a Task 9
-import './index.css'
 import './estilos/tokens.css'
 import './estilos/base.css'
 import './estilos/componentes.css'
