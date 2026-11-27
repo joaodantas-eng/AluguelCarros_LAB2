@@ -1,4 +1,5 @@
 import { rotuloData } from './datas'
+import { formatarCpf } from './formatar'
 
 // Número com DDD (10 ou 11 dígitos) ganha o 55 do Brasil; com país, fica como está
 export function linkWhatsApp(numero, texto) {
@@ -15,5 +16,13 @@ export function mensagemDocumentos(pedido, locadora) {
     'Olá, ' + locadora.nome + '! Fiz o pedido nº ' + pedido.id + ' do ' + carro +
     ' (' + rotuloData(pedido.retirada) + ' até ' + rotuloData(pedido.devolucao) + '). ' +
     'Vou enviar meus documentos por aqui.'
+  )
+}
+
+// Mensagem pronta do botão do perfil, para o cliente mandar os documentos e ter o cadastro aprovado
+export function mensagemCadastro(perfil, locadora) {
+  return (
+    'Olá, ' + locadora.nome + '! Sou ' + perfil.nome + ' (CPF ' + formatarCpf(perfil.cpf) + ') e criei minha conta no site. ' +
+    'Vou enviar minha CNH e os documentos para aprovar meu cadastro.'
   )
 }

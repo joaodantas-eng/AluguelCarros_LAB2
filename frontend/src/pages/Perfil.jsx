@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { atualizarPerfil, buscarPerfil, excluirConta, sair } from '../services/api'
-import { useDatasDaVitrine } from '../vitrine/contexto'
+import { useDatasDaVitrine, useLocadora } from '../vitrine/contexto'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
+import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { situacaoDoCadastro } from '../utils/aluguel'
 import { formatarCelular, formatarCpf } from '../utils/formatar'
 import { enderecoVitrine } from '../utils/vitrine'
+import { linkWhatsApp, mensagemCadastro } from '../utils/whatsapp'
 
 const ICONE_DO_TOM = { ok: 'check', espera: 'relogio' }
 
@@ -18,6 +20,7 @@ function Perfil({ setSessao }) {
   const { slug } = useParams()
   const navigate = useNavigate()
   const { retirada, devolucao } = useDatasDaVitrine()
+  const { locadora } = useLocadora()
   const [perfil, setPerfil] = useState(null)
   const [nome, setNome] = useState('')
   const [celular, setCelular] = useState('')
@@ -132,7 +135,22 @@ function Perfil({ setSessao }) {
 
           {perfil && (
             <>
-              <Aviso tom={situacao.tom === 'ok' ? 'ok' : 'atencao'} icone={ICONE_DO_TOM[situacao.tom] || 'alerta'} titulo={situacao.texto} />
+              <Aviso tom={situacao.tom === 'ok' ? 'ok' : 'atencao'} icone={ICONE_DO_TOM[situacao.tom] || 'alerta'} titulo={situacao.texto}>
+                {perfil.situacao === 'AGUARDANDO' &&
+                  'Para aprovar seu cadastro, mande sua CNH (frente e verso) e os documentos que a locadora pedir pelo WhatsApp.'}
+              </Aviso>
+              {perfil.situacao === 'AGUARDANDO' && locadora?.whatsapp && (
+                <Botao
+                  como="a"
+                  bloco
+                  href={linkWhatsApp(locadora.whatsapp, mensagemCadastro(perfil, locadora))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icone nome="whatsapp" />
+                  Enviar documentos pelo WhatsApp
+                </Botao>
+              )}
 
               <h2 className="ac-bloco">Seus dados</h2>
               <form className="ac-formulario" onSubmit={(e) => salvar(e, { trocandoSenha: false })}>

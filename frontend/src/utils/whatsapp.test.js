@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { linkWhatsApp, mensagemDocumentos } from './whatsapp'
+import { linkWhatsApp, mensagemCadastro, mensagemDocumentos } from './whatsapp'
 
 describe('whatsapp', () => {
   test('acrescenta 55 em número brasileiro', () => {
@@ -43,6 +43,14 @@ describe('whatsapp', () => {
     expect(mensagemDocumentos(pedido, { nome: 'Estrela' })).toBe(
       'Olá, Estrela! Fiz o pedido nº 7 do Chevrolet Onix (Sex, 11 dez · 9h até Seg, 14 dez · 9h). ' +
         'Vou enviar meus documentos por aqui.',
+    )
+  })
+
+  test('mensagemCadastro pede a aprovação do cadastro com nome e CPF', () => {
+    const texto = mensagemCadastro({ nome: 'Ana Souza', cpf: '71460238001' }, { nome: 'Locadora Estrela' })
+    expect(texto).toBe(
+      'Olá, Locadora Estrela! Sou Ana Souza (CPF 714.602.380-01) e criei minha conta no site. ' +
+        'Vou enviar minha CNH e os documentos para aprovar meu cadastro.',
     )
   })
 })
