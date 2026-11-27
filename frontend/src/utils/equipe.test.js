@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest'
+import {
+  acoesDoPedido,
+  corpoDaAvaliacao,
+  filtrarClientes,
+  linhasDoPedido,
+  mostrarAprovarCliente,
+  navegacaoDaEquipe,
+  situacaoDoCliente,
+  textoBloqueio,
+} from './equipe'
+
+describe('navegacaoDaEquipe', () => {
+  it('o dono vê Pedidos, Clientes, Frota e Locadora', () => {
+    expect(navegacaoDaEquipe('DONO').map((item) => item.rotulo)).toEqual(['Pedidos', 'Clientes', 'Frota', 'Locadora'])
+  })
+
+  it('o atendente não vê Locadora', () => {
+    expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual(['Pedidos', 'Clientes', 'Frota'])
+  })
+
+  it('cada item aponta para a rota da equipe', () => {
+    expect(navegacaoDaEquipe('DONO').map((item) => item.para)).toEqual([
+      '/equipe/pedidos',
+      '/equipe/clientes',
+      '/equipe/frota',
+      '/equipe/locadora',
+    ])
+  })
+})
+
+describe('mostrarAprovarCliente', () => {
+  it('aparece para cliente novo nos modos por cliente e misto', () => {
+    expect(mostrarAprovarCliente('POR_CLIENTE', 'AGUARDANDO')).toBe(true)
+    expect(mostrarAprovarCliente('MISTO', 'AGUARDANDO')).toBe(true)
+  })
+
+  it('não aparece no modo por pedido', () => {
+    expect(mostrarAprovarCliente('POR_PEDIDO', 'AGUARDANDO')).toBe(false)
+  })
+
+  it('não aparece para cliente já aprovado ou bloqueado', () => {
+    expect(mostrarAprovarCliente('POR_CLIENTE', 'APROVADO')).toBe(false)
+    expect(mostrarAprovarCliente('MISTO', 'BLOQUEADO')).toBe(false)
+  })
+
+  it('não aparece enquanto o modo não chegou', () => {
+    expect(mostrarAprovarCliente(undefined, 'AGUARDANDO')).toBe(false)
+  })
+})
+
+describe('corpoDaAvaliacao', () => {
+  it('aprovando com a caixa à mostra, manda o valor dela', () => {
+    expect(corpoDaAvaliacao(true, ' ok ', true, true)).toEqual({ aprovado: true, parecer: 'ok', aprovarCliente: true })
+    expect(corpoDaAvaliacao(true, '', true, false)).toEqual({ aprovado: true, parecer: '', aprovarCliente: false })
+  })
+
+  it('sem a caixa, ou reprovando, não aprova o cliente', () => {
+    expect(corpoDaAvaliacao(true, '', false, true)).toEqual({ aprovado: true, parecer: '', aprovarCliente: false })
+    expect(corpoDaAvaliacao(false, 'Sem CNH', true, true)).toEqual({
+      aprovado: false,
+      parecer: 'Sem CNH',
+      aprovarCliente: false,
+    })
+  })
+})
+
+describe('acoesDoPedido', () => {
+  it('em análise: avaliar', () => {
+    expect(acoesDoPedido('EM_ANALISE')).toEqual(['avaliar'])
+  })
+
+  it('aprovado: retirada e cancelar', () => {
+    expect(acoesDoPedido('APROVADO')).toEqual(['retirada', 'cancelar'])
+  })
+
+  it('retirado: devolução', () => {
+    expect(acoesDoPedido('RETIRADO')).toEqual(['devolver'])
+  })
+
+  it('encerrados não têm ação', () => {
+    expect(acoesDoPedido('DEVOLVIDO')).toEqual([])
+    expect(acoesDoPedido('REPROVADO')).toEqual([])
+    expect(acoesDoPedido('CANCELADO')).toEqual([])
+  })
+})
+
+// O Intl põe um espaço inseparável depois do "R$"; nos testes fica um espaço comum
+function semNbsp(linhas) {
+  return linhas.map((linha) => linha.map((valor) => valor.replaceAll('R$\u00a0', 'R$ ')))
+}
+
+describe('linhasDoPedido', () => {
+  const pedido = {
+    retirada: '2026-12-11T09:00:00',
+    devolucao: '2026-12-13T09:00:00',
+    quantidadeDiarias: 2,
+    valorDiaria: 219,
+    valorTotal: 438,
+    caucao: null,
+  }
+
+  it('datas, a conta das diárias e o total', () => {
+    expect(semNbsp(linhasDoPedido(pedido))).toEqual([
+      ['Retirada', 'Sex, 11 dez · 9h'],
+      ['Devolução', 'Dom, 13 dez · 9h'],
+      ['2 diárias × R$ 219', 'R$ 438'],
+    ])
+  })
+
+  it('caução e devolução real quando houver', () => {
+    const linhas = semNbsp(linhasDoPedido({ ...pedido, caucao: 500, devolucaoReal: '2026-12-13T10:30:00' }))
+    expect(linhas).toContainEqual(['Devolvido em', 'Dom, 13 dez · 10h30'])
+    expect(linhas).toContainEqual(['Caução (fora do total)', 'R$ 500'])
+  })
+})
+
+describe('situacaoDoCliente', () => {
+  it('texto e ícone para cada situação', () => {
+    expect(situacaoDoCliente('APROVADO')).toMatchObject({ texto: 'Aprovado', icone: 'check' })
+    expect(situacaoDoCliente('AGUARDANDO')).toMatchObject({ texto: 'Aguardando aprovação', icone: 'relogio' })
+    expect(situacaoDoCliente('BLOQUEADO')).toMatchObject({ texto: 'Bloqueado', icone: 'alerta' })
+  })
+})
+
+describe('filtrarClientes', () => {
+  const clientes = [
+    { id: 1, situacao: 'APROVADO' },
+    { id: 2, situacao: 'AGUARDANDO' },
+    { id: 3, situacao: 'BLOQUEADO' },
+    { id: 4, situacao: 'AGUARDANDO' },
+  ]
+
+  it('sem filtro, todos', () => {
+    expect(filtrarClientes(clientes, '')).toHaveLength(4)
+  })
+
+  it('só os da situação escolhida', () => {
+    expect(filtrarClientes(clientes, 'AGUARDANDO').map((c) => c.id)).toEqual([2, 4])
+  })
+})
+
+describe('textoBloqueio', () => {
+  it('pergunta com o nome do cliente', () => {
+    expect(textoBloqueio('Ana Souza')).toBe('Bloquear Ana Souza? Ele não vai conseguir fazer pedidos.')
+  })
+})

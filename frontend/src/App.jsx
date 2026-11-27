@@ -1,8 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import { sessaoSalva, ehEquipe } from './services/api'
-import Navbar from './components/Navbar'
-import Rodape from './components/Rodape'
 import RotaProtegida from './components/RotaProtegida'
 import Login from './pages/Login'
 import LoginEquipe from './pages/LoginEquipe'
@@ -19,12 +17,11 @@ import Ajuda from './vitrine/Ajuda'
 import PaginaCarro from './vitrine/PaginaCarro'
 import RevisarPedido from './vitrine/RevisarPedido'
 import PedidoEnviado from './vitrine/PedidoEnviado'
+import LayoutEquipe from './equipe/LayoutEquipe'
+import LocadoraEmBreve from './equipe/LocadoraEmBreve'
 
 // Página de revisão visual dos componentes: só existe em desenvolvimento (fica fora do build)
 const PaginaComponentes = import.meta.env.DEV ? lazy(() => import('./dev/PaginaComponentes')) : null
-
-// Tudo em /l/... é vitrine nova: tem topo e abas próprios, sem o menu e o rodapé antigos
-const VITRINE_NOVA = /^\/l\//
 
 // Quem abriu o endereço antigo /pedidos cai em Meus aluguéis, com as mesmas datas na URL
 function RedirecionarPedidos() {
@@ -50,8 +47,6 @@ function PaginaDoCliente({ sessao, setSessao, children }) {
 function App() {
   // Começa com a sessão que ficou salva no navegador (se já tinha feito login)
   const [sessao, setSessao] = useState(sessaoSalva())
-  const { pathname } = useLocation()
-  const comMenu = sessao && !VITRINE_NOVA.test(pathname)
 
   // Para onde "/" leva: só existe atalho em desenvolvimento
   function inicio() {
@@ -62,100 +57,87 @@ function App() {
   const destinoInicial = inicio()
 
   return (
-    <>
-      {/* Menu e rodapé só aparecem depois do login */}
-      {comMenu && <Navbar sessao={sessao} setSessao={setSessao} />}
+    <Routes>
+      <Route
+        path="/"
+        element={
+          destinoInicial ? (
+            <Navigate to={destinoInicial} replace />
+          ) : (
+            <main className="ac">
+              <p className="ac-coluna ac-calha ac-suave" style={{ paddingTop: 48 }}>
+                Abra o endereço que a sua locadora enviou para alugar um carro.
+              </p>
+            </main>
+          )
+        }
+      />
 
-      <Routes>
+      {/* Vitrine pública (sem login) */}
+      <Route path="/l/:slug" element={<LayoutVitrine />}>
+        <Route index element={<Inicio />} />
+        <Route path="carros" element={<Categoria />} />
+        <Route path="ajuda" element={<Ajuda />} />
+        <Route path="carros/:id" element={<PaginaCarro />} />
+        <Route path="pedir/:id" element={<RevisarPedido sessao={sessao} setSessao={setSessao} />} />
+        <Route path="pedido/:pedidoId" element={<PedidoEnviado sessao={sessao} />} />
+
+        {/* Área do cliente */}
+        <Route path="entrar" element={<Login sessao={sessao} setSessao={setSessao} />} />
+        <Route path="cadastro" element={<Cadastro sessao={sessao} setSessao={setSessao} />} />
+        <Route path="pedidos" element={<RedirecionarPedidos />} />
         <Route
-          path="/"
+          path="alugueis"
           element={
-            destinoInicial ? (
-              <Navigate to={destinoInicial} replace />
-            ) : (
-              <main className="pagina container">
-                <p className="texto-suave">Abra o endereço que a sua locadora enviou para alugar um carro.</p>
-              </main>
-            )
-          }
-        />
-
-        {/* Vitrine pública (sem login) */}
-        <Route path="/l/:slug" element={<LayoutVitrine />}>
-          <Route index element={<Inicio />} />
-          <Route path="carros" element={<Categoria />} />
-          <Route path="ajuda" element={<Ajuda />} />
-          <Route path="carros/:id" element={<PaginaCarro />} />
-          <Route path="pedir/:id" element={<RevisarPedido sessao={sessao} setSessao={setSessao} />} />
-          <Route path="pedido/:pedidoId" element={<PedidoEnviado sessao={sessao} />} />
-
-          {/* Área do cliente */}
-          <Route path="entrar" element={<Login sessao={sessao} setSessao={setSessao} />} />
-          <Route path="cadastro" element={<Cadastro sessao={sessao} setSessao={setSessao} />} />
-          <Route path="pedidos" element={<RedirecionarPedidos />} />
-          <Route
-            path="alugueis"
-            element={
-              <PaginaDoCliente sessao={sessao} setSessao={setSessao}>
-                <MeusPedidos sessao={sessao} />
-              </PaginaDoCliente>
-            }
-          />
-          <Route
-            path="perfil"
-            element={
-              <PaginaDoCliente sessao={sessao} setSessao={setSessao}>
-                <Perfil setSessao={setSessao} />
-              </PaginaDoCliente>
-            }
-          />
-        </Route>
-
-        {/* Entrada da equipe */}
-        <Route path="/equipe/entrar" element={<LoginEquipe setSessao={setSessao} />} />
-
-        {/* Páginas da EQUIPE (dono e atendente) */}
-        <Route
-          path="/equipe/pedidos"
-          element={
-            <RotaProtegida sessao={sessao} tipo="equipe" entrada="/equipe/entrar">
-              <PedidosAgente />
-            </RotaProtegida>
+            <PaginaDoCliente sessao={sessao} setSessao={setSessao}>
+              <MeusPedidos sessao={sessao} />
+            </PaginaDoCliente>
           }
         />
         <Route
-          path="/equipe/frota"
+          path="perfil"
           element={
-            <RotaProtegida sessao={sessao} tipo="equipe" entrada="/equipe/entrar">
-              <Frota sessao={sessao} />
-            </RotaProtegida>
+            <PaginaDoCliente sessao={sessao} setSessao={setSessao}>
+              <Perfil setSessao={setSessao} />
+            </PaginaDoCliente>
           }
         />
+      </Route>
+
+      {/* Entrada da equipe */}
+      <Route path="/equipe/entrar" element={<LoginEquipe setSessao={setSessao} />} />
+
+      {/* Área da EQUIPE (dono e atendente): barra, navegação e a tela escolhida */}
+      <Route
+        path="/equipe"
+        element={
+          <RotaProtegida sessao={sessao} tipo="equipe" entrada="/equipe/entrar">
+            <LayoutEquipe sessao={sessao} setSessao={setSessao} />
+          </RotaProtegida>
+        }
+      >
+        <Route index element={<Navigate to="pedidos" replace />} />
+        <Route path="pedidos" element={<PedidosAgente />} />
+        <Route path="clientes" element={<Clientes />} />
+        {/* Tela antiga até a Task 10 */}
+        <Route path="frota" element={<Frota sessao={sessao} />} />
+        {/* Provisória até a Task 10: "Em breve" para o dono; o atendente vai para os pedidos */}
+        <Route path="locadora" element={<LocadoraEmBreve />} />
+      </Route>
+
+      {PaginaComponentes && (
         <Route
-          path="/equipe/clientes"
+          path="/dev/componentes"
           element={
-            <RotaProtegida sessao={sessao} tipo="equipe" entrada="/equipe/entrar">
-              <Clientes />
-            </RotaProtegida>
+            <Suspense fallback={null}>
+              <PaginaComponentes />
+            </Suspense>
           }
         />
+      )}
 
-        {PaginaComponentes && (
-          <Route
-            path="/dev/componentes"
-            element={
-              <Suspense fallback={null}>
-                <PaginaComponentes />
-              </Suspense>
-            }
-          />
-        )}
-
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-
-      {comMenu && <Rodape />}
-    </>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
 

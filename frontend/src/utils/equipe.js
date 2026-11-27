@@ -1,0 +1,73 @@
+// Regras e textos da área da equipe (pedidos e clientes), sem React, para testar.
+import { rotuloData } from './datas'
+import { formatarPreco } from './formatar'
+import { contaDiarias } from './pedido'
+
+const NAVEGACAO = [
+  { rotulo: 'Pedidos', icone: 'documento', para: '/equipe/pedidos' },
+  { rotulo: 'Clientes', icone: 'usuario', para: '/equipe/clientes' },
+  { rotulo: 'Frota', icone: 'chave', para: '/equipe/frota' },
+  { rotulo: 'Locadora', icone: 'loja', para: '/equipe/locadora', soDono: true },
+]
+
+// Itens da navegação da equipe: "Locadora" só para o dono
+export function navegacaoDaEquipe(perfil) {
+  return NAVEGACAO.filter((item) => !item.soDono || perfil === 'DONO')
+}
+
+// A caixa "Aprovar também o cliente" só aparece para cliente novo quando a locadora aprova por cliente
+export function mostrarAprovarCliente(modoAprovacao, situacaoCliente) {
+  return situacaoCliente === 'AGUARDANDO' && (modoAprovacao === 'POR_CLIENTE' || modoAprovacao === 'MISTO')
+}
+
+// Corpo do AvaliacaoRequest. aprovarCliente só vale ao aprovar e com a caixa à mostra.
+export function corpoDaAvaliacao(aprovado, parecer, caixaVisivel, caixaMarcada) {
+  return {
+    aprovado,
+    parecer: (parecer || '').trim(),
+    aprovarCliente: Boolean(aprovado && caixaVisivel && caixaMarcada),
+  }
+}
+
+const ACOES = {
+  EM_ANALISE: ['avaliar'],
+  APROVADO: ['retirada', 'cancelar'],
+  RETIRADO: ['devolver'],
+}
+
+// O que a equipe pode fazer com o pedido em cada status (as mesmas regras da etapa 1)
+export function acoesDoPedido(status) {
+  return ACOES[status] || []
+}
+
+// Linhas do cartão do pedido: datas, devolução real, a conta das diárias com o total e a caução
+export function linhasDoPedido(pedido) {
+  const linhas = [
+    ['Retirada', rotuloData(pedido.retirada)],
+    ['Devolução', rotuloData(pedido.devolucao)],
+  ]
+  if (pedido.devolucaoReal) linhas.push(['Devolvido em', rotuloData(pedido.devolucaoReal)])
+  linhas.push([contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria), formatarPreco(pedido.valorTotal)])
+  if (pedido.caucao) linhas.push(['Caução (fora do total)', formatarPreco(pedido.caucao)])
+  return linhas
+}
+
+const SITUACOES = {
+  APROVADO: { texto: 'Aprovado', icone: 'check', tom: 'ok' },
+  AGUARDANDO: { texto: 'Aguardando aprovação', icone: 'relogio', tom: 'espera' },
+  BLOQUEADO: { texto: 'Bloqueado', icone: 'alerta', tom: 'espera' },
+}
+
+// Situação do cadastro do cliente, como a equipe vê (ícone e texto, nunca só cor)
+export function situacaoDoCliente(situacao) {
+  return SITUACOES[situacao] || SITUACOES.AGUARDANDO
+}
+
+// Filtro da tela de clientes, feito no front sobre a página carregada ('' = todos)
+export function filtrarClientes(clientes, situacao) {
+  return situacao ? clientes.filter((cliente) => cliente.situacao === situacao) : clientes
+}
+
+export function textoBloqueio(nome) {
+  return 'Bloquear ' + nome + '? Ele não vai conseguir fazer pedidos.'
+}

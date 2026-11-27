@@ -1,18 +1,24 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { pedidosDaLocadora, avaliarPedido, marcarRetirada, marcarDevolucao, cancelarPedidoAprovado } from '../services/api'
 import DetalhesPedido from '../components/DetalhesPedido'
-import Mensagem from '../components/Mensagem'
-import CabecalhoPagina from '../components/CabecalhoPagina'
+import Paginacao from '../equipe/Paginacao'
+import Aviso from '../ui/Aviso'
+import Botao from '../ui/Botao'
+import Campo, { CaixaMarcar } from '../ui/Campo'
+import Chip, { Chips } from '../ui/Chip'
+import { rotuloData } from '../utils/datas'
+import { acoesDoPedido, corpoDaAvaliacao, mostrarAprovarCliente } from '../utils/equipe'
 
-// valor enviado ao servidor, texto do botão
+// valor enviado ao servidor, texto do chip
 const FILTROS = [
-  ['', 'Todos'],
   ['EM_ANALISE', 'Em análise'],
   ['APROVADO', 'Aprovados'],
   ['RETIRADO', 'Retirados'],
   ['DEVOLVIDO', 'Devolvidos'],
   ['REPROVADO', 'Reprovados'],
   ['CANCELADO', 'Cancelados'],
+  ['', 'Todos'],
 ]
 
 // Data e hora de agora no formato do campo datetime-local (hora do computador)
@@ -22,216 +28,294 @@ function agoraParaCampo() {
   return agora.toISOString().slice(0, 16)
 }
 
+// Caixa aberta no cartão para avaliar o pedido: recado, "aprovar também o cliente" e as decisões
+function CaixaAvaliar({ pedido, modoAprovacao, ocupado, aoDecidir, aoVoltar }) {
+  const [parecer, setParecer] = useState('')
+  const [erro, setErro] = useState('')
+  const caixaVisivel = mostrarAprovarCliente(modoAprovacao, pedido.situacaoCliente)
+  const [aprovarCliente, setAprovarCliente] = useState(true)
+
+  function decidir(aprovado) {
+    if (!aprovado && !parecer.trim()) {
+      setErro('Escreva o motivo para reprovar o pedido.')
+      return
+    }
+    setErro('')
+    aoDecidir(corpoDaAvaliacao(aprovado, parecer, caixaVisivel, aprovarCliente))
+  }
+
+  return (
+    <div className="ac-equipe-caixa">
+      <Campo
+        como="textarea"
+        rotulo="Recado para o cliente"
+        dica="Obrigatório para reprovar. O cliente vê este texto em Meus aluguéis."
+        erro={erro}
+        rows={3}
+        maxLength={500}
+        value={parecer}
+        onChange={(e) => setParecer(e.target.value)}
+      />
+      {caixaVisivel && (
+        <CaixaMarcar checked={aprovarCliente} onChange={(e) => setAprovarCliente(e.target.checked)}>
+          Aprovar também o cliente para os próximos pedidos
+        </CaixaMarcar>
+      )}
+      <div className="ac-equipe-acoes">
+        <Botao className="ac-botao-compacto" disabled={ocupado} onClick={() => decidir(true)}>
+          Aprovar
+        </Botao>
+        <Botao variante="perigo" className="ac-botao-compacto" disabled={ocupado} onClick={() => decidir(false)}>
+          Reprovar
+        </Botao>
+        <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado} onClick={aoVoltar}>
+          Voltar
+        </Botao>
+      </div>
+    </div>
+  )
+}
+
+// Caixa para registrar a devolução: dia e hora em que o carro voltou
+function CaixaDevolver({ ocupado, aoConfirmar, aoVoltar }) {
+  const [quando, setQuando] = useState(agoraParaCampo)
+  return (
+    <form
+      className="ac-equipe-caixa"
+      onSubmit={(evento) => {
+        evento.preventDefault()
+        aoConfirmar(quando)
+      }}
+    >
+      <Campo
+        rotulo="Quando o carro voltou (dia e hora)"
+        type="datetime-local"
+        value={quando}
+        onChange={(e) => setQuando(e.target.value)}
+        required
+      />
+      <div className="ac-equipe-acoes">
+        <Botao type="submit" className="ac-botao-compacto" disabled={ocupado}>
+          Confirmar devolução
+        </Botao>
+        <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado} onClick={aoVoltar}>
+          Voltar
+        </Botao>
+      </div>
+    </form>
+  )
+}
+
+// Confirmação no próprio cartão (retirada e cancelamento), no lugar do confirm() do navegador
+function Confirmar({ titulo, texto, botao, perigo, ocupado, aoConfirmar, aoVoltar }) {
+  return (
+    <Aviso tom="atencao" icone="alerta" titulo={titulo}>
+      {texto}
+      <div className="ac-aviso-acao ac-aviso-acoes">
+        <Botao variante={perigo ? 'perigo' : 'primario'} className="ac-botao-compacto" disabled={ocupado} onClick={aoConfirmar}>
+          {botao}
+        </Botao>
+        <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado} onClick={aoVoltar}>
+          Voltar
+        </Botao>
+      </div>
+    </Aviso>
+  )
+}
+
 // Página da EQUIPE: avaliar pedidos, marcar retirada e devolução, cancelar aprovados
 function PedidosAgente() {
-  const [pedidos, setPedidos] = useState([])
-  const [pagina, setPagina] = useState({ number: 0, totalPages: 0 })
+  const { configuracoes } = useOutletContext()
+  const modoAprovacao = configuracoes ? configuracoes.modoAprovacao : null
   const [filtro, setFiltro] = useState('EM_ANALISE')
   const [numeroPagina, setNumeroPagina] = useState(0)
-  const [erro, setErro] = useState('')
-  const [sucesso, setSucesso] = useState('')
+  const [versao, setVersao] = useState(0) // sobe depois de cada ação, para buscar a lista de novo
+  const [carga, setCarga] = useState({ chave: null, pedidos: [], pagina: null })
+  const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
+  const [ocupado, setOcupado] = useState(false)
 
-  // Qual ação está aberta: { id: 3, tipo: 'avaliar' | 'devolver' }
+  // Qual ação está aberta: { id: 3, tipo: 'avaliar' | 'devolver' | 'retirada' | 'cancelar' }
   const [acao, setAcao] = useState(null)
-  const [parecer, setParecer] = useState('')
-  const [devolucaoReal, setDevolucaoReal] = useState('')
+  const [erroAcao, setErroAcao] = useState('') // erro da ação aberta, mostrado no próprio cartão
 
-  const carregar = useCallback(async () => {
-    try {
-      const resposta = await pedidosDaLocadora(filtro, numeroPagina)
-      setPedidos(resposta.content)
-      setPagina(resposta.page)
-    } catch (e) {
-      setErro(e.message)
-    }
-  }, [filtro, numeroPagina])
+  const chave = filtro + '|' + numeroPagina + '|' + versao
 
   useEffect(() => {
-    carregar()
-  }, [carregar])
+    let ativo = true
+    pedidosDaLocadora(filtro, numeroPagina)
+      .then((resposta) => ativo && setCarga({ chave, pedidos: resposta.content, pagina: resposta.page }))
+      .catch((e) => {
+        if (!ativo) return
+        setCarga({ chave, pedidos: [], pagina: null })
+        setAviso({ tom: 'atencao', titulo: 'Não deu para carregar os pedidos.', texto: e.message })
+      })
+    return () => {
+      ativo = false
+    }
+  }, [filtro, numeroPagina, chave])
+
+  const carregando = carga.chave !== chave
+  const { pedidos, pagina } = carga
 
   function trocarFiltro(valor) {
     setFiltro(valor)
     setNumeroPagina(0)
     setAcao(null)
+    setErroAcao('')
   }
 
-  function abrirAcao(id, tipo) {
-    setAcao({ id, tipo })
-    setParecer('')
-    setDevolucaoReal(agoraParaCampo())
-    setErro('')
-  }
-
-  // Executa uma chamada à API e mostra a mensagem de sucesso ou de erro
-  async function executar(funcao, mensagem) {
-    setErro('')
-    setSucesso('')
+  // Executa uma chamada à API e recarrega a lista. O sucesso aparece no alto; o erro, no cartão,
+  // com a ação ainda aberta (a pessoa pode estar lá embaixo na lista).
+  async function executar(funcao, titulo, texto) {
+    setAviso(null)
+    setErroAcao('')
+    setOcupado(true)
     try {
       await funcao()
-      setSucesso(mensagem)
+      setAviso({ tom: 'ok', titulo, texto })
       setAcao(null)
-      carregar()
+      setVersao((v) => v + 1)
     } catch (e) {
-      setErro(e.message)
+      setErroAcao(e.message)
+    } finally {
+      setOcupado(false)
     }
   }
 
-  function handleAvaliar(id, aprovado) {
-    if (!aprovado && !parecer.trim()) {
-      setErro('Escreva o motivo para reprovar o pedido.')
-      return
-    }
-    executar(
-      () => avaliarPedido(id, { aprovado, parecer }),
-      aprovado ? 'Pedido aprovado.' : 'Pedido reprovado.',
-    )
-  }
-
-  function handleDevolucao(evento, id) {
-    evento.preventDefault()
-    executar(() => marcarDevolucao(id, devolucaoReal), 'Devolução registrada.')
-  }
-
-  function handleCancelar(id) {
-    if (!confirm('Deseja mesmo cancelar este pedido aprovado?')) return
-    executar(() => cancelarPedidoAprovado(id), 'Pedido cancelado.')
-  }
-
-  function handleRetirada(pedido) {
-    const dia = new Date(pedido.retirada).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-    if (!confirm(`O cliente está retirando o carro agora? A retirada estava marcada para ${dia}.`)) return
-    executar(() => marcarRetirada(pedido.id), 'Retirada registrada.')
+  function avaliar(pedido, corpo) {
+    const titulo = corpo.aprovado ? 'Pedido nº ' + pedido.id + ' aprovado.' : 'Pedido nº ' + pedido.id + ' reprovado.'
+    const texto = corpo.aprovarCliente ? 'O cliente também foi aprovado para os próximos pedidos.' : undefined
+    executar(() => avaliarPedido(pedido.id, corpo), titulo, texto)
   }
 
   return (
-    <main className="pagina container">
-      <CabecalhoPagina
-        titulo="Pedidos de aluguel"
-        subtitulo="Aprove ou reprove os pedidos novos e registre a retirada e a devolução dos carros."
-      />
+    <main className="ac-equipe-pagina">
+      <header className="ac-equipe-cabecalho">
+        <h1 className="ac-titulo">Pedidos</h1>
+        <p className="ac-suave ac-texto-sm">Aprove ou reprove os pedidos novos e registre a retirada e a devolução dos carros.</p>
+      </header>
 
-      <Mensagem tipo="erro">{erro}</Mensagem>
-      <Mensagem tipo="sucesso">{sucesso}</Mensagem>
-
-      <div className="filtros">
+      <Chips rotulo="Filtrar por status" className="ac-equipe-filtros">
         {FILTROS.map(([valor, texto]) => (
-          <button
-            key={valor}
-            className={'botao botao-pequeno ' + (filtro === valor ? '' : 'botao-secundario')}
-            onClick={() => trocarFiltro(valor)}
-          >
+          <Chip key={valor || 'todos'} selecionado={filtro === valor} onClick={() => trocarFiltro(valor)}>
             {texto}
-          </button>
+          </Chip>
         ))}
-      </div>
+      </Chips>
 
-      {pedidos.length === 0 && <p className="texto-suave">Nenhum pedido aqui.</p>}
-
-      {pedidos.map((pedido) => {
-        const aberta = acao && acao.id === pedido.id ? acao.tipo : null
-
-        return (
-          <div className="cartao cartao-faixa" key={pedido.id}>
-            <DetalhesPedido pedido={pedido} mostrarCliente />
-
-            {/* Botões de acordo com o status */}
-            {!aberta && (
-              <div className="botoes">
-                {pedido.status === 'EM_ANALISE' && (
-                  <button className="botao botao-pequeno" onClick={() => abrirAcao(pedido.id, 'avaliar')}>
-                    Avaliar
-                  </button>
-                )}
-                {pedido.status === 'APROVADO' && (
-                  <>
-                    <button
-                      className="botao botao-pequeno"
-                      onClick={() => handleRetirada(pedido)}
-                    >
-                      Marcar retirada
-                    </button>
-                    <button className="botao botao-perigo botao-pequeno" onClick={() => handleCancelar(pedido.id)}>
-                      Cancelar
-                    </button>
-                  </>
-                )}
-                {pedido.status === 'RETIRADO' && (
-                  <button className="botao botao-pequeno" onClick={() => abrirAcao(pedido.id, 'devolver')}>
-                    Registrar devolução
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* ----- Avaliar ----- */}
-            {aberta === 'avaliar' && (
-              <div className="caixa-acao">
-                <label>
-                  Observação para o cliente (obrigatória ao reprovar)
-                  <textarea rows="3" value={parecer} onChange={(e) => setParecer(e.target.value)} />
-                </label>
-                <div className="botoes">
-                  <button className="botao botao-sucesso" onClick={() => handleAvaliar(pedido.id, true)}>
-                    Aprovar
-                  </button>
-                  <button className="botao botao-perigo" onClick={() => handleAvaliar(pedido.id, false)}>
-                    Reprovar
-                  </button>
-                  <button className="botao botao-secundario" onClick={() => setAcao(null)}>
-                    Voltar
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* ----- Registrar devolução ----- */}
-            {aberta === 'devolver' && (
-              <form className="caixa-acao" onSubmit={(e) => handleDevolucao(e, pedido.id)}>
-                <label>
-                  Quando o carro voltou (dia e hora)
-                  <input
-                    type="datetime-local"
-                    value={devolucaoReal}
-                    onChange={(e) => setDevolucaoReal(e.target.value)}
-                    required
-                  />
-                </label>
-                <div className="botoes">
-                  <button type="submit" className="botao botao-sucesso">
-                    Confirmar devolução
-                  </button>
-                  <button type="button" className="botao botao-secundario" onClick={() => setAcao(null)}>
-                    Voltar
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        )
-      })}
-
-      {pagina.totalPages > 1 && (
-        <div className="botoes">
-          <button
-            className="botao botao-secundario botao-pequeno"
-            disabled={pagina.number === 0}
-            onClick={() => setNumeroPagina(pagina.number - 1)}
-          >
-            Anterior
-          </button>
-          <span className="texto-suave">
-            Página {pagina.number + 1} de {pagina.totalPages}
-          </span>
-          <button
-            className="botao botao-secundario botao-pequeno"
-            disabled={pagina.number + 1 >= pagina.totalPages}
-            onClick={() => setNumeroPagina(pagina.number + 1)}
-          >
-            Próxima
-          </button>
-        </div>
+      {aviso && (
+        <Aviso
+          tom={aviso.tom}
+          icone={aviso.tom === 'ok' ? 'check' : 'alerta'}
+          titulo={aviso.titulo}
+          role={aviso.tom === 'ok' ? 'status' : 'alert'}
+          className="ac-equipe-aviso"
+        >
+          {aviso.texto}
+        </Aviso>
       )}
+
+      {!carregando && pedidos.length === 0 && <div className="ac-vazio">Nenhum pedido aqui.</div>}
+
+      <ul className="ac-equipe-grade" aria-busy={carregando}>
+        {pedidos.map((pedido) => {
+          const aberta = acao && acao.id === pedido.id ? acao.tipo : null
+          const acoes = acoesDoPedido(pedido.status)
+          const fechar = () => {
+            setAcao(null)
+            setErroAcao('')
+          }
+          const abrir = (tipo) => {
+            setAcao({ id: pedido.id, tipo })
+            setAviso(null)
+            setErroAcao('')
+          }
+
+          return (
+            <li className="ac-aluguel" key={pedido.id}>
+              <DetalhesPedido pedido={pedido} nomeLocadora={configuracoes && configuracoes.nome} />
+
+              {!aberta && acoes.length > 0 && (
+                <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
+                  {acoes.includes('avaliar') && (
+                    <Botao className="ac-botao-compacto" onClick={() => abrir('avaliar')}>
+                      Avaliar
+                    </Botao>
+                  )}
+                  {acoes.includes('retirada') && (
+                    <Botao className="ac-botao-compacto" onClick={() => abrir('retirada')}>
+                      Marcar retirada
+                    </Botao>
+                  )}
+                  {acoes.includes('cancelar') && (
+                    <Botao variante="perigo" className="ac-botao-compacto" onClick={() => abrir('cancelar')}>
+                      Cancelar
+                    </Botao>
+                  )}
+                  {acoes.includes('devolver') && (
+                    <Botao className="ac-botao-compacto" onClick={() => abrir('devolver')}>
+                      Registrar devolução
+                    </Botao>
+                  )}
+                </div>
+              )}
+
+              {aberta === 'avaliar' && (
+                <CaixaAvaliar
+                  pedido={pedido}
+                  modoAprovacao={modoAprovacao}
+                  ocupado={ocupado}
+                  aoDecidir={(corpo) => avaliar(pedido, corpo)}
+                  aoVoltar={fechar}
+                />
+              )}
+
+              {aberta === 'devolver' && (
+                <CaixaDevolver
+                  ocupado={ocupado}
+                  aoConfirmar={(quando) => executar(() => marcarDevolucao(pedido.id, quando), 'Devolução registrada.')}
+                  aoVoltar={fechar}
+                />
+              )}
+
+              {aberta === 'retirada' && (
+                <div className="ac-equipe-caixa">
+                  <Confirmar
+                    titulo="O cliente está retirando o carro agora?"
+                    texto={'A retirada estava marcada para ' + rotuloData(pedido.retirada) + '.'}
+                    botao="Sim, marcar retirada"
+                    ocupado={ocupado}
+                    aoConfirmar={() => executar(() => marcarRetirada(pedido.id), 'Retirada registrada.')}
+                    aoVoltar={fechar}
+                  />
+                </div>
+              )}
+
+              {aberta === 'cancelar' && (
+                <div className="ac-equipe-caixa">
+                  <Confirmar
+                    titulo="Cancelar este pedido aprovado?"
+                    texto="O carro volta a ficar livre nessas datas."
+                    botao="Sim, cancelar pedido"
+                    perigo
+                    ocupado={ocupado}
+                    aoConfirmar={() => executar(() => cancelarPedidoAprovado(pedido.id), 'Pedido cancelado.')}
+                    aoVoltar={fechar}
+                  />
+                </div>
+              )}
+
+              {aberta && erroAcao && (
+                <Aviso tom="atencao" icone="alerta" titulo="Não deu para concluir." role="alert" className="ac-equipe-erro">
+                  {erroAcao}
+                </Aviso>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+
+      <Paginacao pagina={pagina} aoMudar={setNumeroPagina} />
     </main>
   )
 }

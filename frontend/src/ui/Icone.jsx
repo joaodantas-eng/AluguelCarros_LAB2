@@ -188,6 +188,15 @@ const ICONES = {
     ),
   },
   mais: { caixa: 20, desenho: <path d="M10 4v12M4 10h12" /> },
+  loja: {
+    caixa: 20,
+    desenho: (
+      <>
+        <path d="M3 8l1.5-5h11L17 8M3 8h14M3 8a2.3 2.3 0 004.7 0 2.3 2.3 0 004.6 0A2.3 2.3 0 0017 8" />
+        <path d="M4.5 10.5V17h11v-6.5M8.5 17v-4h3v4" />
+      </>
+    ),
+  },
 }
 
 function Icone({ nome, tamanho = 20, espessura = 2, rotulo }) {

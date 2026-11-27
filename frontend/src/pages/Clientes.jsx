@@ -1,80 +1,199 @@
-import { useEffect, useState } from 'react'
-import { clientesDaLocadora } from '../services/api'
-import { formatarCelular, formatarCpf } from '../utils/formatar'
-import Mensagem from '../components/Mensagem'
-import CabecalhoPagina from '../components/CabecalhoPagina'
+import { useEffect, useRef, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import { clientesDaLocadora, mudarSituacaoCliente } from '../services/api'
+import Paginacao from '../equipe/Paginacao'
+import Aviso from '../ui/Aviso'
+import Botao from '../ui/Botao'
+import Chip, { Chips } from '../ui/Chip'
+import Icone from '../ui/Icone'
+import { filtrarClientes, situacaoDoCliente, textoBloqueio } from '../utils/equipe'
+import { formatarCelular } from '../utils/formatar'
+import { mascararCpf } from '../utils/pedido'
+import { primeiroNome } from '../utils/vitrine'
+import { linkWhatsApp } from '../utils/whatsapp'
 
-// A equipe consulta os clientes cadastrados na locadora
-function Clientes() {
-  const [clientes, setClientes] = useState([])
-  const [pagina, setPagina] = useState({ number: 0, totalPages: 0 })
-  const [numeroPagina, setNumeroPagina] = useState(0)
-  const [erro, setErro] = useState('')
+// valor da situação, texto do chip (o filtro é feito aqui, sobre a página carregada)
+const FILTROS = [
+  ['', 'Todos'],
+  ['AGUARDANDO', 'Aguardando'],
+  ['APROVADO', 'Aprovados'],
+  ['BLOQUEADO', 'Bloqueados'],
+]
+
+// Confirmação antes de bloquear, numa folha sobre a tela (Esc ou "Voltar" fecham)
+function ConfirmarBloqueio({ cliente, ocupado, aoConfirmar, aoFechar }) {
+  const dialogo = useRef(null)
 
   useEffect(() => {
-    clientesDaLocadora(numeroPagina)
-      .then((resposta) => {
-        setClientes(resposta.content)
-        setPagina(resposta.page)
-      })
-      .catch((e) => setErro(e.message))
-  }, [numeroPagina])
+    const elemento = dialogo.current
+    if (elemento && !elemento.open) elemento.showModal()
+    return () => {
+      if (elemento && elemento.open) elemento.close()
+    }
+  }, [])
 
   return (
-    <main className="pagina container">
-      <CabecalhoPagina titulo="Clientes" subtitulo="Quem já se cadastrou na sua locadora." />
-      <Mensagem tipo="erro">{erro}</Mensagem>
-
-      <div className="cartao tabela-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>CPF</th>
-              <th>Celular</th>
-              <th>Pedidos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {clientes.map((cliente) => (
-              <tr key={cliente.id}>
-                <td>{cliente.nome}</td>
-                <td className="sem-quebra">{formatarCpf(cliente.cpf)}</td>
-                <td className="sem-quebra">{formatarCelular(cliente.celular)}</td>
-                <td>{cliente.quantidadePedidos}</td>
-              </tr>
-            ))}
-            {clientes.length === 0 && (
-              <tr>
-                <td colSpan="4" className="texto-suave">
-                  Nenhum cliente cadastrado.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+    <dialog
+      ref={dialogo}
+      className="ac-folha"
+      aria-labelledby="titulo-bloqueio"
+      onCancel={(evento) => {
+        evento.preventDefault()
+        if (!ocupado) aoFechar()
+      }}
+    >
+      <div className="ac-folha-topo">
+        <h2 id="titulo-bloqueio">{textoBloqueio(cliente.nome)}</h2>
       </div>
+      <div className="ac-equipe-acoes">
+        <Botao variante="perigo" disabled={ocupado} onClick={aoConfirmar}>
+          {ocupado ? 'Bloqueando…' : 'Bloquear'}
+        </Botao>
+        <Botao variante="secundario" disabled={ocupado} onClick={aoFechar}>
+          Voltar
+        </Botao>
+      </div>
+    </dialog>
+  )
+}
 
-      {pagina.totalPages > 1 && (
-        <div className="botoes">
-          <button
-            className="botao botao-secundario botao-pequeno"
-            disabled={pagina.number === 0}
-            onClick={() => setNumeroPagina(pagina.number - 1)}
-          >
-            Anterior
-          </button>
-          <span className="texto-suave">
-            Página {pagina.number + 1} de {pagina.totalPages}
-          </span>
-          <button
-            className="botao botao-secundario botao-pequeno"
-            disabled={pagina.number + 1 >= pagina.totalPages}
-            onClick={() => setNumeroPagina(pagina.number + 1)}
-          >
-            Próxima
-          </button>
-        </div>
+// A equipe consulta os clientes da locadora, aprova os novos e bloqueia quem não pode mais pedir
+function Clientes() {
+  const { configuracoes } = useOutletContext()
+  const [numeroPagina, setNumeroPagina] = useState(0)
+  const [carga, setCarga] = useState({ chave: null, clientes: [], pagina: null })
+  const [filtro, setFiltro] = useState('')
+  const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
+  const [bloqueando, setBloqueando] = useState(null) // cliente com a confirmação aberta
+  const [ocupado, setOcupado] = useState(false)
+
+  useEffect(() => {
+    let ativo = true
+    clientesDaLocadora(numeroPagina)
+      .then((resposta) => ativo && setCarga({ chave: numeroPagina, clientes: resposta.content, pagina: resposta.page }))
+      .catch((e) => {
+        if (!ativo) return
+        setCarga({ chave: numeroPagina, clientes: [], pagina: null })
+        setAviso({ tom: 'atencao', titulo: 'Não deu para carregar os clientes.', texto: e.message })
+      })
+    return () => {
+      ativo = false
+    }
+  }, [numeroPagina])
+
+  async function mudarSituacao(cliente, situacao) {
+    setAviso(null)
+    setOcupado(true)
+    try {
+      const atualizado = await mudarSituacaoCliente(cliente.id, situacao)
+      setCarga((atual) => ({ ...atual, clientes: atual.clientes.map((c) => (c.id === cliente.id ? atualizado : c)) }))
+      setAviso({
+        tom: 'ok',
+        titulo: situacao === 'BLOQUEADO' ? cliente.nome + ' foi bloqueado.' : cliente.nome + ' foi aprovado.',
+      })
+    } catch (e) {
+      setAviso({ tom: 'atencao', titulo: 'Não deu para mudar a situação.', texto: e.message })
+    } finally {
+      setOcupado(false)
+      setBloqueando(null)
+    }
+  }
+
+  const carregando = carga.chave !== numeroPagina
+  const { clientes, pagina } = carga
+  const visiveis = filtrarClientes(clientes, filtro)
+  const nomeLocadora = configuracoes ? configuracoes.nome : 'locadora'
+
+  return (
+    <main className="ac-equipe-pagina">
+      <header className="ac-equipe-cabecalho">
+        <h1 className="ac-titulo">Clientes</h1>
+        <p className="ac-suave ac-texto-sm">Quem já se cadastrou na sua locadora. Aprove os novos e bloqueie quem não pode mais pedir.</p>
+      </header>
+
+      <Chips rotulo="Filtrar por situação" className="ac-equipe-filtros">
+        {FILTROS.map(([valor, texto]) => (
+          <Chip key={valor || 'todos'} selecionado={filtro === valor} onClick={() => setFiltro(valor)}>
+            {texto}
+          </Chip>
+        ))}
+      </Chips>
+
+      {aviso && (
+        <Aviso
+          tom={aviso.tom}
+          icone={aviso.tom === 'ok' ? 'check' : 'alerta'}
+          titulo={aviso.titulo}
+          role={aviso.tom === 'ok' ? 'status' : 'alert'}
+          className="ac-equipe-aviso"
+        >
+          {aviso.texto}
+        </Aviso>
+      )}
+
+      {!carregando && visiveis.length === 0 && (
+        <div className="ac-vazio">{clientes.length === 0 ? 'Nenhum cliente cadastrado.' : 'Nenhum cliente nesta situação.'}</div>
+      )}
+
+      <ul className="ac-clientes" aria-busy={carregando}>
+        {visiveis.map((cliente) => {
+          const situacao = situacaoDoCliente(cliente.situacao)
+          const recado = 'Olá, ' + primeiroNome(cliente.nome) + '! Aqui é da ' + nomeLocadora + '.'
+          return (
+            <li className="ac-cliente" key={cliente.id}>
+              <div className="ac-cliente-nome">
+                <b>{cliente.nome}</b>
+                <span>
+                  {cliente.quantidadePedidos} {cliente.quantidadePedidos === 1 ? 'pedido' : 'pedidos'}
+                </span>
+              </div>
+              <p className="ac-cliente-dados">
+                <span className="ac-sem-quebra">CPF {mascararCpf(cliente.cpf)}</span>
+                <a
+                  className="ac-link ac-sem-quebra"
+                  href={linkWhatsApp(cliente.celular, recado)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icone nome="whatsapp" tamanho={16} />
+                  {formatarCelular(cliente.celular)}
+                </a>
+              </p>
+              <span className={'ac-cliente-situacao ac-aluguel-status ac-aluguel-status-' + situacao.tom}>
+                <Icone nome={situacao.icone} tamanho={16} />
+                {situacao.texto}
+              </span>
+              <div className="ac-cliente-acoes">
+                {cliente.situacao !== 'APROVADO' && (
+                  <Botao className="ac-botao-compacto" disabled={ocupado} onClick={() => mudarSituacao(cliente, 'APROVADO')}>
+                    Aprovar
+                  </Botao>
+                )}
+                {cliente.situacao !== 'BLOQUEADO' && (
+                  <Botao
+                    variante="perigo"
+                    className="ac-botao-compacto"
+                    disabled={ocupado}
+                    onClick={() => setBloqueando(cliente)}
+                  >
+                    Bloquear
+                  </Botao>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      <Paginacao pagina={pagina} aoMudar={setNumeroPagina} />
+
+      {bloqueando && (
+        <ConfirmarBloqueio
+          cliente={bloqueando}
+          ocupado={ocupado}
+          aoConfirmar={() => mudarSituacao(bloqueando, 'BLOQUEADO')}
+          aoFechar={() => setBloqueando(null)}
+        />
       )}
     </main>
   )

@@ -1,16 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { entrarEquipe } from '../services/api'
-import Mensagem from '../components/Mensagem'
+import Aviso from '../ui/Aviso'
+import Botao from '../ui/Botao'
+import Campo from '../ui/Campo'
+import TopoLocadora from '../ui/TopoLocadora'
+import { aplicarTema } from '../utils/tema'
+
+// Antes do login não se sabe de qual locadora é a pessoa: a tela usa a marca AlugaCar no azul padrão
+const MARCA = { nome: 'AlugaCar', logoUrl: null }
 
 // Entrada da equipe (/equipe/entrar): dono ou atendente, com e-mail e senha.
-// Ainda no visual antigo; a Task 9 refaz esta tela.
 function LoginEquipe({ setSessao }) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(false)
   const navigate = useNavigate()
+
+  // Tira a cor de uma locadora que tenha ficado aplicada (vitrine ou sessão anterior)
+  useEffect(() => {
+    aplicarTema(null)
+  }, [])
 
   async function handleSubmit(evento) {
     evento.preventDefault() // impede o formulário de recarregar a página
@@ -29,38 +40,47 @@ function LoginEquipe({ setSessao }) {
   }
 
   return (
-    <div className="pagina-centro">
-      <div className="cartao caixa-login">
-        <h1 className="logo-grande">
-          Aluga<span>Car</span>
-        </h1>
-        <p className="texto-suave">Acesso da equipe da locadora.</p>
+    <div className="ac">
+      <main className="ac-coluna">
+        <TopoLocadora
+          locadora={MARCA}
+          titulo="Área da equipe"
+          lead="Entre com o e-mail e a senha que a locadora cadastrou para você."
+        />
 
-        <Mensagem tipo="erro">{erro}</Mensagem>
+        <form className="ac-calha ac-formulario" onSubmit={handleSubmit}>
+          {erro && (
+            <Aviso tom="atencao" icone="alerta" titulo="Não deu para entrar." role="alert">
+              {erro}
+            </Aviso>
+          )}
 
-        <form onSubmit={handleSubmit}>
-          <label>
-            E-mail
-            <input
-              type="email"
-              inputMode="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoFocus
-            />
-          </label>
+          <Campo
+            rotulo="E-mail"
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoFocus
+          />
+          <Campo
+            rotulo="Senha"
+            type="password"
+            autoComplete="current-password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            required
+          />
 
-          <label>
-            Senha
-            <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
-          </label>
+          <Botao type="submit" bloco disabled={carregando}>
+            {carregando ? 'Entrando…' : 'Entrar'}
+          </Botao>
 
-          <button type="submit" className="botao" disabled={carregando}>
-            {carregando ? 'Entrando...' : 'Entrar'}
-          </button>
+          <p className="ac-formulario-rodape">É cliente? Entre pelo endereço da vitrine que a locadora enviou.</p>
         </form>
-      </div>
+      </main>
     </div>
   )
 }

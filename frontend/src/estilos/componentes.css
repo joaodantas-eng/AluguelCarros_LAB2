@@ -1840,3 +1840,359 @@ a.ac-lista-item:hover {
 .ac-vazio-acao {
   margin-top: 14px;
 }
+
+/* ===================== ÁREA DA EQUIPE ===================== */
+/* Ferramenta de balcão: o mesmo sistema da vitrine, com mais informação por tela.
+   Celular: barra na cor da locadora em cima e abas fixas embaixo.
+   A partir de 900px: barra lateral e conteúdo de até 1100px. */
+.ac-equipe {
+  min-height: 100vh;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--fonte);
+}
+
+/* Cada pedaço do layout é uma raiz .ac (a Frota antiga fica fora dela); só a página ocupa altura */
+.ac-equipe > .ac {
+  min-height: 0;
+}
+
+.ac-equipe-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 14px;
+  border-radius: 0 0 var(--r-top) var(--r-top);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.ac-equipe-topo-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-equipe-topo-texto b,
+.ac-equipe-topo-texto span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-equipe-topo-texto b {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ac-equipe-topo-texto span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--on-brand-2);
+}
+
+/* Navegação: abas fixas embaixo no celular */
+.ac-equipe-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+}
+
+.ac-equipe-nav ul {
+  display: flex;
+}
+
+.ac-equipe-nav li {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-equipe-aba {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  border-radius: var(--r-md);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ac-equipe-aba[aria-current='page'] {
+  color: var(--brand);
+}
+
+.ac-equipe-conteudo {
+  padding: 16px 16px 104px;
+}
+
+.ac-equipe-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 1100px;
+}
+
+.ac-equipe-cabecalho p {
+  margin-top: 2px;
+}
+
+.ac-equipe-filtros {
+  margin: 0 -16px;
+  padding: 0 16px;
+}
+
+.ac-equipe-aviso {
+  margin: 0;
+}
+
+/* Cartões de pedido: um por linha no celular, dois lado a lado no computador */
+.ac-equipe-grade {
+  display: grid;
+  gap: 12px;
+}
+
+/* Botão de ação menor para caber vários por cartão (alvo de toque de 40px) */
+.ac-botao-compacto {
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.ac-equipe-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ac-equipe-acoes-cartao {
+  margin-top: 14px;
+}
+
+/* Caixa aberta no cartão (avaliar, devolver, confirmar) */
+.ac-equipe-caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.ac-equipe-caixa .ac-aviso {
+  margin: 0;
+}
+
+.ac-equipe-erro {
+  margin-top: 12px;
+}
+
+/* Cliente dentro do cartão do pedido */
+.ac-pedido-cliente {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.ac-pedido-cliente-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.ac-pedido-cliente-nome b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.ac-pedido-cliente p {
+  margin-top: 2px;
+  color: var(--ink-2);
+}
+
+.ac-pedido-cliente .ac-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+}
+
+/* "Cliente novo": texto e ícone em warn sobre papel, nunca só cor */
+.ac-etiqueta-cliente {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1.5px solid var(--warn);
+  border-radius: var(--r-sm);
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Lista de clientes: cartão no celular, linha de tabela no computador */
+.ac-clientes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ac-cliente {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'nome situacao'
+    'dados dados'
+    'acoes acoes';
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.ac-cliente-nome {
+  grid-area: nome;
+  min-width: 0;
+}
+
+.ac-cliente-nome b {
+  display: block;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.ac-cliente-nome span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ac-cliente-dados {
+  grid-area: dados;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.ac-cliente-dados .ac-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+}
+
+.ac-cliente-situacao {
+  grid-area: situacao;
+  justify-self: end;
+}
+
+.ac-cliente-acoes {
+  grid-area: acoes;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ac-cliente-acoes:empty {
+  display: none;
+}
+
+.ac-paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+@media (min-width: 900px) {
+  .ac-equipe {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .ac-equipe-topo {
+    grid-column: 1 / -1;
+    padding: 12px 24px;
+    border-radius: 0;
+  }
+
+  .ac-equipe-nav {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    border-top: 0;
+    background: none;
+    padding: 24px 12px;
+  }
+
+  .ac-equipe-nav ul {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ac-equipe-aba {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+
+  .ac-equipe-aba:hover {
+    background: var(--paper);
+  }
+
+  .ac-equipe-aba[aria-current='page'] {
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .ac-equipe-conteudo {
+    padding: 24px 24px 48px 0;
+  }
+
+  .ac-equipe-filtros {
+    margin: 0;
+    padding: 0;
+    flex-wrap: wrap;
+  }
+
+  .ac-equipe-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .ac-cliente {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.6fr) 190px 210px;
+    grid-template-areas: 'nome dados situacao acoes';
+    padding: 8px 14px;
+  }
+
+  .ac-cliente-situacao {
+    justify-self: start;
+  }
+
+  .ac-cliente-acoes {
+    justify-content: flex-end;
+  }
+
+  .ac-cliente-acoes:empty {
+    display: flex;
+  }
+}

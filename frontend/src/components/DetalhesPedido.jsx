@@ -1,36 +1,86 @@
-import { formatarCelular, formatarCpf, formatarDataHora, formatarMoeda } from '../utils/formatar'
+import Icone from '../ui/Icone'
+import NumeroFrota from '../ui/NumeroFrota'
+import { rotuloDia } from '../utils/datas'
+import { linhasDoPedido } from '../utils/equipe'
+import { formatarCelular } from '../utils/formatar'
+import { contaDiarias, mascararCpf } from '../utils/pedido'
+import { primeiroNome } from '../utils/vitrine'
+import { linkWhatsApp } from '../utils/whatsapp'
 import StatusBadge from './StatusBadge'
 
-// Parte de cima do cartão de um pedido (usada pelo cliente e pela equipe)
-function DetalhesPedido({ pedido, mostrarCliente }) {
+// Etiqueta ao lado do nome quando o cadastro do cliente ainda não está aprovado
+const SITUACAO_DO_CLIENTE = {
+  AGUARDANDO: { texto: 'Cliente novo', icone: 'relogio' },
+  BLOQUEADO: { texto: 'Cliente bloqueado', icone: 'alerta' },
+}
+
+// Parte de cima do cartão de um pedido na área da equipe: carro, status, cliente, datas, total e caução.
+// nomeLocadora entra na mensagem pronta do WhatsApp.
+function DetalhesPedido({ pedido, nomeLocadora }) {
+  const etiqueta = SITUACAO_DO_CLIENTE[pedido.situacaoCliente]
+  const linhas = linhasDoPedido(pedido)
+  const linhaDoTotal = contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria)
+  const recado =
+    'Olá, ' + primeiroNome(pedido.clienteNome) + '! Aqui é da ' + (nomeLocadora || 'locadora') +
+    ', sobre o seu pedido nº ' + pedido.id + '.'
+
   return (
     <>
-      <div className="pedido-topo">
-        <strong>
-          Pedido #{pedido.id} — {pedido.automovelDescricao}
-        </strong>
+      <div className="ac-aluguel-topo">
+        <NumeroFrota numero={pedido.numeroFrota} categoria={pedido.categoria} comCategoria />
         <StatusBadge status={pedido.status} />
       </div>
 
-      <div className="pedido-detalhes">
-        {mostrarCliente && (
-          <span>
-            Cliente: {pedido.clienteNome} — CPF {formatarCpf(pedido.clienteCpf)} — {formatarCelular(pedido.clienteCelular)}
-          </span>
-        )}
-        <span>Retirada: {formatarDataHora(pedido.retirada)}</span>
-        <span>Devolução prevista: {formatarDataHora(pedido.devolucao)}</span>
-        {pedido.devolucaoReal && <span>Devolvido em: {formatarDataHora(pedido.devolucaoReal)}</span>}
-        <span>
-          {pedido.quantidadeDiarias} {pedido.quantidadeDiarias === 1 ? 'diária' : 'diárias'} de{' '}
-          {formatarMoeda(pedido.valorDiaria)}
-        </span>
-        <span>
-          <strong>Total: {formatarMoeda(pedido.valorTotal)}</strong>
-        </span>
-        {pedido.observacao && <span>Obs.: {pedido.observacao}</span>}
-        {pedido.parecer && <span>Parecer: {pedido.parecer}</span>}
+      <h2 className="ac-aluguel-nome">{pedido.automovelDescricao}</h2>
+      <p className="ac-aluguel-numero">
+        Pedido nº {pedido.id}
+        {pedido.criadoEm && ' · feito em ' + rotuloDia(pedido.criadoEm)}
+      </p>
+
+      <div className="ac-pedido-cliente">
+        <div className="ac-pedido-cliente-nome">
+          <b>{pedido.clienteNome}</b>
+          {etiqueta && (
+            <span className="ac-etiqueta-cliente">
+              <Icone nome={etiqueta.icone} tamanho={14} />
+              {etiqueta.texto}
+            </span>
+          )}
+        </div>
+        <p>
+          CPF {mascararCpf(pedido.clienteCpf)} ·{' '}
+          <a
+            className="ac-link"
+            href={linkWhatsApp(pedido.clienteCelular, recado)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {formatarCelular(pedido.clienteCelular)}
+          </a>
+        </p>
       </div>
+
+      <dl className="ac-aluguel-linhas">
+        {linhas.map(([rotulo, valor]) => (
+          <div key={rotulo}>
+            <dt>{rotulo}</dt>
+            <dd className={rotulo === linhaDoTotal ? 'ac-aluguel-total' : undefined}>{valor}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {pedido.observacao && (
+        <p className="ac-aluguel-parecer">
+          <b>Observação do cliente</b>
+          {pedido.observacao}
+        </p>
+      )}
+      {pedido.parecer && (
+        <p className="ac-aluguel-parecer">
+          <b>Recado da equipe</b>
+          {pedido.parecer}
+        </p>
+      )}
     </>
   )
 }
