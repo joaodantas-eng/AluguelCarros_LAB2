@@ -196,7 +196,7 @@ O preço é tipografia de primeira classe: Sora em peso 800 com algarismos tabul
 Uma paleta de balcão: neutros frios e limpos, uma cor de marca trocável por locadora e três cores de etiqueta saturadas e fixas.
 
 ### Primary
-- **Azul da Locadora** (`brand`, padrão): topo da vitrine, barra das telas internas, botão principal, anel de foco, links, aba ativa, ícone do aviso. É o valor padrão de uma configuração por locadora; o build demonstra também **Vermelho** (`#C8102E`, deep `#9E0C24`, soft `#FADDE2`, on-brand-2 `#FFE6EA`) e **Petróleo** (`#0F5E66`, deep `#0A474D`, soft `#D6ECEE`, on-brand-2 `#DDF0F2`) via `[data-brand]`.
+- **Azul da Locadora** (`brand`, padrão): topo da vitrine, barra das telas internas, botão principal, anel de foco, links, aba ativa, ícone do aviso. É o valor padrão de uma configuração por locadora; a locadora escolhe uma de seis cores (enum `CorLocadora`) e o front aplica as variáveis de CSS. Além do Azul: **Vermelho** (`#C8102E`, deep `#9E0C24`, soft `#FADDE2`, on-brand-2 `#FFE6EA`), **Petróleo** (`#0F5E66`, deep `#0A474D`, soft `#D6ECEE`, on-brand-2 `#DDF0F2`), **Verde** (`#1B7A3E`, deep `#14602F`, soft `#D8EFE0`, on-brand-2 `#E0F3E6`), **Roxo** (`#6B3FC4`, deep `#5530A0`, soft `#E7DDFA`, on-brand-2 `#EDE5FB`) e **Grafite** (`#3A4350`, deep `#2A313B`, soft `#E0E4EA`, on-brand-2 `#E8EBF0`).
 - **Azul Profundo** (`brand-deep`): hover do botão principal. Cada locadora fornece o seu.
 - **Azul Névoa** (`brand-soft`): fundo do aviso "Você ainda não paga nada" e halo de foco de campos.
 - **Branco sobre Marca** (`on-brand`) e **Névoa sobre Marca** (`on-brand-2`): texto e texto secundário dentro do topo.

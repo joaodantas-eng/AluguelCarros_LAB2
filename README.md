@@ -65,6 +65,27 @@ O sistema é dividido em dois subsistemas: **gestão de pedidos e contratos** (b
 > **Sobre a tela de automóveis:** chegamos a desenvolver uma tela para os agentes cadastrarem, editarem e excluírem automóveis, mas por causa do prazo de entrega do trabalho decidimos retirá-la da versão final do front-end, para manter o escopo enxuto e focado no que o enunciado pede. As rotas desse cadastro continuam no back-end (`/api/agente/automoveis`) e podem ser usadas por uma tela futura.
 - 👥 **Clientes:** agentes consultam os clientes e a renda total de cada um.
 
+### 🆕 Telas da etapa 2 (visual novo)
+
+**Vitrine do cliente** (`/l/{slug}`), no visual de chaveiros:
+- início com as categorias e os carros em destaque, lista por categoria e página do carro com galeria de fotos;
+- revisão do pedido (com cadastro na hora), pedido enviado, ajuda da locadora, entrar, cadastro, meus pedidos e perfil.
+
+**Área da equipe** (`/equipe`, entrada em `/equipe/entrar`):
+- **Pedidos:** avaliar, registrar retirada e devolução, cancelar;
+- **Clientes:** aprovar ou bloquear;
+- **Frota:** cadastrar carro, enviar até 8 fotos (a primeira é a capa), reordenar, desativar e reativar (reativar é só do dono);
+- **Locadora:** nome, contato, endereço, intervalo entre aluguéis, regras do aluguel, logo e cor.
+
+**Modo de aprovação** (escolhido na tela Locadora, enum `ModoAprovacao`):
+- `POR_PEDIDO` ("Pedido por pedido"): a equipe aprova cada pedido;
+- `POR_CLIENTE` ("Aprovar o cliente uma vez"): depois de aprovado, os pedidos do cliente já saem aprovados;
+- `MISTO` ("Misto"): como o anterior, mas carros marcados com "Precisa de aprovação própria" pedem aprovação toda vez.
+
+**Cor da locadora:** uma destas seis (enum `CorLocadora`): Azul (padrão), Vermelho, Petróleo, Verde, Roxo e Grafite.
+
+**Fotos e logo:** só JPEG, PNG ou WebP (conferidos pelos bytes do arquivo). Foto de carro até 5 MB, até 8 por carro; logo até 1 MB. O site nunca guarda documento pessoal.
+
 Fluxo de status do pedido:
 
 ```
@@ -82,7 +103,7 @@ EM_ANALISE ──(agente aprova)──> APROVADO ──(agente executa contrato)
 - **Biblioteca:** React 19
 - **Rotas:** React Router
 - **Build Tool:** Vite
-- **Estilização:** CSS puro, paleta preto e vermelho, com componentes do meu portfólio (Lab01): menu em pílulas, título com barrinha, cartões com faixa e link animado
+- **Estilização:** CSS puro, com o visual novo da etapa 2 (sistema em [`DESIGN.md`](DESIGN.md)): fonte Sora, carros como chaveiros e a cor da marca trocável por locadora
 - **Ícones:** SVG no estilo [Lucide](https://lucide.dev/) (componente `Icone.jsx`)
 - **Comunicação com a API:** `fetch` (arquivo `src/services/api.js`)
 
@@ -90,7 +111,7 @@ EM_ANALISE ──(agente aprova)──> APROVADO ──(agente executa contrato)
 - **Linguagem:** Java (JDK 25)
 - **Framework:** Spring Boot 4.0.x (Spring MVC, Spring Data JPA, Spring Security, Bean Validation)
 - **Build e dependências:** Apache Maven
-- **Banco de dados:** Supabase (PostgreSQL)
+- **Banco de dados:** PostgreSQL (hoje local; o Supabase fica para quando o produto for vendido)
 - **ORM:** Hibernate (JPA)
 - **Autenticação:** Spring Security com HTTP Basic + BCrypt
 
@@ -112,7 +133,7 @@ Pacotes de apoio: `dto` (dados de entrada/saída da API, sem expor a senha), `ex
 
 **Autenticação:** a tela de login envia `login:senha` em Base64 para `GET /api/auth/me`. Se estiver certo, o front guarda essas credenciais e as manda no cabeçalho `Authorization: Basic ...` em todas as próximas requisições. O Spring Security confere a senha e libera as rotas de acordo com o perfil (`/api/cliente/**` só para CLIENTE e `/api/agente/**` só para AGENTE).
 
-**Integração front ↔ back:** o Vite redireciona tudo que começa com `/api` para `http://localhost:8080` (proxy em `vite.config.js`), então não há problema de CORS no desenvolvimento.
+**Integração front ↔ back:** o Vite redireciona tudo que começa com `/api` para `http://127.0.0.1:8080`, ou para a porta de `API_PORT` (proxy em `vite.config.js`), então não há problema de CORS no desenvolvimento.
 
 ---
 
@@ -132,30 +153,27 @@ Todas as versões dos diagramas estão em [`docs/diagramas`](docs/diagramas), ju
 - **JDK 25** (ex.: Eclipse Temurin 25)
 - **Apache Maven 3.9+**
 - **Node.js** 20.19+ ou 22.12+ (com npm)
-- Uma conta gratuita no **Supabase** com um projeto criado
+- **PostgreSQL** (local, ver "Banco local" abaixo). Uma conta no **Supabase** só será necessária quando o produto for vendido
 
 ### 🔑 Variáveis de Ambiente (back-end)
 
-Copie `backend/.env.example` para `backend/.env` e preencha com os dados do Supabase (**Connect → Session pooler**):
+Crie o arquivo `backend/.env` (ele está no `.gitignore`). Os nomes das variáveis:
 
-| Variável | Exemplo |
+| Variável | Para que serve |
 |---|---|
-| `SUPABASE_DB_URL` | `jdbc:postgresql://aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require` |
-| `SUPABASE_DB_USER` | `postgres.abcdefghijklmnop` |
-| `SUPABASE_DB_PASSWORD` | senha do banco definida ao criar o projeto |
+| `JWT_SECRET` | segredo do token de login (gere com `openssl rand -base64 48`); vale em qualquer banco |
+| `SUPABASE_DB_URL` | endereço JDBC do banco no Supabase (só quando usar o Supabase) |
+| `SUPABASE_DB_USER` | usuário do banco no Supabase |
+| `SUPABASE_DB_PASSWORD` | senha do banco no Supabase |
+| `FIPE_TOKEN` | token da API da FIPE (nomes e códigos dos carros) |
 
 > [!IMPORTANT]
 > O arquivo `.env` está no `.gitignore` e **não** deve ir para o GitHub.
 
 ### 🗄️ Banco de dados
-Não é preciso criar tabelas manualmente: o Hibernate cria tudo na primeira execução (`spring.jpa.hibernate.ddl-auto=update`). Também são criados automaticamente 2 agentes e 4 automóveis para teste:
+Hoje o projeto usa o **PostgreSQL local**, com o perfil `local` (veja "Banco local" abaixo). O **Supabase** fica para quando o produto for vendido; nesse caso basta preencher as variáveis `SUPABASE_DB_*` e subir sem o perfil `local`.
 
-| Login | Senha | Perfil |
-|---|---|---|
-| `locadora` | `123456` | Agente — Empresa |
-| `banco` | `123456` | Agente — Banco |
-
-Clientes são criados pela tela **Cadastre-se**.
+As tabelas são criadas pelas migrações do Flyway em `backend/src/main/resources/db/migration` (V1 a V5). Os dados de exemplo (V900, em `db/dev`) só entram no perfil `dev`. Não é preciso criar tabelas à mão.
 
 ### 🧪 Dados de exemplo (perfil dev)
 
@@ -166,7 +184,7 @@ cd backend
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-Isso carrega a **Locadora Estrela** (fictícia), com 8 carros. Endereço da vitrine: slug `estrela`.
+Isso carrega a **Locadora Estrela** (fictícia), com 8 carros. Para usar o banco local, junte o perfil `local`: `-Dspring-boot.run.profiles=dev,local`. Endereço da vitrine: slug `estrela`.
 
 | Perfil | Login | Senha |
 |---|---|---|
@@ -176,7 +194,7 @@ Isso carrega a **Locadora Estrela** (fictícia), com 8 carros. Endereço da vitr
 
 Esses dados existem **apenas no perfil dev**; no perfil padrão (produção) nada disso é criado.
 
-#### Banco local (sem Supabase)
+#### Banco local (sem Supabase, o que usamos hoje)
 
 Para rodar tudo na própria máquina, com PostgreSQL instalado pelo Homebrew:
 
@@ -188,7 +206,7 @@ cd backend
 mvn spring-boot:run -Dspring-boot.run.profiles=dev,local
 ```
 
-O perfil `local` usa `jdbc:postgresql://localhost:5432/alugacar` com o usuário do sistema. O `backend/.env` ainda precisa ter `JWT_SECRET` (gere com `openssl rand -base64 48`).
+O perfil `local` usa `jdbc:postgresql://localhost:5432/alugacar` com o usuário do sistema. O `backend/.env` ainda precisa ter `JWT_SECRET`.
 
 ### ⚡ Como executar
 
@@ -207,6 +225,18 @@ npm run dev
 ```
 Aplicação em `http://localhost:5173`.
 
+**Se a porta 8080 estiver ocupada** (por outro projeto, por exemplo), suba o back-end em outra porta e diga ao proxy do Vite qual é, com a variável `API_PORT` (padrão 8080):
+
+```bash
+# Terminal 1
+cd backend
+mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
+
+# Terminal 2
+cd frontend
+API_PORT=8081 npm run dev
+```
+
 ---
 
 ## 🔌 Rotas da API
@@ -220,6 +250,16 @@ Aplicação em `http://localhost:5173`.
 | PUT | `/api/cliente/pedidos/{id}` | cliente | Modificar pedido |
 | PATCH | `/api/cliente/pedidos/{id}/cancelar` | cliente | Cancelar pedido |
 | GET | `/api/automoveis` | logado | Listar automóveis |
+| GET | `/api/l/{slug}/fotos/{fotoId}` | público | Foto de um carro da locadora (404 se não for dela) |
+| GET | `/api/l/{slug}/logo` | público | Logo da locadora |
+| POST | `/api/locadora/automoveis/{id}/fotos` | equipe | Enviar foto do carro (campo `arquivo`) |
+| PUT | `/api/locadora/automoveis/{id}/fotos/ordem` | equipe | Reordenar as fotos (a primeira é a capa) |
+| DELETE | `/api/locadora/automoveis/{id}/fotos/{fotoId}` | equipe | Apagar uma foto |
+| POST | `/api/locadora/automoveis/{id}/reativar` | dono | Reativar carro desativado |
+| GET / PUT | `/api/locadora/configuracoes` | equipe | Ler e salvar as configurações (cor, modo de aprovação, regras) |
+| GET | `/api/locadora/configuracoes/cores` | equipe | As cores que a locadora pode escolher |
+| PUT / DELETE | `/api/locadora/configuracoes/logo` | equipe | Enviar, trocar ou remover o logo (campo `arquivo`) |
+| PATCH | `/api/locadora/clientes/{id}/situacao` | equipe | Aprovar ou bloquear cliente |
 | POST / PUT / DELETE | `/api/agente/automoveis[/{id}]` | agente | Manter automóveis (sem tela no front-end, ver observação acima) |
 | GET | `/api/agente/clientes` | agente | Listar clientes |
 | GET | `/api/agente/pedidos` | agente | Listar todos os pedidos |
