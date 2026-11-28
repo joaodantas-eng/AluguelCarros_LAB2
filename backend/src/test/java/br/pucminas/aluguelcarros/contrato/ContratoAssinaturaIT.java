@@ -15,6 +15,8 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -165,6 +167,65 @@ class ContratoAssinaturaIT {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("RETIRADO"))
             .andExpect(jsonPath("$.situacaoContrato").value("COMPLETO"));
+    }
+
+    @Test
+    void envioDoClienteDepoisDeCompletoNaoMudaOHashFinal() throws Exception {
+        byte[] doCliente = PdfAssinadoDeTeste.assinar(gerar());
+        mvc.perform(enviarCliente(doCliente)).andExpect(status().isOk());
+        byte[] finalAssinado = PdfAssinadoDeTeste.assinar(doCliente);
+        mvc.perform(enviarEquipe(finalAssinado, tokenAtendente)).andExpect(status().isOk());
+
+        mvc.perform(enviarCliente(doCliente))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("O contrato deste pedido já está completo"));
+        ContratoLocacao c = contratos.findByPedidoId(pedido.getId()).orElseThrow();
+        assertThat(c.getSituacao()).isEqualTo(SituacaoContrato.COMPLETO);
+        assertThat(c.getHashFinal()).isEqualTo(ContratoService.sha256(finalAssinado));
+        assertThat(c.getPdfFinal()).isEqualTo(finalAssinado);
+    }
+
+    /**
+     * Cliente reenvia o mesmo arquivo no mesmo instante em que a equipe envia o final. Qualquer que seja a
+     * ordem, o resultado tem de ser COMPLETO com o PDF final: sem a trava da linha, o commit do cliente
+     * podia voltar a situação para ASSINADO_CLIENTE e apagar o final.
+     */
+    @Test
+    void envioDoClienteEDaEquipeAoMesmoTempoNaoDesfazOCompleto() throws Exception {
+        byte[] doCliente = PdfAssinadoDeTeste.assinar(gerar());
+        mvc.perform(enviarCliente(doCliente)).andExpect(status().isOk());
+        byte[] finalAssinado = PdfAssinadoDeTeste.assinar(doCliente);
+
+        for (int rodada = 0; rodada < 30; rodada++) {
+            ContratoLocacao antes = contratos.findByPedidoId(pedido.getId()).orElseThrow();
+            antes.setSituacao(SituacaoContrato.ASSINADO_CLIENTE);
+            antes.setPdfCliente(doCliente);
+            antes.setPdfFinal(null);
+            antes.setHashFinal(null);
+            contratos.save(antes);
+
+            CountDownLatch largada = new CountDownLatch(1);
+            CompletableFuture<Integer> cliente = CompletableFuture.supplyAsync(() -> codigoHttp(largada, enviarCliente(doCliente)));
+            CompletableFuture<Integer> equipe = CompletableFuture.supplyAsync(
+                    () -> codigoHttp(largada, enviarEquipe(finalAssinado, tokenAtendente)));
+            largada.countDown();
+
+            assertThat(equipe.get()).isEqualTo(200);
+            assertThat(cliente.get()).isIn(200, 400);
+            ContratoLocacao depois = contratos.findByPedidoId(pedido.getId()).orElseThrow();
+            assertThat(depois.getSituacao()).as("rodada %d", rodada).isEqualTo(SituacaoContrato.COMPLETO);
+            assertThat(depois.getHashFinal()).isEqualTo(ContratoService.sha256(finalAssinado));
+            assertThat(depois.getPdfFinal()).isEqualTo(finalAssinado);
+        }
+    }
+
+    private int codigoHttp(CountDownLatch largada, AbstractMockHttpServletRequestBuilder<?> requisicao) {
+        try {
+            largada.await();
+            return mvc.perform(requisicao).andReturn().getResponse().getStatus();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test

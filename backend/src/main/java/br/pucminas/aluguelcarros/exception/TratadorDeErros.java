@@ -4,6 +4,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -92,6 +93,19 @@ public class TratadorDeErros {
             mensagem = "A foto pode ter no máximo 5 MB";
         }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("mensagem", mensagem));
+    }
+
+    // Duas pessoas mexeram no mesmo contrato ao mesmo tempo
+    @ExceptionHandler(ConflitoException.class)
+    public ResponseEntity<Map<String, String>> conflito(ConflitoException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensagem", e.getMessage()));
+    }
+
+    // A trava da linha do contrato não saiu a tempo (outra pessoa estava gravando)
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, String>> travaOcupada(PessimisticLockingFailureException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensagem",
+                "Outra pessoa alterou este contrato agora. Atualize a página e tente de novo."));
     }
 
     // Duas pessoas mexeram no mesmo pedido ao mesmo tempo (@Version)

@@ -17,6 +17,7 @@ import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Map;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 import br.pucminas.aluguelcarros.contrato.LeitorAssinaturas.Conferencia;
 import br.pucminas.aluguelcarros.dto.PedidoResponse;
 
+import br.pucminas.aluguelcarros.exception.ConflitoException;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Automovel;
@@ -51,6 +53,7 @@ public class ContratoService {
     static final String JA_COMPLETO = "O contrato deste pedido já está completo";
     static final String NAO_CONFERE = "Este arquivo não é o contrato deste pedido. "
             + "Baixe o contrato de novo e assine esse arquivo.";
+    static final String CONFLITO = "Outra pessoa alterou este contrato agora. Atualize a página e tente de novo.";
     static final String SO_APROVADO = "O contrato só pode ser assinado em pedidos aprovados";
 
     private final ContratoRepository contratos;
@@ -92,7 +95,7 @@ public class ContratoService {
             throw new RegraNegocioException("Informe o RG");
         }
 
-        ContratoLocacao contrato = contratos.findByPedidoId(pedidoId).orElse(null);
+        ContratoLocacao contrato = contratos.travarPorPedido(pedidoId).orElse(null);
         if (contrato != null && (contrato.getSituacao() == SituacaoContrato.COMPLETO
                 || contrato.getSituacao() == SituacaoContrato.ASSINADO_BALCAO
                 || contrato.getHashFinal() != null)) {
@@ -124,7 +127,7 @@ public class ContratoService {
         Cliente c = pedido.getCliente();
         contrato.setClienteNome(c.getNome());
         contrato.setClienteCpf(c.getCpf());
-        contratos.save(contrato);
+        gravar(contrato);
         return pdf;
     }
 
@@ -135,7 +138,7 @@ public class ContratoService {
     public PedidoResponse enviarDoCliente(UsuarioLogado cliente, Long pedidoId, MultipartFile arquivo) {
         PedidoAluguel pedido = pedidos.findByIdAndClienteId(pedidoId, cliente.usuarioId())
                 .orElseThrow(() -> new NaoEncontradoException("Pedido não encontrado"));
-        ContratoLocacao contrato = contratos.findByPedidoId(pedidoId).orElse(null);
+        ContratoLocacao contrato = contratos.travarPorPedido(pedidoId).orElse(null);
         if (contrato != null && completo(contrato)) {
             throw new RegraNegocioException(JA_COMPLETO);
         }
@@ -161,7 +164,8 @@ public class ContratoService {
     @Transactional
     public PedidoResponse enviarDaEquipe(UsuarioLogado equipe, Long pedidoId, MultipartFile arquivo) {
         PedidoAluguel pedido = daLocadora(equipe, pedidoId);
-        ContratoLocacao contrato = contratos.findByLocadoraIdAndPedidoId(equipe.locadoraId(), pedidoId).orElse(null);
+        ContratoLocacao contrato = contratos.travarPorPedido(pedidoId)
+                .filter(c -> c.getLocadoraId().equals(equipe.locadoraId())).orElse(null);
         if (contrato != null && completo(contrato)) {
             throw new RegraNegocioException(JA_COMPLETO);
         }
@@ -191,7 +195,8 @@ public class ContratoService {
     @Transactional
     public PedidoResponse marcarBalcao(UsuarioLogado equipe, Long pedidoId) {
         PedidoAluguel pedido = daLocadora(equipe, pedidoId);
-        ContratoLocacao contrato = contratos.findByLocadoraIdAndPedidoId(equipe.locadoraId(), pedidoId).orElse(null);
+        ContratoLocacao contrato = contratos.travarPorPedido(pedidoId)
+                .filter(c -> c.getLocadoraId().equals(equipe.locadoraId())).orElse(null);
         if (contrato != null && completo(contrato)) {
             throw new RegraNegocioException(JA_COMPLETO);
         }
@@ -206,7 +211,7 @@ public class ContratoService {
         contrato.setBalcaoEm(LocalDateTime.now(relogio));
         contrato.setSituacao(SituacaoContrato.ASSINADO_BALCAO);
         completar(contrato, pedido);
-        contratos.save(contrato);
+        gravar(contrato);
         return PedidoResponse.paraEquipe(pedido, ResumoContrato.de(contrato));
     }
 
@@ -241,6 +246,18 @@ public class ContratoService {
     }
 
     // ---------- apoio das assinaturas ----------
+
+    /**
+     * Grava já mandando ao banco. Linha existente está travada (travarPorPedido); a primeira linha de um
+     * pedido não tem o que travar, e duas criações ao mesmo tempo esbarram no UNIQUE(pedido_id): vira 409.
+     */
+    private void gravar(ContratoLocacao contrato) {
+        try {
+            contratos.saveAndFlush(contrato);
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflitoException(CONFLITO);
+        }
+    }
 
     private static boolean completo(ContratoLocacao c) {
         return c.getSituacao() == SituacaoContrato.COMPLETO || c.getSituacao() == SituacaoContrato.ASSINADO_BALCAO
