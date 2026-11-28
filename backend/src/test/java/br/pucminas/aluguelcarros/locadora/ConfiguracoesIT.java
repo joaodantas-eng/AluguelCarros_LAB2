@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import br.pucminas.aluguelcarros.contrato.ModeloContrato;
 import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PapelFuncionario;
@@ -135,15 +136,95 @@ class ConfiguracoesIT {
             .andExpect(jsonPath("$.logoUrl").value((Object) null));
     }
 
+    @Test
+    void donoNaoSalvaModeloComCampoDesconhecido() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, ", \"modeloContrato\":\"Email: {cliente.email}\"")))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Campo desconhecido no contrato: {cliente.email}"));
+    }
+
+    @Test
+    void donoSalvaModeloValidoEOGetDevolveOTexto() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, ", \"modeloContrato\":\"Contrato de {cliente.nome}\"")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.modeloContrato").value("Contrato de {cliente.nome}"))
+            .andExpect(jsonPath("$.modeloContratoPadrao").value(false));
+
+        mvc.perform(comToken(get("/api/locadora/configuracoes"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.modeloContrato").value("Contrato de {cliente.nome}"))
+            .andExpect(jsonPath("$.modeloContratoPadrao").value(false));
+    }
+
+    @Test
+    void salvarOTextoPadraoVoltaAoPadrao() throws Exception {
+        locadora.setModeloContrato("Contrato de {cliente.nome}");
+        locadoras.save(locadora);
+
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, ", \"modeloContrato\":" + json.writeValueAsString(ModeloContrato.padrao()))))
+            .andExpect(status().isOk());
+
+        assertThat(locadoras.findById(locadora.getId()).orElseThrow().getModeloContrato()).isNull();
+        mvc.perform(comToken(get("/api/locadora/configuracoes"), tokenDono))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.modeloContratoPadrao").value(true))
+            .andExpect(jsonPath("$.modeloContrato").value(ModeloContrato.padrao()));
+    }
+
+    @Test
+    void modeloENuloNaRequisicaoNaoMudaONadaDoQueJaEstaSalvo() throws Exception {
+        locadora.setModeloContrato("Contrato de {cliente.nome}");
+        locadora.setExigirContrato(false);
+        locadoras.save(locadora);
+
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("AZUL", "POR_PEDIDO", null)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.modeloContrato").value("Contrato de {cliente.nome}"))
+            .andExpect(jsonPath("$.modeloContratoPadrao").value(false))
+            .andExpect(jsonPath("$.exigirContrato").value(false));
+    }
+
+    @Test
+    void atendenteRecebeOContratoPadrao() throws Exception {
+        mvc.perform(comToken(get("/api/locadora/configuracoes/contrato/padrao"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.texto").value(ModeloContrato.padrao()));
+    }
+
+    @Test
+    void exigirContratoComecaLigadoEPodeSerDesligado() throws Exception {
+        mvc.perform(comToken(get("/api/locadora/configuracoes"), tokenDono))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.exigirContrato").value(true))
+            .andExpect(jsonPath("$.modeloContratoPadrao").value(true))
+            .andExpect(jsonPath("$.modeloContrato").value(ModeloContrato.padrao()));
+
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, ", \"exigirContrato\":false")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.exigirContrato").value(false));
+
+        mvc.perform(comToken(get("/api/locadora/configuracoes"), tokenDono))
+            .andExpect(jsonPath("$.exigirContrato").value(false));
+    }
+
     private static MockHttpServletRequestBuilder comToken(MockHttpServletRequestBuilder requisicao, String token) {
         return requisicao.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON);
     }
 
     private static String configJson(String cor, String modo, String regras) {
+        return configJson(cor, modo, regras, "");
+    }
+
+    // extra: campos a mais no JSON, já com a vírgula na frente
+    private static String configJson(String cor, String modo, String regras, String extra) {
         return "{\"nome\":\"Config Teste\",\"cor\":\"" + cor + "\",\"modoAprovacao\":\"" + modo + "\","
                 + "\"regrasAluguel\":" + (regras == null ? "null" : "\"" + regras + "\"") + ","
                 + "\"endereco\":\"Rua Nova, 10\",\"telefone\":\"3133334444\",\"whatsapp\":\"31988887777\","
-                + "\"intervaloEntreAlugueisDias\":1}";
+                + "\"intervaloEntreAlugueisDias\":1" + extra + "}";
     }
 
     // Contraste WCAG entre duas cores #RRGGBB

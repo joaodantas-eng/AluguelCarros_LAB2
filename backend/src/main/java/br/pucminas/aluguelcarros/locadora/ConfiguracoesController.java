@@ -35,6 +35,11 @@ public class ConfiguracoesController {
         return service.cores();
     }
 
+    @GetMapping("/contrato/padrao")
+    public ContratoPadraoResponse contratoPadrao() {
+        return service.contratoPadrao();
+    }
+
     @PutMapping
     @PreAuthorize("hasRole('DONO')")
     public ConfiguracoesResponse atualizar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ConfiguracoesRequest dados) {

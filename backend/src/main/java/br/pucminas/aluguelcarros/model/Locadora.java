@@ -67,6 +67,14 @@ public class Locadora {
     @Column(nullable = false)
     private boolean ativa = true;
 
+    // Se o aluguel só segue com o contrato assinado
+    @Column(nullable = false)
+    private boolean exigirContrato = true;
+
+    // Texto próprio do contrato; nulo quer dizer "usa o contrato padrão do site"
+    @Column(columnDefinition = "text")
+    private String modeloContrato;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -108,4 +116,10 @@ public class Locadora {
 
     public boolean isAtiva() { return ativa; }
     public void setAtiva(boolean ativa) { this.ativa = ativa; }
+
+    public boolean isExigirContrato() { return exigirContrato; }
+    public void setExigirContrato(boolean exigirContrato) { this.exigirContrato = exigirContrato; }
+
+    public String getModeloContrato() { return modeloContrato; }
+    public void setModeloContrato(String modeloContrato) { this.modeloContrato = modeloContrato; }
 }

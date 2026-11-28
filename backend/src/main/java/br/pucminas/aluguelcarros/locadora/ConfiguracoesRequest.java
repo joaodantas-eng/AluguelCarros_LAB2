@@ -16,5 +16,9 @@ public record ConfiguracoesRequest(
         @NotBlank(message = "Informe o endereço") @Size(max = 500, message = "O endereço pode ter no máximo 500 caracteres") String endereco,
         @NotBlank(message = "Informe o telefone") @Size(max = 30, message = "O telefone pode ter no máximo 30 caracteres") String telefone,
         @NotBlank(message = "Informe o WhatsApp") @Size(max = 30, message = "O WhatsApp pode ter no máximo 30 caracteres") String whatsapp,
-        @NotNull(message = "Informe o intervalo entre aluguéis") @Min(value = 0, message = "O intervalo deve ficar entre 0 e 30 dias") @Max(value = 30, message = "O intervalo deve ficar entre 0 e 30 dias") Integer intervaloEntreAlugueisDias) {
+        @NotNull(message = "Informe o intervalo entre aluguéis") @Min(value = 0, message = "O intervalo deve ficar entre 0 e 30 dias") @Max(value = 30, message = "O intervalo deve ficar entre 0 e 30 dias") Integer intervaloEntreAlugueisDias,
+        // Nulo quer dizer "não muda"
+        Boolean exigirContrato,
+        // Nulo quer dizer "não muda"; texto igual ao padrão volta a usar o padrão
+        String modeloContrato) {
 }

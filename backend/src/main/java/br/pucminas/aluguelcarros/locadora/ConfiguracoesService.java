@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.pucminas.aluguelcarros.contrato.ModeloContrato;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.CorLocadora;
@@ -37,7 +38,23 @@ public class ConfiguracoesService {
         locadora.setTelefone(soDigitos(dados.telefone(), "telefone"));
         locadora.setWhatsapp(soDigitos(dados.whatsapp(), "WhatsApp"));
         locadora.setIntervaloEntreAlugueisDias(dados.intervaloEntreAlugueisDias());
+        if (dados.exigirContrato() != null) {
+            locadora.setExigirContrato(dados.exigirContrato());
+        }
+        if (dados.modeloContrato() != null) {
+            if (dados.modeloContrato().equals(ModeloContrato.padrao())) {
+                locadora.setModeloContrato(null);
+            } else {
+                ModeloContrato.validar(dados.modeloContrato());
+                locadora.setModeloContrato(dados.modeloContrato());
+            }
+        }
         return ConfiguracoesResponse.de(locadoras.save(locadora));
+    }
+
+    /** O contrato padrão do site, para o dono usar de ponto de partida. */
+    public ContratoPadraoResponse contratoPadrao() {
+        return new ContratoPadraoResponse(ModeloContrato.padrao());
     }
 
     /** As cores que o dono pode escolher, na ordem da enum. */

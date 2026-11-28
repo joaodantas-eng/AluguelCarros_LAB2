@@ -1,0 +1,152 @@
+CONTRATO DE LOCAÇÃO DE VEÍCULO POR PRAZO DETERMINADO
+Contrato nº {contrato.codigo}, gerado em {contrato.data}
+Pedido de aluguel nº {pedido.numero}
+
+1. DAS PARTES
+
+LOCADORA: {locadora.nome}, inscrita no CNPJ sob o nº {locadora.cnpj}, com endereço em {locadora.endereco}, doravante chamada simplesmente LOCADORA.
+
+LOCATÁRIO(A): {cliente.nome}, inscrito(a) no CPF sob o nº {cliente.cpf}, portador(a) da Carteira Nacional de Habilitação (CNH) nº {cliente.cnh} e do RG nº {cliente.rg}, residente em {cliente.endereco}, doravante chamado(a) simplesmente LOCATÁRIO(A).
+
+As partes concordam em celebrar este contrato, que se rege pelas cláusulas a seguir e pela legislação brasileira aplicável, em especial o Código Civil e o Código de Defesa do Consumidor.
+
+2. DO OBJETO
+
+2.1. A LOCADORA cede ao(à) LOCATÁRIO(A), em locação temporária, o veículo abaixo descrito:
+- Marca: {carro.marca}
+- Modelo: {carro.modelo}
+- Ano: {carro.ano}
+- Cor: {carro.cor}
+- Placa: {carro.placa}
+- Número da frota: {carro.numeroFrota}
+
+2.2. O veículo é entregue em bom estado de funcionamento, limpeza e conservação, com os documentos e acessórios obrigatórios. O(A) LOCATÁRIO(A) deve conferir o estado do veículo na retirada e avisar de imediato qualquer defeito ou avaria que perceber.
+
+2.3. Itens incluídos no aluguel: {pedido.itensIncluidos}.
+
+3. DO PRAZO E DOS HORÁRIOS
+
+3.1. A locação começa na retirada, em {pedido.retirada}, e termina na devolução, em {pedido.devolucao}, totalizando {pedido.diarias} diária(s).
+
+3.2. A retirada e a devolução ocorrem no endereço da LOCADORA, indicado na cláusula 1, salvo combinação diferente entre as partes, por escrito.
+
+3.3. Cada diária corresponde a um período de 24 horas, contado a partir do horário da retirada.
+
+4. DO PREÇO E DA FORMA DE PAGAMENTO
+
+4.1. O valor da diária é de {pedido.valorDiaria}. O valor total da locação é de {pedido.total}.
+
+4.2. A forma de pagamento (meio, data e eventual parcelamento) é a combinada entre o(a) LOCATÁRIO(A) e a LOCADORA no momento da reserva ou da retirada do veículo.
+
+4.3. Despesas que não estão incluídas no valor da locação, como combustível, pedágios, estacionamento e lavagem, são de responsabilidade do(a) LOCATÁRIO(A).
+
+5. DA CAUÇÃO
+
+5.1. Valor da caução: {pedido.caucao}.
+
+5.2. Quando houver caução, ela garante o cumprimento das obrigações deste contrato. Será devolvida ao(à) LOCATÁRIO(A) após a devolução do veículo e a conferência de seu estado, descontados eventuais valores devidos, como multas, avarias, franquia, combustível faltante e diárias de atraso, que serão informados ao(à) LOCATÁRIO(A).
+
+5.3. Se o valor devido for maior que a caução, o(a) LOCATÁRIO(A) paga a diferença.
+
+6. DO USO DO VEÍCULO E DOS CONDUTORES
+
+6.1. O veículo deve ser usado de forma prudente e somente para fins lícitos, respeitando o Código de Trânsito Brasileiro.
+
+6.2. Só o(a) LOCATÁRIO(A) pode conduzir o veículo, salvo se a LOCADORA autorizar outro condutor por escrito. Todo condutor deve ter CNH válida e compatível com a categoria do veículo.
+
+6.3. É proibido, sem autorização por escrito da LOCADORA:
+a) emprestar, sublocar ou ceder o veículo a terceiros;
+b) usar o veículo em corridas, competições, aprendizado de direção, reboque de outros veículos ou transporte de carga acima do permitido;
+c) dirigir sob efeito de álcool, drogas ou medicamentos que reduzam a capacidade de dirigir;
+d) levar o veículo para fora do território nacional;
+e) fazer qualquer modificação no veículo ou em seus equipamentos;
+f) transportar mais passageiros ou peso do que o limite do veículo.
+
+6.4. O(A) LOCATÁRIO(A) deve manter o veículo trancado e em local seguro quando não estiver em uso.
+
+7. DO COMBUSTÍVEL E DA CONSERVAÇÃO
+
+7.1. O veículo é entregue com certo nível de combustível, registrado na retirada, e deve ser devolvido com o mesmo nível. Se voltar com menos, o(a) LOCATÁRIO(A) paga a diferença, pelo preço do combustível no dia, acrescida de eventual taxa de reabastecimento informada pela LOCADORA.
+
+7.2. O(A) LOCATÁRIO(A) deve usar o combustível indicado pelo fabricante, conferir óleo, água e calibragem dos pneus com regularidade e avisar a LOCADORA sobre qualquer luz de alerta no painel.
+
+7.3. O veículo deve ser devolvido limpo, nas mesmas condições da retirada, ressalvado o desgaste normal do uso. A LOCADORA pode cobrar taxa de limpeza em caso de sujeira excessiva.
+
+7.4. A manutenção preventiva é de responsabilidade da LOCADORA. Danos causados por mau uso, como abastecimento com combustível errado, são de responsabilidade do(a) LOCATÁRIO(A).
+
+8. DAS MULTAS E INFRAÇÕES
+
+8.1. As multas, pontos na carteira e demais penalidades de trânsito referentes ao período da locação são de responsabilidade do(a) LOCATÁRIO(A), mesmo que recebidas depois da devolução.
+
+8.2. A LOCADORA indicará o(a) LOCATÁRIO(A) como condutor infrator ao órgão de trânsito, conforme a lei, e poderá repassar a ele(a) o valor da multa, mais as taxas administrativas cobradas pelo órgão ou informadas à época.
+
+8.3. Pedágios, tarifas de estacionamento e outras cobranças do período também são devidos pelo(a) LOCATÁRIO(A).
+
+9. DAS AVARIAS, DO SINISTRO E DA FRANQUIA
+
+9.1. Em caso de acidente, furto, roubo, incêndio ou qualquer dano ao veículo, o(a) LOCATÁRIO(A) deve:
+a) avisar a LOCADORA imediatamente;
+b) registrar boletim de ocorrência na polícia, quando couber;
+c) não assumir culpa nem fazer acordo com terceiros sem falar com a LOCADORA;
+d) entregar à LOCADORA todos os documentos e informações do ocorrido.
+
+9.2. Os danos ao veículo durante a locação são de responsabilidade do(a) LOCATÁRIO(A), nos limites da franquia ou da cobertura de proteção contratada com a LOCADORA, quando houver. Fora desses limites, ou quando o dano resultar de uso proibido por este contrato, de culpa grave ou de dolo do(a) LOCATÁRIO(A), ele(a) responde pelo valor total do reparo ou do veículo.
+
+9.3. O valor do reparo será comprovado por orçamento ou nota fiscal, e o(a) LOCATÁRIO(A) poderá acompanhar a avaliação do dano.
+
+9.4. Danos que já existiam na retirada e foram registrados pela LOCADORA não são cobrados do(a) LOCATÁRIO(A).
+
+9.5. Durante o período em que o veículo ficar parado para reparo por culpa do(a) LOCATÁRIO(A), a LOCADORA pode cobrar o valor das diárias correspondentes, enquanto o veículo estiver indisponível para outros clientes.
+
+10. DO ATRASO NA DEVOLUÇÃO
+
+10.1. Se o veículo não for devolvido no prazo da cláusula 3, o tempo excedente será cobrado como diária adicional, pelo valor da diária deste contrato, a cada período iniciado de 24 horas.
+
+10.2. O(A) LOCATÁRIO(A) que precisar de mais tempo deve pedir prorrogação à LOCADORA antes do fim do prazo. A prorrogação depende da disponibilidade do veículo e da concordância da LOCADORA.
+
+10.3. Se o veículo não for devolvido e a LOCADORA não conseguir contato com o(a) LOCATÁRIO(A) em tempo razoável, a LOCADORA poderá tomar as medidas legais cabíveis para reaver o veículo, inclusive comunicar o fato às autoridades.
+
+11. DO CANCELAMENTO
+
+11.1. O(A) LOCATÁRIO(A) pode cancelar a reserva antes da retirada, avisando a LOCADORA. Se a LOCADORA cobrar alguma taxa de cancelamento, ela constará nas regras da cláusula 12 ou será informada ao(à) LOCATÁRIO(A) antes da confirmação da reserva.
+
+11.2. O(A) LOCATÁRIO(A) que desistir depois da retirada, ou devolver o veículo antes da data prevista, paga as diárias efetivamente usadas, salvo combinação diferente por escrito.
+
+11.3. A LOCADORA pode cancelar a reserva ou encerrar a locação, devolvendo os valores já pagos pelos dias não usados, nos casos de:
+a) veículo indisponível por motivo de força maior;
+b) documentos do(a) LOCATÁRIO(A) irregulares ou CNH vencida ou suspensa;
+c) descumprimento grave deste contrato pelo(a) LOCATÁRIO(A).
+
+12. DAS REGRAS DA LOCADORA
+
+As regras de aluguel a seguir fazem parte deste contrato. Em caso de conflito com as demais cláusulas, vale a regra mais favorável ao(à) LOCATÁRIO(A) consumidor(a), na forma da lei.
+
+{locadora.regras}
+
+13. DA PROTEÇÃO DE DADOS PESSOAIS
+
+13.1. A LOCADORA trata os dados pessoais do(a) LOCATÁRIO(A) (nome, CPF, CNH, RG e endereço) somente para cumprir este contrato, as obrigações legais e a defesa de seus direitos, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).
+
+13.2. Os dados não serão vendidos nem compartilhados com terceiros, exceto quando a lei exigir ou for necessário para cumprir este contrato, como na indicação de condutor a órgão de trânsito ou no acionamento de seguro.
+
+13.3. O contrato é guardado pelo prazo exigido em lei. Durante esse tempo, o(a) LOCATÁRIO(A) pode pedir à LOCADORA informações sobre o tratamento de seus dados e exercer os demais direitos previstos na lei.
+
+14. DO FORO
+
+Fica eleito o foro da comarca do domicílio do(a) LOCATÁRIO(A) para resolver qualquer questão deste contrato, conforme o Código de Defesa do Consumidor.
+
+15. DAS DISPOSIÇÕES FINAIS
+
+15.1. Este contrato é assinado eletronicamente pelas duas partes, pelo gov.br, e a assinatura eletrônica tem a mesma validade da assinatura de próprio punho, nos termos da Lei nº 14.063/2020.
+
+15.2. O(A) LOCATÁRIO(A) declara que leu e entendeu todas as cláusulas, que as informações que prestou são verdadeiras e que recebeu uma cópia deste contrato.
+
+15.3. Qualquer alteração deste contrato só vale se for feita por escrito e aceita pelas duas partes.
+
+{locadora.nome}, {contrato.data}.
+
+LOCADORA: {locadora.nome} (CNPJ {locadora.cnpj})
+
+LOCATÁRIO(A): {cliente.nome} (CPF {cliente.cpf})
+
+Assinado eletronicamente pelo gov.br pelas duas partes.
