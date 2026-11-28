@@ -3,10 +3,13 @@ package br.pucminas.aluguelcarros.cliente;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.pucminas.aluguelcarros.contrato.ContratoRepository;
+import br.pucminas.aluguelcarros.contrato.ResumoContrato;
 import br.pucminas.aluguelcarros.dto.PedidoResponse;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
@@ -28,13 +31,15 @@ public class PedidoClienteService {
     private final PedidoRepository pedidos;
     private final ClienteRepository clientes;
     private final DisponibilidadeService disponibilidade;
+    private final ContratoRepository contratos;
     private final Clock relogio;
 
     public PedidoClienteService(PedidoRepository pedidos, ClienteRepository clientes,
-            DisponibilidadeService disponibilidade, Clock relogio) {
+            DisponibilidadeService disponibilidade, ContratoRepository contratos, Clock relogio) {
         this.pedidos = pedidos;
         this.clientes = clientes;
         this.disponibilidade = disponibilidade;
+        this.contratos = contratos;
         this.relogio = relogio;
     }
 
@@ -61,13 +66,16 @@ public class PedidoClienteService {
             pedido.setStatus(StatusPedido.EM_ANALISE);
         }
         pedido.setCriadoEm(LocalDateTime.now(relogio));
-        return PedidoResponse.paraCliente(pedidos.save(pedido));
+        // Pedido novo ainda não tem linha de contrato
+        return PedidoResponse.paraCliente(pedidos.save(pedido), null);
     }
 
     @Transactional(readOnly = true)
     public List<PedidoResponse> listar(UsuarioLogado usuario) {
-        return pedidos.findByClienteIdOrderByIdDesc(usuario.usuarioId()).stream()
-                .map(PedidoResponse::paraCliente)
+        List<PedidoAluguel> lista = pedidos.findByClienteIdOrderByIdDesc(usuario.usuarioId());
+        Map<Long, ResumoContrato> porPedido = contratos.resumosPorPedido(lista.stream().map(PedidoAluguel::getId).toList());
+        return lista.stream()
+                .map(p -> PedidoResponse.paraCliente(p, porPedido.get(p.getId())))
                 .toList();
     }
 
@@ -79,7 +87,7 @@ public class PedidoClienteService {
         }
         disponibilidade.reservar(pedido, usuario.locadoraId(), dados.automovelId(), dados.retirada(), dados.devolucao());
         pedido.setObservacao(dados.observacao());
-        return PedidoResponse.paraCliente(pedido);
+        return PedidoResponse.paraCliente(pedido, contratos.resumoDoPedido(pedido.getId()).orElse(null));
     }
 
     @Transactional
@@ -89,7 +97,7 @@ public class PedidoClienteService {
             throw new RegraNegocioException("Só é possível cancelar pedidos em análise");
         }
         pedido.setStatus(StatusPedido.CANCELADO);
-        return PedidoResponse.paraCliente(pedido);
+        return PedidoResponse.paraCliente(pedido, contratos.resumoDoPedido(pedido.getId()).orElse(null));
     }
 
     // O cliente pertence a uma só locadora, então filtrar pelo cliente já isola a locadora

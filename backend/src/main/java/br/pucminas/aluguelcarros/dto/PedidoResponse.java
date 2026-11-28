@@ -2,7 +2,11 @@ package br.pucminas.aluguelcarros.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
+import java.util.Set;
 
+import br.pucminas.aluguelcarros.contrato.ResumoContrato;
+import br.pucminas.aluguelcarros.contrato.SituacaoContrato;
 import br.pucminas.aluguelcarros.model.Automovel;
 import br.pucminas.aluguelcarros.model.Categoria;
 import br.pucminas.aluguelcarros.model.Cliente;
@@ -12,32 +16,48 @@ import br.pucminas.aluguelcarros.model.StatusPedido;
 
 /**
  * Pedido como o front mostra. Os campos do cliente (nome, CPF, celular e situação) vão nulos
- * para o próprio cliente e preenchidos só para a equipe da locadora.
+ * para o próprio cliente e preenchidos só para a equipe da locadora. O hash do contrato final
+ * também só vai para a equipe.
  */
 public record PedidoResponse(Long id, Long automovelId, String automovelDescricao, Integer numeroFrota,
         Categoria categoria, LocalDateTime retirada, LocalDateTime devolucao, LocalDateTime devolucaoReal,
         Integer quantidadeDiarias, BigDecimal valorDiaria, BigDecimal valorTotal, StatusPedido status,
         String observacao, String parecer, LocalDateTime criadoEm, String clienteNome, String clienteCpf,
-        String clienteCelular, SituacaoCliente situacaoCliente, BigDecimal caucao) {
+        String clienteCelular, SituacaoCliente situacaoCliente, BigDecimal caucao,
+        SituacaoContrato situacaoContrato, String codigoContrato, String hashContrato) {
 
-    // Visão do próprio cliente: sem repetir os dados dele
-    public static PedidoResponse paraCliente(PedidoAluguel p) {
-        return montar(p, null);
+    // Status em que o contrato faz parte do pedido
+    private static final Set<StatusPedido> COM_CONTRATO =
+            EnumSet.of(StatusPedido.APROVADO, StatusPedido.RETIRADO, StatusPedido.DEVOLVIDO);
+
+    // Visão do próprio cliente: sem repetir os dados dele. contrato nulo = ainda não há linha na tabela
+    public static PedidoResponse paraCliente(PedidoAluguel p, ResumoContrato contrato) {
+        return montar(p, null, contrato, false);
     }
 
-    // Visão da equipe da locadora: com nome, CPF, celular e situação do cliente
-    public static PedidoResponse paraEquipe(PedidoAluguel p) {
-        return montar(p, p.getCliente());
+    // Visão da equipe da locadora: com nome, CPF, celular e situação do cliente e o hash final
+    public static PedidoResponse paraEquipe(PedidoAluguel p, ResumoContrato contrato) {
+        return montar(p, p.getCliente(), contrato, true);
+    }
+
+    /** Nula quando a locadora não exige contrato ou o pedido não está aprovado, retirado ou devolvido. */
+    public static SituacaoContrato situacaoContrato(PedidoAluguel p, ResumoContrato contrato) {
+        if (!p.getLocadora().isExigirContrato() || !COM_CONTRATO.contains(p.getStatus())) {
+            return null;
+        }
+        return contrato == null ? SituacaoContrato.AGUARDANDO_CLIENTE : contrato.situacao();
     }
 
     // A caução é lida do carro na hora da resposta; os dados do cliente só vão se ele for informado
-    private static PedidoResponse montar(PedidoAluguel p, Cliente cliente) {
+    private static PedidoResponse montar(PedidoAluguel p, Cliente cliente, ResumoContrato contrato, boolean equipe) {
         Automovel a = p.getAutomovel();
         return new PedidoResponse(p.getId(), a.getId(), a.getMarca() + " " + a.getModelo(), a.getNumeroFrota(),
                 a.getCategoria(), p.getRetirada(), p.getDevolucao(), p.getDevolucaoReal(), p.getQuantidadeDiarias(),
                 p.getValorDiaria(), p.getValorTotal(), p.getStatus(), p.getObservacao(), p.getParecer(),
                 p.getCriadoEm(), cliente == null ? null : cliente.getNome(),
                 cliente == null ? null : cliente.getCpf(), cliente == null ? null : cliente.getCelular(),
-                cliente == null ? null : cliente.getSituacao(), a.getCaucao());
+                cliente == null ? null : cliente.getSituacao(), a.getCaucao(),
+                situacaoContrato(p, contrato), contrato == null ? null : contrato.codigo(),
+                equipe && contrato != null ? contrato.hashFinal() : null);
     }
 }

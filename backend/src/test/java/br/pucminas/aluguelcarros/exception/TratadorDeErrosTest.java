@@ -47,4 +47,12 @@ class TratadorDeErrosTest {
         assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(resposta.getBody()).containsEntry("mensagem", "O logo pode ter no máximo 1 MB");
     }
+
+    @Test
+    void contratoAcimaDoLimiteDoMultipartVira400ComTextoDoContrato() {
+        var requisicao = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/cliente/pedidos/3/contrato/assinado");
+        var resposta = tratador.arquivoGrandeDemais(new org.springframework.web.multipart.MaxUploadSizeExceededException(10L * 1024 * 1024), requisicao);
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(resposta.getBody()).containsEntry("mensagem", "O contrato pode ter no máximo 10 MB");
+    }
 }

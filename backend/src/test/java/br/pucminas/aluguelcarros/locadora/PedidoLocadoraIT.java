@@ -108,6 +108,9 @@ class PedidoLocadoraIT {
 
     @Test
     void fluxoCompleto() throws Exception {
+        // Este teste cobre a retirada sem contrato; a trava do contrato está em ContratoAssinaturaIT
+        locadoraA.setExigirContrato(false);
+        locadoraA = locadoras.save(locadoraA);
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
 
         mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)

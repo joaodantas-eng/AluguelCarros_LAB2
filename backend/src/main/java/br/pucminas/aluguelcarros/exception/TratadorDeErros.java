@@ -81,10 +81,16 @@ public class TratadorDeErros {
     // Arquivo maior que o limite do multipart (application.properties), antes de chegar ao serviço
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> arquivoGrandeDemais(MaxUploadSizeExceededException e, HttpServletRequest requisicao) {
-        // O limite do multipart vale para tudo; a mensagem segue a rota: o logo tem limite menor que a foto
-        String mensagem = requisicao.getRequestURI().endsWith("/configuracoes/logo")
-                ? "O logo pode ter no máximo 1 MB"
-                : "A foto pode ter no máximo 5 MB";
+        // O limite do multipart vale para tudo; a mensagem segue a rota (contrato, logo ou foto)
+        String uri = requisicao.getRequestURI();
+        String mensagem;
+        if (uri.endsWith("/contrato/assinado")) {
+            mensagem = "O contrato pode ter no máximo 10 MB";
+        } else if (uri.endsWith("/configuracoes/logo")) {
+            mensagem = "O logo pode ter no máximo 1 MB";
+        } else {
+            mensagem = "A foto pode ter no máximo 5 MB";
+        }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("mensagem", mensagem));
     }
 

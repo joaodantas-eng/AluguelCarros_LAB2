@@ -176,6 +176,17 @@ class MidiaIT {
     }
 
     @Test
+    void fotoDe6MbContinuaRecusadaComOLimiteDoContrato() throws Exception {
+        // O multipart aceita até 10 MB por causa do contrato; a foto segue limitada a 5 MB no serviço
+        byte[] grande = new byte[6 * 1024 * 1024];
+        System.arraycopy(png(), 0, grande, 0, 8);
+        mvc.perform(enviarFoto(onix.getId(), "carro.png", grande, tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A foto pode ter no máximo 5 MB"));
+        assertThat(fotos.count()).isZero();
+    }
+
+    @Test
     void nonaFotoERecusada() throws Exception {
         for (int i = 0; i < 8; i++) {
             enviar(onix.getId(), tokenDono);

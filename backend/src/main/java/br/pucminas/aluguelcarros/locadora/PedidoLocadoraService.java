@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.data.domain.Page;
@@ -14,6 +15,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.pucminas.aluguelcarros.contrato.ContratoRepository;
+import br.pucminas.aluguelcarros.contrato.ResumoContrato;
+import br.pucminas.aluguelcarros.contrato.SituacaoContrato;
 import br.pucminas.aluguelcarros.dto.PedidoResponse;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
@@ -31,11 +35,14 @@ public class PedidoLocadoraService {
 
     private final PedidoRepository pedidos;
     private final FuncionarioRepository funcionarios;
+    private final ContratoRepository contratos;
     private final Clock relogio;
 
-    public PedidoLocadoraService(PedidoRepository pedidos, FuncionarioRepository funcionarios, Clock relogio) {
+    public PedidoLocadoraService(PedidoRepository pedidos, FuncionarioRepository funcionarios,
+            ContratoRepository contratos, Clock relogio) {
         this.pedidos = pedidos;
         this.funcionarios = funcionarios;
+        this.contratos = contratos;
         this.relogio = relogio;
     }
 
@@ -46,7 +53,10 @@ public class PedidoLocadoraService {
         Page<PedidoAluguel> resultado = filtro.isEmpty()
                 ? pedidos.findByLocadoraId(logado.locadoraId(), pagina)
                 : pedidos.findByLocadoraIdAndStatusIn(logado.locadoraId(), filtro, pagina);
-        return resultado.map(PedidoResponse::paraEquipe);
+        // Os contratos da página vêm numa consulta só, sem os PDFs
+        Map<Long, ResumoContrato> porPedido = contratos.resumosPorPedido(
+                resultado.getContent().stream().map(PedidoAluguel::getId).toList());
+        return resultado.map(p -> PedidoResponse.paraEquipe(p, porPedido.get(p.getId())));
     }
 
     @Transactional
@@ -70,7 +80,7 @@ public class PedidoLocadoraService {
         if (dados.aprovado() && Boolean.TRUE.equals(dados.aprovarCliente())) {
             pedido.getCliente().setSituacao(SituacaoCliente.APROVADO);
         }
-        return PedidoResponse.paraEquipe(pedido);
+        return resposta(pedido);
     }
 
     @Transactional
@@ -84,8 +94,14 @@ public class PedidoLocadoraService {
             throw new RegraNegocioException("A retirada só pode ser marcada a partir do dia agendado ("
                     + diaAgendado.format(DateTimeFormatter.ofPattern("dd/MM")) + ").");
         }
+        ResumoContrato contrato = contratos.resumoDoPedido(pedido.getId()).orElse(null);
+        SituacaoContrato situacao = PedidoResponse.situacaoContrato(pedido, contrato);
+        if (pedido.getLocadora().isExigirContrato() && situacao != SituacaoContrato.COMPLETO
+                && situacao != SituacaoContrato.ASSINADO_BALCAO) {
+            throw new RegraNegocioException("O contrato deste pedido ainda não foi assinado pelas duas partes");
+        }
         pedido.setStatus(StatusPedido.RETIRADO);
-        return PedidoResponse.paraEquipe(pedido);
+        return PedidoResponse.paraEquipe(pedido, contrato);
     }
 
     @Transactional
@@ -103,7 +119,7 @@ public class PedidoLocadoraService {
         }
         pedido.setDevolucaoReal(real);
         pedido.setStatus(StatusPedido.DEVOLVIDO);
-        return PedidoResponse.paraEquipe(pedido);
+        return resposta(pedido);
     }
 
     @Transactional
@@ -113,7 +129,11 @@ public class PedidoLocadoraService {
             throw new RegraNegocioException("Só é possível cancelar pedidos aprovados");
         }
         pedido.setStatus(StatusPedido.CANCELADO);
-        return PedidoResponse.paraEquipe(pedido);
+        return resposta(pedido);
+    }
+
+    private PedidoResponse resposta(PedidoAluguel pedido) {
+        return PedidoResponse.paraEquipe(pedido, contratos.resumoDoPedido(pedido.getId()).orElse(null));
     }
 
     private PedidoAluguel doPedido(UsuarioLogado logado, Long id) {
