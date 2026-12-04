@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { buscarConfiguracoes, resumoDoDia, sair } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -86,7 +86,11 @@ function LayoutEquipe({ sessao, setSessao }) {
           <b>{nome || 'Área da equipe'}</b>
           <span>{nome ? 'Área da equipe · ' + sessao.nome : sessao.nome}</span>
         </div>
-        <Botao variante="fantasma" onClick={handleSair}>
+        <Botao como={Link} to="/equipe/conta" variante="fantasma" className="ac-equipe-topo-botao">
+          <Icone nome="usuario" tamanho={18} />
+          Minha conta
+        </Botao>
+        <Botao variante="fantasma" className="ac-equipe-topo-botao" onClick={handleSair}>
           <Icone nome="sair" tamanho={18} />
           Sair
         </Botao>

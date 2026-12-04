@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 /** Minha conta da equipe: dono e atendente (a SecurityConfig já limita /api/locadora/** à equipe). */
@@ -28,7 +29,8 @@ public class ContaController {
     }
 
     @PutMapping("/senha")
-    public NovoTokenResponse trocarSenha(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TrocaSenhaRequest dados) {
-        return service.trocarSenha(UsuarioLogado.de(jwt), dados);
+    public NovoTokenResponse trocarSenha(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TrocaSenhaRequest dados,
+            HttpServletRequest requisicao) {
+        return service.trocarSenha(UsuarioLogado.de(jwt), dados, requisicao.getRemoteAddr());
     }
 }

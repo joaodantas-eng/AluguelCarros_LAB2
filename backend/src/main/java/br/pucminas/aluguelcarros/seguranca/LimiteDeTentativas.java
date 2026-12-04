@@ -57,6 +57,11 @@ public class LimiteDeTentativas {
         return "equipe:" + emailMinusculo;
     }
 
+    // A troca da própria senha na Minha conta: a senha atual também não pode ser tentada sem trava
+    public static String contaDaTrocaDeSenha(Long usuarioId) {
+        return "troca-senha:" + usuarioId;
+    }
+
     /**
      * Reserva uma tentativa para a conta e para o IP, antes de conferir a senha. Lança 429 se um dos
      * dois já está bloqueado. A reserva conta como falha até o login dar certo (registrarSucesso).
@@ -80,8 +85,8 @@ public class LimiteDeTentativas {
         devolver(chaveDeIp(ip));
     }
 
-    // Só para os testes, que compartilham a mesma instância
-    void limpar() {
+    // Só para os testes (de outros pacotes também), que compartilham a mesma instância
+    public void limpar() {
         contagens.clear();
     }
 

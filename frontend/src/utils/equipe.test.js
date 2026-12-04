@@ -23,18 +23,11 @@ describe('navegacaoDaEquipe', () => {
       'Frota',
       'Equipe',
       'Locadora',
-      'Minha conta',
     ])
   })
 
-  it('o atendente não vê Equipe nem Locadora, mas vê Contratos e Minha conta', () => {
-    expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual([
-      'Pedidos',
-      'Contratos',
-      'Clientes',
-      'Frota',
-      'Minha conta',
-    ])
+  it('o atendente não vê Equipe nem Locadora, mas vê Contratos', () => {
+    expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual(['Pedidos', 'Contratos', 'Clientes', 'Frota'])
   })
 
   it('cada item aponta para a rota da equipe', () => {
@@ -45,7 +38,6 @@ describe('navegacaoDaEquipe', () => {
       '/equipe/frota',
       '/equipe/equipe',
       '/equipe/locadora',
-      '/equipe/conta',
     ])
   })
 })

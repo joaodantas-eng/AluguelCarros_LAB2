@@ -11,10 +11,9 @@ const NAVEGACAO = [
   { rotulo: 'Frota', icone: 'chave', para: '/equipe/frota' },
   { rotulo: 'Equipe', icone: 'equipe', para: '/equipe/equipe', soDono: true },
   { rotulo: 'Locadora', icone: 'loja', para: '/equipe/locadora', soDono: true },
-  { rotulo: 'Minha conta', icone: 'usuario', para: '/equipe/conta' },
 ]
 
-// Itens da navegação da equipe: "Equipe" e "Locadora" só para o dono; "Minha conta" para os dois
+// Itens da navegação da equipe: "Equipe" e "Locadora" só para o dono (a Minha conta fica no topo, ao lado de Sair)
 export function navegacaoDaEquipe(perfil) {
   return NAVEGACAO.filter((item) => !item.soDono || perfil === 'DONO')
 }

@@ -31,6 +31,7 @@ import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PapelFuncionario;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
+import br.pucminas.aluguelcarros.seguranca.LimiteDeTentativas;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTeste;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTesteConfig;
 import br.pucminas.aluguelcarros.seguranca.TokenService;
@@ -53,6 +54,7 @@ class ContaIT {
     @Autowired PasswordEncoder encoder;
     @Autowired TokenService tokens;
     @Autowired RelogioDeTeste relogio;
+    @Autowired LimiteDeTentativas limite;
 
     Funcionario dono;
     Funcionario atendente;
@@ -75,6 +77,7 @@ class ContaIT {
     @AfterEach
     void relogioNormal() {
         relogio.voltarAoNormal();
+        limite.limpar();
     }
 
     @Test
@@ -169,6 +172,36 @@ class ContaIT {
         mvc.perform(comToken(put("/api/locadora/conta/senha"), tokens.gerar(atendente)).content(corpo(SENHA, "novaSenha1")))
             .andExpect(status().isOk());
         assertThat(encoder.matches(SENHA, funcionarios.findById(dono.getId()).orElseThrow().getSenha())).isTrue();
+    }
+
+    @Test
+    void aSextaSenhaAtualErradaDa429EOLimiteNaoBarraQuemAcertaAntes() throws Exception {
+        String token = tokens.gerar(atendente);
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(comToken(put("/api/locadora/conta/senha"), token).content(corpo("errada123", "novaSenha1")))
+                .andExpect(status().isBadRequest());
+        }
+        // Bloqueado: nem a senha certa passa
+        mvc.perform(comToken(put("/api/locadora/conta/senha"), token).content(corpo("errada123", "novaSenha1")))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(jsonPath("$.mensagem").value("Muitas tentativas. Espere 15 minutos e tente de novo."));
+        mvc.perform(comToken(put("/api/locadora/conta/senha"), token).content(corpo(SENHA, "novaSenha1")))
+            .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void trocaQueDaCertoZeraOContador() throws Exception {
+        for (int rodada = 0; rodada < 2; rodada++) {
+            String token = tokens.gerar(atendente);
+            String senhaDaVez = rodada == 0 ? SENHA : "novaSenha1";
+            for (int i = 0; i < 4; i++) {
+                mvc.perform(comToken(put("/api/locadora/conta/senha"), token).content(corpo("errada123", "outraSenha1")))
+                    .andExpect(status().isBadRequest());
+            }
+            mvc.perform(comToken(put("/api/locadora/conta/senha"), token).content(corpo(senhaDaVez, "novaSenha1")))
+                .andExpect(status().isOk());
+            relogio.deslocar(Duration.ofSeconds(2));
+        }
     }
 
     private static String corpo(String atual, String nova) {

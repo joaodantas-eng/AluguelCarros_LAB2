@@ -1937,6 +1937,12 @@ a.ac-lista-item:hover {
   color: var(--on-brand);
 }
 
+.ac-equipe-topo-botao {
+  min-height: 44px;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
 .ac-equipe-topo-texto {
   flex: 1;
   min-width: 0;
