@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import BloqueiosDoCarro from '../equipe/BloqueiosDoCarro'
 import FotosDoCarro from '../equipe/FotosDoCarro'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -48,7 +49,7 @@ const ANO_ZERO_KM_FIPE = 32000
  * A FIPE preenche marca, modelo, ano, combustível e código; tudo pode ser corrigido à mão.
  * O valor da diária só pode ser mudado pelo dono (para o atendente o campo fica travado).
  * Documentos: só dizemos quais a locadora pede. Nunca há envio de arquivo (LGPD).
- * As fotos ficam logo abaixo e só existem num carro já salvo.
+ * As fotos e o bloqueio por datas ficam logo abaixo e só existem num carro já salvo.
  */
 function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onSalvar, onCancelar }) {
   const [carro, setCarro] = useState({
@@ -321,6 +322,8 @@ function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onS
         categoria={carro.categoria}
         nome={nomeDoCarro}
       />
+
+      <BloqueiosDoCarro key={'bloqueios-' + (valoresIniciais?.id || 'novo')} automovelId={valoresIniciais?.id} />
     </>
   )
 }

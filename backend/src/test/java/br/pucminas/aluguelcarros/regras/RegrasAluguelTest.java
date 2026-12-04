@@ -128,4 +128,40 @@ class RegrasAluguelTest {
         assertThat(RegrasAluguel.mensagemOcupado(LocalDate.MAX))
                 .isEqualTo("Este carro não está livre nessas datas. Ele ainda não foi devolvido.");
     }
+
+    // ---------- bloqueio por datas ----------
+
+    @Test
+    void bloqueioOcupaAteODiaDoFimSemIntervalo() {
+        // Termina à meia-noite: livre no próprio dia do fim (sem intervalo depois do bloqueio)
+        Ocupacao o = RegrasAluguel.ocupacaoDoBloqueio(dh(10, 0, 0), dh(13, 0, 0));
+        assertThat(o.pedidoId()).isNull();
+        assertThat(o.inicio()).isEqualTo(dh(10, 0, 0));
+        assertThat(o.livreAPartirDe()).isEqualTo(LocalDate.of(2026, 12, 13));
+        assertThat(RegrasAluguel.conflito(dh(12, 9, 0), dh(14, 9, 0), List.of(o), null))
+                .contains(LocalDate.of(2026, 12, 13));
+        assertThat(RegrasAluguel.conflito(dh(13, 0, 0), dh(14, 9, 0), List.of(o), null)).isEmpty();
+    }
+
+    @Test
+    void bloqueioQueTerminaNoMeioDoDiaSeguraODiaInteiro() {
+        Ocupacao o = RegrasAluguel.ocupacaoDoBloqueio(dh(10, 8, 0), dh(12, 18, 0));
+        assertThat(o.livreAPartirDe()).isEqualTo(LocalDate.of(2026, 12, 13));
+        assertThat(RegrasAluguel.conflito(dh(12, 9, 0), dh(12, 20, 0), List.of(o), null)).isPresent();
+    }
+
+    @Test
+    void bloqueioCobreAluguelQuandoOsPeriodosSeCruzam() {
+        PedidoAluguel p = pedido(1L, StatusPedido.APROVADO, dh(14, 9, 0), dh(16, 9, 0), null);
+        assertThat(RegrasAluguel.bloqueioCobre(dh(15, 0, 0), dh(17, 0, 0), p)).isTrue();
+        assertThat(RegrasAluguel.bloqueioCobre(dh(10, 0, 0), dh(14, 9, 0), p)).isFalse();
+        assertThat(RegrasAluguel.bloqueioCobre(dh(16, 9, 0), dh(18, 0, 0), p)).isFalse();
+    }
+
+    @Test
+    void carroRetiradoNaoDeixaBloquearDepoisDaRetirada() {
+        PedidoAluguel p = pedido(1L, StatusPedido.RETIRADO, dh(14, 9, 0), dh(16, 9, 0), null);
+        assertThat(RegrasAluguel.bloqueioCobre(dh(20, 0, 0), dh(22, 0, 0), p)).isTrue();
+        assertThat(RegrasAluguel.bloqueioCobre(dh(10, 0, 0), dh(14, 9, 0), p)).isFalse();
+    }
 }

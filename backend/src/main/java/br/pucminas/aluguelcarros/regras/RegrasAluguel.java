@@ -2,6 +2,7 @@ package br.pucminas.aluguelcarros.regras;
 
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.StatusPedido;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -47,6 +48,21 @@ public final class RegrasAluguel {
                     throw new IllegalArgumentException("Pedido " + p.getStatus() + " não ocupa o carro");
         };
         return new Ocupacao(p.getId(), p.getRetirada(), livre);
+    }
+
+    // Bloqueio por datas como ocupação, sem pedido e sem intervalo depois (o bloqueio já é o tempo de preparo).
+    // A ocupação conta em dias: um fim no meio do dia segura o dia inteiro; à meia-noite, libera o próprio dia.
+    public static Ocupacao ocupacaoDoBloqueio(LocalDateTime inicio, LocalDateTime fim) {
+        LocalDate diaDoFim = fim.toLocalDate();
+        LocalDate livre = fim.equals(diaDoFim.atStartOfDay()) ? diaDoFim : diaDoFim.plusDays(1);
+        return new Ocupacao(null, inicio, livre);
+    }
+
+    // O bloqueio [inicio, fim) cruza o aluguel do pedido? Carro retirado fica fora até ser devolvido.
+    // Só vale para pedidos ativos (EM_ANALISE, APROVADO, RETIRADO).
+    public static boolean bloqueioCobre(LocalDateTime inicio, LocalDateTime fim, PedidoAluguel p) {
+        boolean semFim = p.getStatus() == StatusPedido.RETIRADO;
+        return fim.isAfter(p.getRetirada()) && (semFim || inicio.isBefore(p.getDevolucao()));
     }
 
     // Vazio se o período está livre; senão, a maior data em que o carro volta a ficar livre

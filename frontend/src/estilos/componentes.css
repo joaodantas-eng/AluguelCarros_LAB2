@@ -2624,6 +2624,40 @@ a.ac-lista-item:hover {
   color: var(--ok);
 }
 
+/* Bloqueio do carro por datas (usa o mesmo cartão das fotos) */
+.ac-bloqueios {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ac-bloqueio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.ac-bloqueio > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ac-bloqueio-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ac-bloqueio-form .ac-botao-compacto {
+  align-self: flex-start;
+}
+
 /* Botão que abre o seletor de arquivos: o input fica escondido só para os olhos */
 .ac-envio-arquivo {
   align-self: flex-start;

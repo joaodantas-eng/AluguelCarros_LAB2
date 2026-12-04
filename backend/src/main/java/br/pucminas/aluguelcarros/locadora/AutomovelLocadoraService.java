@@ -30,6 +30,7 @@ import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
+import br.pucminas.aluguelcarros.repository.BloqueioRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
@@ -50,10 +51,11 @@ public class AutomovelLocadoraService {
     private final MidiaService midia;
     private final ContratoService contratos;
     private final Clock relogio;
+    private final BloqueioRepository bloqueios;
 
     public AutomovelLocadoraService(AutomovelRepository automoveis, LocadoraRepository locadoras,
             PedidoRepository pedidos, FotoAutomovelRepository fotos, MidiaService midia, ContratoService contratos,
-            Clock relogio) {
+            Clock relogio, BloqueioRepository bloqueios) {
         this.automoveis = automoveis;
         this.locadoras = locadoras;
         this.pedidos = pedidos;
@@ -61,6 +63,7 @@ public class AutomovelLocadoraService {
         this.midia = midia;
         this.contratos = contratos;
         this.relogio = relogio;
+        this.bloqueios = bloqueios;
     }
 
     @Transactional(readOnly = true)
@@ -137,8 +140,9 @@ public class AutomovelLocadoraService {
             }
             return Optional.of(resposta(automoveis.save(carro), logado));
         }
-        // As fotos têm chave estrangeira para o carro: saem antes dele
+        // As fotos e os bloqueios têm chave estrangeira para o carro: saem antes dele
         fotos.apagarTodasDoCarro(id);
+        bloqueios.apagarTodosDoCarro(id);
         automoveis.delete(carro);
         return Optional.empty();
     }

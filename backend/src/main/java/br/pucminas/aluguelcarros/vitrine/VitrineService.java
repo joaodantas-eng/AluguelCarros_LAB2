@@ -28,6 +28,7 @@ import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.midia.FotoResponse;
 import br.pucminas.aluguelcarros.midia.MidiaService;
 import br.pucminas.aluguelcarros.model.Automovel;
+import br.pucminas.aluguelcarros.model.BloqueioAutomovel;
 import br.pucminas.aluguelcarros.model.Cambio;
 import br.pucminas.aluguelcarros.model.Categoria;
 import br.pucminas.aluguelcarros.model.Cliente;
@@ -39,6 +40,7 @@ import br.pucminas.aluguelcarros.regras.Ocupacao;
 import br.pucminas.aluguelcarros.regras.RegrasAluguel;
 import br.pucminas.aluguelcarros.regras.Senha;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
+import br.pucminas.aluguelcarros.repository.BloqueioRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
@@ -63,10 +65,11 @@ public class VitrineService {
     private final TokenService tokens;
     private final Clock relogio;
     private final MidiaService midia;
+    private final BloqueioRepository bloqueios;
 
     public VitrineService(LocadoraRepository locadoras, AutomovelRepository automoveis, PedidoRepository pedidos,
             ClienteRepository clientes, PasswordEncoder encoder, TokenService tokens, Clock relogio,
-            MidiaService midia) {
+            MidiaService midia, BloqueioRepository bloqueios) {
         this.locadoras = locadoras;
         this.automoveis = automoveis;
         this.pedidos = pedidos;
@@ -75,6 +78,7 @@ public class VitrineService {
         this.tokens = tokens;
         this.relogio = relogio;
         this.midia = midia;
+        this.bloqueios = bloqueios;
     }
 
     @Transactional(readOnly = true)
@@ -164,22 +168,31 @@ public class VitrineService {
     }
 
     /**
-     * Períodos em que o carro está ocupado (pedidos em análise, aprovados, retirados e devolvidos).
-     * Um pedido devolvido só conta enquanto o intervalo depois da devolução real ainda não passou.
-     * Reaproveitado pela criação de pedidos.
+     * Períodos em que o carro está ocupado: pedidos em análise, aprovados, retirados e devolvidos, e os
+     * bloqueios por datas. Um pedido devolvido só conta enquanto o intervalo depois da devolução real ainda
+     * não passou; depois de um bloqueio não há intervalo. Reaproveitado pela criação de pedidos.
      */
     @Transactional(readOnly = true)
     public List<Ocupacao> ocupacoesDo(Automovel automovel) {
-        return ocupacoesDe(automovel, pedidos.findByAutomovelIdAndStatusIn(automovel.getId(), STATUS_QUE_OCUPAM));
+        return ocupacoesDe(automovel, pedidos.findByAutomovelIdAndStatusIn(automovel.getId(), STATUS_QUE_OCUPAM),
+                bloqueios.findByAutomovelIdAndFimAfterOrderByInicioAsc(automovel.getId(), inicioDeHoje()));
     }
 
-    private List<Ocupacao> ocupacoesDe(Automovel automovel, List<PedidoAluguel> pedidosDoCarro) {
+    private List<Ocupacao> ocupacoesDe(Automovel automovel, List<PedidoAluguel> pedidosDoCarro,
+            List<BloqueioAutomovel> bloqueiosDoCarro) {
         int intervalo = automovel.getLocadora().getIntervaloEntreAlugueisDias();
         LocalDate hoje = LocalDate.now(relogio);
-        return pedidosDoCarro.stream()
-                .map(p -> RegrasAluguel.ocupacaoDe(p, intervalo))
+        List<Ocupacao> ocupacoes = new ArrayList<>();
+        pedidosDoCarro.forEach(p -> ocupacoes.add(RegrasAluguel.ocupacaoDe(p, intervalo)));
+        bloqueiosDoCarro.forEach(b -> ocupacoes.add(RegrasAluguel.ocupacaoDoBloqueio(b.getInicio(), b.getFim())));
+        return ocupacoes.stream()
                 .filter(o -> o.livreAPartirDe() == null || o.livreAPartirDe().isAfter(hoje))
                 .toList();
+    }
+
+    // Um bloqueio que terminou antes de hoje não ocupa mais nada
+    private LocalDateTime inicioDeHoje() {
+        return LocalDate.now(relogio).atStartOfDay();
     }
 
     @Transactional
@@ -238,7 +251,8 @@ public class VitrineService {
         }
     }
 
-    // Sem datas, ninguém precisa de ocupação; com datas, os pedidos de todos os carros vêm numa consulta só
+    // Sem datas, ninguém precisa de ocupação; com datas, os pedidos e os bloqueios de todos os carros vêm
+    // numa consulta cada (sem consulta por carro)
     private Map<Long, Disponibilidade> disponibilidades(Locadora locadora, Collection<Automovel> carros,
             LocalDateTime retirada, LocalDateTime devolucao) {
         Map<Long, Disponibilidade> resultado = new HashMap<>();
@@ -250,8 +264,13 @@ public class VitrineService {
                 : pedidos.findByAutomovelIdInAndStatusIn(carros.stream().map(Automovel::getId).toList(),
                         STATUS_QUE_OCUPAM).stream()
                         .collect(Collectors.groupingBy(p -> p.getAutomovel().getId()));
+        Map<Long, List<BloqueioAutomovel>> bloqueiosPorCarro = carros.isEmpty() ? Map.of()
+                : bloqueios.findByAutomovelIdInAndFimAfter(carros.stream().map(Automovel::getId).toList(),
+                        inicioDeHoje()).stream()
+                        .collect(Collectors.groupingBy(b -> b.getAutomovel().getId()));
         for (Automovel a : carros) {
-            List<Ocupacao> ocupacoes = ocupacoesDe(a, pedidosPorCarro.getOrDefault(a.getId(), new ArrayList<>()));
+            List<Ocupacao> ocupacoes = ocupacoesDe(a, pedidosPorCarro.getOrDefault(a.getId(), List.of()),
+                    bloqueiosPorCarro.getOrDefault(a.getId(), List.of()));
             resultado.put(a.getId(), disponibilidade(a, retirada, devolucao, ocupacoes));
         }
         return resultado;

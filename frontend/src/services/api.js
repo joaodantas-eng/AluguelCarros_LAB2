@@ -388,6 +388,22 @@ export function apagarFoto(automovelId, fotoId) {
   return requisicao('/locadora/automoveis/' + automovelId + '/fotos/' + fotoId, 'DELETE')
 }
 
+// ===================== BLOQUEIO POR DATAS =====================
+
+// Bloqueios do carro que ainda não terminaram
+export function bloqueiosDoCarro(automovelId) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/bloqueios')
+}
+
+// dados: { inicio, fim, motivo }
+export function bloquearCarro(automovelId, dados) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/bloqueios', 'POST', dados)
+}
+
+export function tirarBloqueio(automovelId, bloqueioId) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/bloqueios/' + bloqueioId, 'DELETE')
+}
+
 // ===================== EQUIPE: CONFIGURAÇÕES DA LOCADORA =====================
 
 export function buscarConfiguracoes() {

@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import br.pucminas.aluguelcarros.midia.FotoAutomovel;
 import br.pucminas.aluguelcarros.midia.FotoAutomovelRepository;
 import br.pucminas.aluguelcarros.model.Automovel;
+import br.pucminas.aluguelcarros.model.BloqueioAutomovel;
 import br.pucminas.aluguelcarros.model.Cambio;
 import br.pucminas.aluguelcarros.model.Categoria;
 import br.pucminas.aluguelcarros.model.Cliente;
@@ -37,6 +38,7 @@ import br.pucminas.aluguelcarros.model.PapelFuncionario;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
+import br.pucminas.aluguelcarros.repository.BloqueioRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
@@ -63,11 +65,13 @@ class ConsultasPorPaginaIT {
     @Autowired FuncionarioRepository funcionarios;
     @Autowired PedidoRepository pedidos;
     @Autowired FotoAutomovelRepository fotos;
+    @Autowired BloqueioRepository bloqueios;
     @Autowired PasswordEncoder encoder;
     @Autowired TokenService tokens;
 
     Locadora locadora;
     String tokenDono;
+    Funcionario dono;
     int proximaFrota;
 
     @BeforeEach
@@ -82,13 +86,14 @@ class ConsultasPorPaginaIT {
         locadora.setWhatsapp("31999990000");
         locadora.setIntervaloEntreAlugueisDias(1);
         locadora = locadoras.save(locadora);
-        Funcionario dono = new Funcionario();
+        dono = new Funcionario();
         dono.setNome("Dono");
         dono.setEmail("dono@consultas-pagina.com");
         dono.setPapel(PapelFuncionario.DONO);
         dono.setSenha(encoder.encode("segredo123"));
         dono.setLocadora(locadora);
-        tokenDono = tokens.gerar(funcionarios.save(dono));
+        dono = funcionarios.save(dono);
+        tokenDono = tokens.gerar(dono);
         proximaFrota = 1;
     }
 
@@ -97,6 +102,8 @@ class ConsultasPorPaginaIT {
         Long id = locadora.getId();
         pedidos.deleteAll(pedidos.findAll().stream().filter(p -> p.getLocadora().getId().equals(id)).toList());
         List<Automovel> carros = automoveis.findAll().stream().filter(a -> a.getLocadora().getId().equals(id)).toList();
+        bloqueios.deleteAll(bloqueios.findAll().stream()
+                .filter(b -> carros.stream().anyMatch(c -> c.getId().equals(b.getAutomovel().getId()))).toList());
         fotos.deleteAll(fotos.findAll().stream()
                 .filter(f -> carros.stream().anyMatch(c -> c.getId().equals(f.getAutomovel().getId()))).toList());
         clientes.deleteAll(clientes.findAll().stream().filter(c -> c.getLocadora().getId().equals(id)).toList());
@@ -186,6 +193,9 @@ class ConsultasPorPaginaIT {
             a.setItensIncluidos(new java.util.ArrayList<>(List.of("Km livre", "Seguro")));
             a = automoveis.save(a);
             fotos.save(new FotoAutomovel(a, 0, "image/png", new byte[] {1}, LocalDateTime.parse("2026-11-24T10:00")));
+            // Um bloqueio por carro: os bloqueios da página também vêm numa consulta só
+            bloqueios.save(new BloqueioAutomovel(a, LocalDateTime.parse("2026-12-20T00:00"),
+                    LocalDateTime.parse("2026-12-22T00:00"), "Revisão", LocalDateTime.parse("2026-11-24T10:00"), dono));
             criados.add(a);
         }
         return criados;
