@@ -105,3 +105,46 @@ Itens pequenos que as revisões da etapa 2 deixaram para depois. Nenhum é grave
 - A página de detalhe do carro faz uma consulta de ocupações a mais, mesmo sem datas.
 - Testes que faltam: os UPDATEs de dados da V4, a caução em `paraEquipe`, o `@EntityGraph` e a contagem de consultas por página.
 - `corDe` e `logoUrlDe` ficaram em `LocadoraPublicaResponse`, mas também são usados pelo pacote `locadora`.
+
+## Pendências do contrato
+
+Itens que as revisões do contrato de locação deixaram para depois. Cada um foi conferido no código antes de entrar aqui. Nenhum é grave.
+
+### Conferências manuais (para o dono do produto)
+
+- **Pendente: assinar de verdade pelo gov.br e enviar.** Gerar um contrato de teste, assinar em https://assinador.iti.br e enviar. Depois olhar no banco se `conferido_por_codigo` ficou `false`.
+  - Se ficou `false`: o gov.br preserva o original e a conferência por bytes (`POR_BYTES`) está confirmada.
+  - Se ficou `true`: o gov.br regrava o arquivo e a conferência passa a ser só pelo código. Anotar aqui.
+  - Até lá, a conferência por bytes só foi testada com PDF assinado de teste, não com um do gov.br.
+- A locadora assinar de verdade e enviar a versão final.
+- O botão "Baixar contrato" do cliente, com o contrato COMPLETO.
+- A exclusão de conta de um cliente que tem contrato completo: o pedido tem de continuar na busca da equipe, sem o cliente.
+
+### Contrato (back-end)
+
+- O contrato é comparado com o padrão por igualdade exata. Um "\n" a mais no fim, ou CRLF, conta como texto próprio.
+- O contrato padrão é lido do disco a cada chamada.
+- `locadora_id`, `final_enviado_por_id` e `balcao_por_id` não têm chave estrangeira.
+- A cláusula 3.2 diz que a retirada é no endereço da locadora, e "Itens incluídos: não se aplica." fica estranho no texto.
+- O gerador de PDF recebe o tipo do logo (`logoTipo`) e não usa.
+- O contrato carrega os 3 PDFs ao abrir a linha (`findByPedidoId`). As listagens já usam um resumo leve.
+- `codigoContrato` pode aparecer com a situação do contrato vazia (locadora que não exige contrato).
+- A conferência do texto lê todas as páginas do PDF. O envio do cliente e o da equipe não conferem se a locadora exige contrato (o balcão confere).
+- O aviso "Outra pessoa alterou este contrato agora" vale para qualquer trava de banco ocupada, e o `catch` de `DataIntegrityViolationException` em `gravar()` é amplo.
+- Faltam testes: baixar a versão final pela equipe, marcar o balcão a partir de `ASSINADO_CLIENTE`, a mensagem da segunda retirada, e o envio de 6 MB passando pelo multipart.
+- `setSituacao` do cliente não confere nulo (`PedidoLocadoraService`).
+- A regra de excluir conta fica dividida entre `ContratoService` e `PerfilClienteService`.
+- A busca por placa só acha a placa exata.
+- A limpeza das 3h30 (`@EnableScheduling`) também fica ligada nos testes.
+
+### Contrato (telas)
+
+- Os erros do formulário do cliente não marcam o campo (`aria-invalid`) nem levam o foco até ele.
+- O campo de endereço usa `autoComplete="street-address"`, que pode não encaixar bem num endereço digitado em uma linha.
+- A tela de assinar tem `paddingTop` escrito dentro do componente, em vez de estar no CSS.
+- Dá para reenviar o contrato assinado do cliente (situação `ASSINADO_CLIENTE`) só pelo endereço da página.
+- Na área da equipe, "Inserir campo" não avisa quando o texto já chegou ao limite de 50 000 caracteres.
+- A prévia do contrato mostra "não se aplica" para um campo desconhecido, em vez de avisar.
+- O botão "Marcar retirada" tinha nome "Registrar retirada" no brief.
+- A prévia do texto (`<pre>`) não tem papel (`role`) para leitor de tela.
+- Não há teste de componente da tela Contratos nem do foco por teclado do envio de arquivo.

@@ -86,6 +86,31 @@ O sistema é dividido em dois subsistemas: **gestão de pedidos e contratos** (b
 
 **Fotos e logo:** só JPEG, PNG ou WebP (conferidos pelos bytes do arquivo). Foto de carro até 5 MB, até 8 por carro; logo até 1 MB. O site nunca guarda documento pessoal.
 
+### 📑 Contrato de locação (etapa 3)
+
+O contrato é assinado pelo **gov.br**, sem custo para a locadora. O site gera o PDF e confere o que volta assinado.
+
+Fluxo, quando a locadora exige contrato (opção "Exigir contrato", ligada por padrão):
+
+1. O pedido é **aprovado**.
+2. O cliente informa endereço, CNH (11 dígitos) e RG. O site gera o PDF com o código do contrato. Esses três dados **só existem dentro do PDF**: não vão para tabela nem para log.
+3. O cliente baixa o PDF, assina em https://assinador.iti.br com a conta gov.br e envia o arquivo.
+4. A locadora baixa a versão do cliente, assina e envia a versão final.
+5. Com as duas assinaturas, o contrato fica **completo** e o cliente pode baixá-lo. Sem contrato completo, a equipe **não consegue marcar a retirada**.
+6. Se a assinatura for no papel, a equipe usa **"assinado no balcão"** e a retirada é liberada do mesmo jeito.
+
+Situações do contrato: `AGUARDANDO_CLIENTE`, `ASSINADO_CLIENTE`, `COMPLETO` e `ASSINADO_BALCAO`.
+
+Regras:
+- **Tamanho:** o arquivo enviado pode ter no máximo **10 MB**. Mensagem: "O contrato pode ter no máximo 10 MB".
+- **Tipo:** só PDF, conferido pelos bytes iniciais (`%PDF-`), nunca pelo nome.
+- **Conferência:** o site guarda o SHA-256 do arquivo gerado. O arquivo enviado tem de ser o mesmo contrato, só com a assinatura a mais. Se o gov.br regravar o arquivo, a conferência é feita pelo código do contrato impresso no PDF, e isso fica registrado.
+- **Download:** nunca por rota pública. O cliente só baixa os pedidos dele e a equipe só os da locadora dela. A resposta sai como `application/pdf` com `Cache-Control: private, no-store`.
+- **Texto do contrato:** a locadora pode usar o contrato padrão ou escrever o próprio, na tela Locadora. O texto usa campos como `{cliente.nome}` e `{pedido.total}`; campo desconhecido é recusado.
+- **Guarda de 5 anos:** o contrato assinado fica guardado por 5 anos, contados do dia da devolução real, da devolução prevista ou do cancelamento. Contrato que ficou pela metade é apagado quando o pedido é cancelado.
+- **Exclusão de conta:** se o cliente excluir a conta, os pedidos com contrato assinado ficam, sem o cliente, até o fim dos 5 anos. A locadora acha esses contratos pela busca. Os outros pedidos são apagados.
+- **Limpeza:** todo dia às 3h30 (horário de Brasília) o site apaga os contratos que passaram dos 5 anos e os pedidos que só ficaram por causa deles.
+
 Fluxo de status do pedido:
 
 ```
@@ -173,7 +198,7 @@ Crie o arquivo `backend/.env` (ele está no `.gitignore`). Os nomes das variáve
 ### 🗄️ Banco de dados
 Hoje o projeto usa o **PostgreSQL local**, com o perfil `local` (veja "Banco local" abaixo). O **Supabase** fica para quando o produto for vendido; nesse caso basta preencher as variáveis `SUPABASE_DB_*` e subir sem o perfil `local`.
 
-As tabelas são criadas pelas migrações do Flyway em `backend/src/main/resources/db/migration` (V1 a V5). Os dados de exemplo (V900, em `db/dev`) só entram no perfil `dev`. Não é preciso criar tabelas à mão.
+As tabelas são criadas pelas migrações do Flyway em `backend/src/main/resources/db/migration` (V1 a V6). Os dados de exemplo (V900, em `db/dev`) só entram no perfil `dev`. Não é preciso criar tabelas à mão.
 
 ### 🧪 Dados de exemplo (perfil dev)
 
@@ -266,6 +291,14 @@ API_PORT=8081 npm run dev
 | PUT | `/api/agente/pedidos/{id}` | agente | Modificar pedido |
 | PATCH | `/api/agente/pedidos/{id}/avaliacao` | agente | Aprovar/reprovar com parecer |
 | POST | `/api/agente/pedidos/{id}/contrato` | agente | Executar contrato (e crédito, se banco) |
+| POST | `/api/cliente/pedidos/{id}/contrato` | cliente | Gerar o PDF do contrato (corpo: `endereco`, `cnh`, `rg`) |
+| POST | `/api/cliente/pedidos/{id}/contrato/assinado` | cliente | Enviar o PDF assinado (campo `arquivo`, até 10 MB) |
+| GET | `/api/cliente/pedidos/{id}/contrato` | cliente | Baixar o contrato completo (404 se ainda não estiver completo) |
+| GET | `/api/locadora/pedidos/{id}/contrato?versao=cliente\|final` | equipe | Baixar a versão do cliente (para assinar) ou a final |
+| POST | `/api/locadora/pedidos/{id}/contrato/assinado` | equipe | Enviar o PDF assinado pela locadora (campo `arquivo`, até 10 MB) |
+| PATCH | `/api/locadora/pedidos/{id}/contrato/balcao` | equipe | Marcar o contrato como assinado no balcão |
+| GET | `/api/locadora/contratos?busca=&page=` | equipe | Buscar contratos assinados (nº do pedido, CPF, nome ou placa), 20 por página |
+| GET | `/api/locadora/configuracoes/contrato/padrao` | equipe | Texto do contrato padrão |
 
 ---
 
