@@ -12,7 +12,8 @@ import br.pucminas.aluguelcarros.repository.PedidoRepository;
 
 /**
  * Fim da guarda de 5 anos: apaga os contratos vencidos e, quando o cliente já excluiu a conta,
- * o pedido que só ficou por causa do contrato.
+ * o pedido que só ficou por causa do contrato. Apaga também os contratos incompletos de pedidos
+ * retirados, devolvidos ou cancelados (os PDFs têm endereço, CNH e RG e não servem de prova).
  */
 @Component
 public class LimpezaContratos {
@@ -34,6 +35,7 @@ public class LimpezaContratos {
         LocalDate hoje = LocalDate.now(relogio);
         List<Long> orfaos = contratos.pedidosOrfaosVencidos(hoje);
         contratos.apagarVencidos(hoje);
+        contratos.apagarDePedidosEncerrados(ContratoService.INCOMPLETOS, ContratoService.ENCERRADOS);
         pedidos.deleteAllByIdInBatch(orfaos);
     }
 }

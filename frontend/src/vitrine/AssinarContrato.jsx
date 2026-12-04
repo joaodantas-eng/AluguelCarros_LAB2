@@ -121,9 +121,11 @@ function AssinarContrato({ sessao }) {
     setBaixado(false)
     try {
       const pdf = await gerarContrato(pedido.id, dados)
+      // Sessão vencida (pdf nulo): o sair() já limpou o aparelho, então não grava os dados de novo
+      if (!pdf) return
       lembrar(chaveLembrada, dados)
       baixarArquivo(pdf, 'contrato-pedido-' + pedido.id + '.pdf')
-      if (pdf) setBaixado(true)
+      setBaixado(true)
     } catch (e2) {
       setErroDados(e2.message)
     } finally {

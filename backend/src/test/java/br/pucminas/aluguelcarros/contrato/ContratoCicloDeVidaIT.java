@@ -274,6 +274,45 @@ class ContratoCicloDeVidaIT {
         assertThat(contratos.findByPedidoId(semData.getId())).isPresent();
     }
 
+    @Test
+    void devolucaoApagaContratoIncompleto() throws Exception {
+        PedidoAluguel p = pedido(locadora, carro, ana, StatusPedido.RETIRADO);
+        p.setRetirada(LocalDateTime.parse("2026-12-08T09:00"));
+        p = pedidos.save(p);
+        contrato(p, SituacaoContrato.ASSINADO_CLIENTE);
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + p.getId() + "/devolucao"), tokenAtendente)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"devolucaoReal\":\"2026-12-11T18:00:00\"}"))
+            .andExpect(status().isOk());
+
+        assertThat(contratos.findByPedidoId(p.getId())).isEmpty();
+    }
+
+    @Test
+    void limpezaApagaContratoIncompletoDePedidoEncerrado() throws Exception {
+        PedidoAluguel retirado = pedidos.save(pedido(locadora, carro, ana, StatusPedido.RETIRADO));
+        contrato(retirado, SituacaoContrato.AGUARDANDO_CLIENTE);
+        PedidoAluguel devolvido = pedidos.save(devolvido(pedido(locadora, carro, ana, StatusPedido.DEVOLVIDO)));
+        contrato(devolvido, SituacaoContrato.ASSINADO_CLIENTE);
+        PedidoAluguel cancelado = pedidos.save(pedido(locadora, carro, ana, StatusPedido.CANCELADO));
+        contrato(cancelado, SituacaoContrato.AGUARDANDO_CLIENTE);
+        PedidoAluguel aprovado = pedidos.save(pedido(locadora, carro, ana, StatusPedido.APROVADO));
+        contrato(aprovado, SituacaoContrato.ASSINADO_CLIENTE);
+        PedidoAluguel completo = pedidos.save(devolvido(pedido(locadora, carro, ana, StatusPedido.DEVOLVIDO)));
+        contrato(completo, SituacaoContrato.COMPLETO);
+
+        limpeza.limpar();
+
+        assertThat(contratos.findByPedidoId(retirado.getId())).isEmpty();
+        assertThat(contratos.findByPedidoId(devolvido.getId())).isEmpty();
+        assertThat(contratos.findByPedidoId(cancelado.getId())).isEmpty();
+        // Pedido ainda aprovado: o contrato está em andamento; o completo fica guardado
+        assertThat(contratos.findByPedidoId(aprovado.getId())).isPresent();
+        assertThat(contratos.findByPedidoId(completo.getId())).isPresent();
+        // Os pedidos não são apagados
+        assertThat(pedidos.findById(retirado.getId())).isPresent();
+    }
+
     // ---------- busca ----------
 
     @Test

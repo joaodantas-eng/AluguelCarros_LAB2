@@ -55,4 +55,21 @@ class TratadorDeErrosTest {
         assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(resposta.getBody()).containsEntry("mensagem", "O contrato pode ter no máximo 10 MB");
     }
+
+    @Test
+    void travaOcupadaViraConflitoComMensagemGenerica() {
+        var resposta = tratador.travaOcupada(new org.springframework.dao.PessimisticLockingFailureException("trava"));
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(resposta.getBody()).containsEntry("mensagem",
+                "Outra pessoa está mexendo nisto agora. Atualize a página e tente de novo.");
+    }
+
+    @Test
+    void conflitoDoContratoContinuaComAMensagemDoContrato() {
+        var resposta = tratador.conflito(new ConflitoException(
+                "Outra pessoa alterou este contrato agora. Atualize a página e tente de novo."));
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(resposta.getBody()).containsEntry("mensagem",
+                "Outra pessoa alterou este contrato agora. Atualize a página e tente de novo.");
+    }
 }

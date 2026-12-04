@@ -17,14 +17,15 @@ import br.pucminas.aluguelcarros.model.StatusPedido;
 /**
  * Pedido como o front mostra. Os campos do cliente (nome, CPF, celular e situação) vão nulos
  * para o próprio cliente e preenchidos só para a equipe da locadora. O hash do contrato final
- * também só vai para a equipe.
+ * e o aviso de que o arquivo do cliente só conferiu pelo código também só vão para a equipe.
  */
 public record PedidoResponse(Long id, Long automovelId, String automovelDescricao, Integer numeroFrota,
         Categoria categoria, LocalDateTime retirada, LocalDateTime devolucao, LocalDateTime devolucaoReal,
         Integer quantidadeDiarias, BigDecimal valorDiaria, BigDecimal valorTotal, StatusPedido status,
         String observacao, String parecer, LocalDateTime criadoEm, String clienteNome, String clienteCpf,
         String clienteCelular, SituacaoCliente situacaoCliente, BigDecimal caucao,
-        SituacaoContrato situacaoContrato, String codigoContrato, String hashContrato) {
+        SituacaoContrato situacaoContrato, String codigoContrato, String hashContrato,
+        boolean contratoConferidoPorCodigo) {
 
     // Status em que o contrato faz parte do pedido
     private static final Set<StatusPedido> COM_CONTRATO =
@@ -46,12 +47,18 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
         return montar(p, c.getNome(), c.getCpf(), c.getCelular(), c.getSituacao(), contrato, true);
     }
 
-    /** Nula quando a locadora não exige contrato ou o pedido não está aprovado, retirado ou devolvido. */
+    /**
+     * Nula quando o pedido não está aprovado, retirado ou devolvido, ou quando não há contrato e a locadora
+     * não exige. Um contrato que já existe aparece mesmo que a locadora tenha deixado de exigir.
+     */
     public static SituacaoContrato situacaoContrato(PedidoAluguel p, ResumoContrato contrato) {
-        if (!p.getLocadora().isExigirContrato() || !COM_CONTRATO.contains(p.getStatus())) {
+        if (!COM_CONTRATO.contains(p.getStatus())) {
             return null;
         }
-        return contrato == null ? SituacaoContrato.AGUARDANDO_CLIENTE : contrato.situacao();
+        if (contrato != null) {
+            return contrato.situacao();
+        }
+        return p.getLocadora().isExigirContrato() ? SituacaoContrato.AGUARDANDO_CLIENTE : null;
     }
 
     // A caução é lida do carro na hora da resposta
@@ -63,6 +70,7 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
                 p.getValorDiaria(), p.getValorTotal(), p.getStatus(), p.getObservacao(), p.getParecer(),
                 p.getCriadoEm(), clienteNome, clienteCpf, clienteCelular, situacaoCliente, a.getCaucao(),
                 situacaoContrato(p, contrato), contrato == null ? null : contrato.codigo(),
-                equipe && contrato != null ? contrato.hashFinal() : null);
+                equipe && contrato != null ? contrato.hashFinal() : null,
+                equipe && contrato != null && contrato.conferidoPorCodigo());
     }
 }

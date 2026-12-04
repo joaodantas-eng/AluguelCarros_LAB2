@@ -337,6 +337,86 @@ class ContratoAssinaturaIT {
             .andExpect(jsonPath("$.situacaoContrato").doesNotExist());
     }
 
+    // ---------- "Exigir contrato" desligado no meio do fluxo ----------
+
+    @Test
+    void desligarAExigenciaNoMeioMantemOContratoVisivelEARetiradaApagaOIncompleto() throws Exception {
+        mvc.perform(enviarCliente(PdfAssinadoDeTeste.assinar(gerar()))).andExpect(status().isOk());
+        locadora.setExigirContrato(false);
+        locadoras.save(locadora);
+
+        // O contrato que já existe continua aparecendo para os dois lados
+        mvc.perform(comToken(get("/api/locadora/pedidos"), tokenAtendente))
+            .andExpect(jsonPath("$.content[0].situacaoContrato").value("ASSINADO_CLIENTE"));
+        mvc.perform(comToken(get("/api/cliente/pedidos"), tokenAna))
+            .andExpect(jsonPath("$[0].situacaoContrato").value("ASSINADO_CLIENTE"));
+
+        // A trava não vale mais; a retirada apaga o contrato incompleto (PDFs com endereço, CNH e RG)
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + pedido.getId() + "/retirada"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("RETIRADO"))
+            .andExpect(jsonPath("$.situacaoContrato").doesNotExist());
+        assertThat(contratos.findByPedidoId(pedido.getId())).isEmpty();
+    }
+
+    @Test
+    void desligarAExigenciaDeixaCompletarOContratoQueJaExiste() throws Exception {
+        byte[] doCliente = PdfAssinadoDeTeste.assinar(gerar());
+        mvc.perform(enviarCliente(doCliente)).andExpect(status().isOk());
+        locadora.setExigirContrato(false);
+        locadoras.save(locadora);
+
+        mvc.perform(enviarEquipe(PdfAssinadoDeTeste.assinar(doCliente), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.situacaoContrato").value("COMPLETO"));
+        mvc.perform(comToken(get("/api/cliente/pedidos"), tokenAna))
+            .andExpect(jsonPath("$[0].situacaoContrato").value("COMPLETO"));
+        // O contrato completo fica, mesmo depois da retirada
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + pedido.getId() + "/retirada"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.situacaoContrato").value("COMPLETO"));
+        assertThat(contratos.findByPedidoId(pedido.getId())).isPresent();
+    }
+
+    @Test
+    void semContratoEComAExigenciaDesligadaEnviarEhRecusado() throws Exception {
+        locadora.setExigirContrato(false);
+        locadoras.save(locadora);
+        mvc.perform(enviarCliente(PdfAssinadoDeTeste.assinar(GeradorContratoPdf.gerar("X.", "ZZZZ9999", 1L, null, null))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Esta locadora não usa contrato pelo site"));
+        mvc.perform(enviarEquipe(PdfAssinadoDeTeste.assinarDuasVezes(GeradorContratoPdf.gerar("X.", "ZZZZ9999", 1L, null, null)),
+                tokenAtendente))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Esta locadora não usa contrato pelo site"));
+    }
+
+    // ---------- conferência pelo código: a equipe fica sabendo ----------
+
+    @Test
+    void equipeVeQueOArquivoDoClienteSoConferiuPeloCodigo() throws Exception {
+        byte[] gerado = gerar();
+        byte[] regravado = PdfAssinadoDeTeste.assinar(PdfAssinadoDeTeste.regravar(gerado));
+        mvc.perform(enviarCliente(regravado))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.contratoConferidoPorCodigo").value(false));
+        mvc.perform(comToken(get("/api/locadora/pedidos"), tokenAtendente))
+            .andExpect(jsonPath("$.content[0].contratoConferidoPorCodigo").value(true));
+        // Para o cliente o campo vai sempre falso
+        mvc.perform(comToken(get("/api/cliente/pedidos"), tokenAna))
+            .andExpect(jsonPath("$[0].contratoConferidoPorCodigo").value(false));
+        mvc.perform(enviarEquipe(PdfAssinadoDeTeste.assinar(regravado), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.contratoConferidoPorCodigo").value(true));
+    }
+
+    @Test
+    void conferidoPelosBytesNaoMarcaOCampo() throws Exception {
+        mvc.perform(enviarCliente(PdfAssinadoDeTeste.assinar(gerar()))).andExpect(status().isOk());
+        mvc.perform(comToken(get("/api/locadora/pedidos"), tokenAtendente))
+            .andExpect(jsonPath("$.content[0].contratoConferidoPorCodigo").value(false));
+    }
+
     @Test
     void listaDaEquipeTrazASituacaoDoContrato() throws Exception {
         mvc.perform(comToken(get("/api/locadora/pedidos"), tokenAtendente))

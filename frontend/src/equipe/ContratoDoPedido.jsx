@@ -3,7 +3,7 @@ import { baixarContratoEquipe, enviarContratoLocadora, marcarContratoBalcao } fr
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
-import { baixarArquivo, conferirArquivoContrato, mostrarContratoNoPedido, rotuloContratoEquipe, URL_VALIDADOR } from '../utils/contrato'
+import { avisoConferenciaEquipe, baixarArquivo, conferirArquivoContrato, mostrarContratoNoPedido, rotuloContratoEquipe, URL_VALIDADOR } from '../utils/contrato'
 import Confirmar from './Confirmar'
 
 // Contrato dentro do cartão do pedido da equipe: situação, baixar, assinar pela locadora e marcar o balcão.
@@ -18,6 +18,7 @@ function ContratoDoPedido({ pedido, aoConcluir }) {
   const situacao = pedido.situacaoContrato
   const etiqueta = rotuloContratoEquipe(situacao)
   const aprovado = pedido.status === 'APROVADO' // enviar e marcar balcão só valem antes da retirada
+  const avisoConferencia = avisoConferenciaEquipe(pedido)
 
   async function baixar(versao) {
     setErro('')
@@ -73,6 +74,12 @@ function ContratoDoPedido({ pedido, aoConcluir }) {
         <Icone nome={etiqueta.tom === 'ok' ? 'check' : etiqueta.tom === 'atencao' ? 'alerta' : 'relogio'} tamanho={16} />
         {etiqueta.texto}
       </p>
+
+      {avisoConferencia && (
+        <Aviso tom="atencao" icone="alerta">
+          {avisoConferencia}
+        </Aviso>
+      )}
 
       <div className="ac-equipe-acoes">
         {situacao === 'ASSINADO_CLIENTE' && (

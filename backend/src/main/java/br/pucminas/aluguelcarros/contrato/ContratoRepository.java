@@ -16,6 +16,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import br.pucminas.aluguelcarros.model.StatusPedido;
 import jakarta.persistence.LockModeType;
 
 public interface ContratoRepository extends JpaRepository<ContratoLocacao, Long> {
@@ -25,6 +26,8 @@ public interface ContratoRepository extends JpaRepository<ContratoLocacao, Long>
     Optional<ContratoLocacao> findByLocadoraIdAndPedidoId(Long locadoraId, Long pedidoId);
 
     boolean existsByCodigo(String codigo);
+
+    boolean existsByPedidoId(Long pedidoId);
 
     /**
      * Contrato do pedido com a linha travada até o fim da transação (select ... for update):
@@ -37,7 +40,7 @@ public interface ContratoRepository extends JpaRepository<ContratoLocacao, Long>
     // Projeção sem os bytea: o @Basic(LAZY) não tem efeito sem bytecode enhancement
     @Query("""
             select new br.pucminas.aluguelcarros.contrato.ResumoContrato(c.id, c.pedido.id, c.situacao, c.codigo, c.hashFinal,
-                   c.clienteNome, c.clienteCpf)
+                   c.clienteNome, c.clienteCpf, c.conferidoPorCodigo)
               from ContratoLocacao c
              where c.pedido.id in :pedidoIds
             """)
@@ -45,7 +48,7 @@ public interface ContratoRepository extends JpaRepository<ContratoLocacao, Long>
 
     @Query("""
             select new br.pucminas.aluguelcarros.contrato.ResumoContrato(c.id, c.pedido.id, c.situacao, c.codigo, c.hashFinal,
-                   c.clienteNome, c.clienteCpf)
+                   c.clienteNome, c.clienteCpf, c.conferidoPorCodigo)
               from ContratoLocacao c
              where c.pedido.id = :pedidoId
             """)
@@ -88,6 +91,16 @@ public interface ContratoRepository extends JpaRepository<ContratoLocacao, Long>
     @Modifying
     @Query("delete from ContratoLocacao c where c.guardarAte < :hoje")
     int apagarVencidos(@Param("hoje") LocalDate hoje);
+
+    /** Contratos que não chegaram a ser assinados por todos, em pedidos que já não estão aprovados. */
+    @Modifying
+    @Query("""
+            delete from ContratoLocacao c
+             where c.situacao in :situacoes
+               and c.pedido.id in (select p.id from PedidoAluguel p where p.status in :statusEncerrados)
+            """)
+    int apagarDePedidosEncerrados(@Param("situacoes") Collection<SituacaoContrato> situacoes,
+            @Param("statusEncerrados") Collection<StatusPedido> statusEncerrados);
 
     // ---------- busca da equipe ----------
 

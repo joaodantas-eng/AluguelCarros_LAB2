@@ -101,11 +101,11 @@ public class TratadorDeErros {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensagem", e.getMessage()));
     }
 
-    // A trava da linha do contrato não saiu a tempo (outra pessoa estava gravando)
+    // A trava de uma linha (contrato ou carro) não saiu a tempo: outra pessoa estava gravando
     @ExceptionHandler(PessimisticLockingFailureException.class)
     public ResponseEntity<Map<String, String>> travaOcupada(PessimisticLockingFailureException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensagem",
-                "Outra pessoa alterou este contrato agora. Atualize a página e tente de novo."));
+                "Outra pessoa está mexendo nisto agora. Atualize a página e tente de novo."));
     }
 
     // Duas pessoas mexeram no mesmo pedido ao mesmo tempo (@Version)

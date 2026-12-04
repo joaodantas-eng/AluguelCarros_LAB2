@@ -133,3 +133,13 @@ export function mostrarContratoNoPedido(pedido) {
   const encerrado = pedido.status === 'RETIRADO' || pedido.status === 'DEVOLVIDO'
   return !(encerrado && pedido.situacaoContrato === 'AGUARDANDO_CLIENTE')
 }
+
+export const AVISO_CONFERIDO_POR_CODIGO =
+  'Atenção: o site não conseguiu confirmar que este arquivo é idêntico ao contrato gerado. Confira o texto antes de assinar.'
+
+// O arquivo do cliente só bateu pelo código do contrato (não pelos bytes): a equipe precisa ler antes de assinar
+export function avisoConferenciaEquipe(pedido) {
+  const situacao = pedido.situacaoContrato
+  if (!pedido.contratoConferidoPorCodigo) return null
+  return situacao === 'ASSINADO_CLIENTE' || situacao === 'COMPLETO' ? AVISO_CONFERIDO_POR_CODIGO : null
+}

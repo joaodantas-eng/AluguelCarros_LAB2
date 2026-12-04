@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
+  AVISO_CONFERIDO_POR_CODIGO,
+  avisoConferenciaEquipe,
   CAMPOS_CONTRATO,
   chaveContrato,
   conferirArquivoContrato,
@@ -189,5 +191,26 @@ describe('mostrarContratoNoPedido', () => {
 
   test('retirado com contrato completo mostra', () => {
     expect(mostrarContratoNoPedido({ status: 'RETIRADO', situacaoContrato: 'COMPLETO' })).toBe(true)
+  })
+})
+
+describe('avisoConferenciaEquipe', () => {
+  test('conferido pelo código mostra o aviso em ASSINADO_CLIENTE e em COMPLETO', () => {
+    for (const situacao of ['ASSINADO_CLIENTE', 'COMPLETO']) {
+      expect(avisoConferenciaEquipe({ situacaoContrato: situacao, contratoConferidoPorCodigo: true }))
+        .toBe('Atenção: o site não conseguiu confirmar que este arquivo é idêntico ao contrato gerado. Confira o texto antes de assinar.')
+    }
+    expect(AVISO_CONFERIDO_POR_CODIGO).toContain('Confira o texto antes de assinar.')
+  })
+
+  test('conferido pelos bytes não mostra nada', () => {
+    expect(avisoConferenciaEquipe({ situacaoContrato: 'ASSINADO_CLIENTE', contratoConferidoPorCodigo: false })).toBeNull()
+    expect(avisoConferenciaEquipe({ situacaoContrato: 'COMPLETO' })).toBeNull()
+  })
+
+  test('nas outras situações não mostra nada', () => {
+    for (const situacao of ['AGUARDANDO_CLIENTE', 'ASSINADO_BALCAO', null]) {
+      expect(avisoConferenciaEquipe({ situacaoContrato: situacao, contratoConferidoPorCodigo: true })).toBeNull()
+    }
   })
 })

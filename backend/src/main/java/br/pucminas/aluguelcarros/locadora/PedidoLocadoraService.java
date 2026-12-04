@@ -104,7 +104,8 @@ public class PedidoLocadoraService {
             throw new RegraNegocioException("O contrato deste pedido ainda não foi assinado pelas duas partes");
         }
         pedido.setStatus(StatusPedido.RETIRADO);
-        return PedidoResponse.paraEquipe(pedido, contrato);
+        contratoService.aoRetirar(pedido);
+        return resposta(pedido);
     }
 
     @Transactional

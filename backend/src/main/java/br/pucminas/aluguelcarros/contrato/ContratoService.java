@@ -67,8 +67,12 @@ public class ContratoService {
     /** Contratos com as duas assinaturas (gov.br ou balcão): são os únicos guardados. */
     private static final Set<SituacaoContrato> ASSINADOS =
             EnumSet.of(SituacaoContrato.COMPLETO, SituacaoContrato.ASSINADO_BALCAO);
-    private static final Set<SituacaoContrato> INCOMPLETOS =
+    static final Set<SituacaoContrato> INCOMPLETOS =
             EnumSet.of(SituacaoContrato.AGUARDANDO_CLIENTE, SituacaoContrato.ASSINADO_CLIENTE);
+    /** Pedidos em que um contrato incompleto não tem mais como ser completado. */
+    static final Set<StatusPedido> ENCERRADOS =
+            EnumSet.of(StatusPedido.RETIRADO, StatusPedido.DEVOLVIDO, StatusPedido.CANCELADO);
+    static final String SEM_CONTRATO = "Esta locadora não usa contrato pelo site";
     private static final int TAMANHO_PAGINA_BUSCA = 20;
 
     private final ContratoRepository contratos;
@@ -93,9 +97,7 @@ public class ContratoService {
             throw new RegraNegocioException("O contrato só pode ser gerado depois que o pedido for aprovado");
         }
         Locadora locadora = pedido.getLocadora();
-        if (!locadora.isExigirContrato()) {
-            throw new RegraNegocioException("Esta locadora não usa contrato pelo site");
-        }
+        exigirContratoOuExistente(pedido);
         // Validação depois de trim, com as mensagens exatas (sem prefixo de campo)
         String endereco = dados.endereco() == null ? "" : dados.endereco().trim();
         if (endereco.length() < 10 || endereco.length() > 200) {
@@ -158,6 +160,9 @@ public class ContratoService {
             throw new RegraNegocioException(JA_COMPLETO);
         }
         exigirAprovado(pedido);
+        if (contrato == null && !pedido.getLocadora().isExigirContrato()) {
+            throw new RegraNegocioException(SEM_CONTRATO);
+        }
         if (contrato == null || contrato.getPdfGerado() == null) {
             throw new RegraNegocioException("Gere o contrato antes de enviar a versão assinada");
         }
@@ -185,6 +190,9 @@ public class ContratoService {
             throw new RegraNegocioException(JA_COMPLETO);
         }
         exigirAprovado(pedido);
+        if (contrato == null && !pedido.getLocadora().isExigirContrato()) {
+            throw new RegraNegocioException(SEM_CONTRATO);
+        }
         if (contrato == null || contrato.getSituacao() != SituacaoContrato.ASSINADO_CLIENTE) {
             throw new RegraNegocioException("O cliente ainda não enviou o contrato assinado");
         }
@@ -216,8 +224,8 @@ public class ContratoService {
             throw new RegraNegocioException(JA_COMPLETO);
         }
         exigirAprovado(pedido);
-        if (!pedido.getLocadora().isExigirContrato()) {
-            throw new RegraNegocioException("Esta locadora não usa contrato pelo site");
+        if (contrato == null && !pedido.getLocadora().isExigirContrato()) {
+            throw new RegraNegocioException(SEM_CONTRATO);
         }
         if (contrato == null) {
             contrato = new ContratoLocacao(pedido, equipe.locadoraId(), sortearCodigo());
@@ -272,9 +280,19 @@ public class ContratoService {
         contratos.guardarAte(pedido.getId(), ASSINADOS, LocalDate.now(relogio).plus(GUARDA));
     }
 
-    /** Carro devolvido: o contrato assinado fica guardado 5 anos a partir do dia da devolução real. */
+    /**
+     * Carro retirado: um contrato incompleto (só possível se a locadora deixou de exigir no meio do caminho)
+     * não tem mais como ser completado e é apagado.
+     */
+    @Transactional
+    public void aoRetirar(PedidoAluguel pedido) {
+        contratos.apagarDosPedidos(Set.of(pedido.getId()), INCOMPLETOS);
+    }
+
+    /** Carro devolvido: o incompleto é apagado; o assinado fica guardado 5 anos a partir da devolução real. */
     @Transactional
     public void aoDevolver(PedidoAluguel pedido) {
+        contratos.apagarDosPedidos(Set.of(pedido.getId()), INCOMPLETOS);
         contratos.guardarAte(pedido.getId(), ASSINADOS, pedido.getDevolucaoReal().toLocalDate().plus(GUARDA));
     }
 
@@ -338,6 +356,13 @@ public class ContratoService {
     private static boolean completo(ContratoLocacao c) {
         return c.getSituacao() == SituacaoContrato.COMPLETO || c.getSituacao() == SituacaoContrato.ASSINADO_BALCAO
                 || c.getHashFinal() != null;
+    }
+
+    // Sem exigir contrato, só segue quem já tem um (a locadora desligou a exigência no meio do caminho)
+    private void exigirContratoOuExistente(PedidoAluguel pedido) {
+        if (!pedido.getLocadora().isExigirContrato() && !contratos.existsByPedidoId(pedido.getId())) {
+            throw new RegraNegocioException(SEM_CONTRATO);
+        }
     }
 
     private static void exigirAprovado(PedidoAluguel pedido) {
