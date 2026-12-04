@@ -13,11 +13,13 @@ export function subtotalDe(valorTotal, valorDesconto) {
 }
 
 // Rótulo e valor da linha do desconto por período, ou null sem desconto:
-// ["Desconto de 10% (7 diárias ou mais)", "−R$ 90,30"]. A faixa vem das diárias do pedido (7 ou 30).
-export function linhaDoDesconto({ descontoPct, valorDesconto, quantidadeDiarias }) {
+// ["Desconto de 10% (7 diárias ou mais)", "−R$ 90,30"]. A faixa (7 ou 30) é a que deu o desconto, vinda do back.
+export function linhaDoDesconto({ descontoPct, valorDesconto, faixaDescontoDias }) {
   if (!descontoPct) return null
-  const faixa = quantidadeDiarias >= 30 ? 30 : 7
-  return ['Desconto de ' + descontoPct + '% (' + faixa + ' diárias ou mais)', '−' + formatarMoeda(valorDesconto)]
+  return [
+    'Desconto de ' + descontoPct + '% (' + faixaDescontoDias + ' diárias ou mais)',
+    '−' + formatarMoeda(valorDesconto),
+  ]
 }
 
 // "Desconto de 10% (7 diárias ou mais): −R$ 90,30", ou null sem desconto
@@ -28,8 +30,8 @@ export function textoDoDesconto(pedido) {
 
 // "2 diárias × R$ 219 = R$ 438 no total"; com desconto:
 // "7 diárias × R$ 129 = R$ 903. Desconto de 10% (7 diárias ou mais): −R$ 90,30. R$ 812,70 no total"
-export function textoDisponibilidade(quantidade, valorDiaria, valorTotal, descontoPct, valorDesconto) {
-  const desconto = textoDoDesconto({ descontoPct, valorDesconto, quantidadeDiarias: quantidade })
+export function textoDisponibilidade(quantidade, valorDiaria, valorTotal, descontoPct, valorDesconto, faixaDescontoDias) {
+  const desconto = textoDoDesconto({ descontoPct, valorDesconto, faixaDescontoDias })
   if (!desconto) return contaDiarias(quantidade, valorDiaria) + ' = ' + formatarPreco(valorTotal) + ' no total'
   return contaDiarias(quantidade, valorDiaria) + ' = ' + formatarPreco(subtotalDe(valorTotal, valorDesconto)) + '. '
     + desconto + '. ' + formatarPreco(valorTotal) + ' no total'

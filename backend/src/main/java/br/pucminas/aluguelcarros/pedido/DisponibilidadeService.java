@@ -38,7 +38,8 @@ public class DisponibilidadeService {
     /**
      * Trava o carro, confere se ele é da locadora e está ativo, valida as datas e o conflito
      * (ignorando o próprio pedido, se já existe) e congela no pedido o carro, as datas,
-     * a diária atual do carro, a quantidade de diárias, o desconto por período e o total.
+     * a diária atual do carro, a quantidade de diárias, o desconto por período (com a faixa) e o total.
+     * Na alteração sem mudar carro nem datas, o preço gravado fica como está.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void reservar(PedidoAluguel pedido, Long locadoraId, Long automovelId, LocalDateTime retirada,
@@ -59,6 +60,13 @@ public class DisponibilidadeService {
             throw new RegraNegocioException(RegrasAluguel.mensagemOcupado(conflito.get()));
         }
 
+        // Pedido já existente com o mesmo carro e as mesmas datas (só a observação mudou): mantém o preço gravado
+        boolean mesmaCotacao = pedido.getId() != null && automovel.getId().equals(pedido.getAutomovel().getId())
+                && retirada.equals(pedido.getRetirada()) && devolucao.equals(pedido.getDevolucao());
+        if (mesmaCotacao) {
+            return;
+        }
+
         pedido.setAutomovel(automovel);
         pedido.setRetirada(retirada);
         pedido.setDevolucao(devolucao);
@@ -70,5 +78,6 @@ public class DisponibilidadeService {
         pedido.setValorTotal(preco.total());
         pedido.setDescontoPct(preco.descontoPct());
         pedido.setValorDesconto(preco.valorDesconto());
+        pedido.setFaixaDescontoDias(preco.faixaDescontoDias());
     }
 }

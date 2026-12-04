@@ -40,21 +40,26 @@ public final class RegrasAluguel {
 
     /**
      * O único cálculo do preço (vitrine e pedido). Desconto da semana a partir de 7 diárias, do mês a partir
-     * de 30; vale o maior aplicável. Nulo ou zero = sem desconto. Dinheiro com 2 casas, HALF_UP.
+     * de 30; vale o maior aplicável e a faixa devolvida é a que deu esse desconto (no empate, a de 30).
+     * Nulo ou zero = sem desconto (e sem faixa). Dinheiro com 2 casas, HALF_UP.
      */
     public static Preco valorTotal(BigDecimal valorDiaria, int diarias, Integer descontoSemanaPct,
             Integer descontoMesPct) {
         BigDecimal subtotal = valorDiaria.multiply(BigDecimal.valueOf(diarias)).setScale(2, RoundingMode.HALF_UP);
+        int semana = diarias >= DIARIAS_DESCONTO_SEMANA && descontoSemanaPct != null ? descontoSemanaPct : 0;
+        int mes = diarias >= DIARIAS_DESCONTO_MES && descontoMesPct != null ? descontoMesPct : 0;
         int pct = 0;
-        if (diarias >= DIARIAS_DESCONTO_SEMANA && descontoSemanaPct != null) {
-            pct = Math.max(pct, descontoSemanaPct);
-        }
-        if (diarias >= DIARIAS_DESCONTO_MES && descontoMesPct != null) {
-            pct = Math.max(pct, descontoMesPct);
+        Integer faixa = null;
+        if (mes > 0 && mes >= semana) {
+            pct = mes;
+            faixa = DIARIAS_DESCONTO_MES;
+        } else if (semana > 0) {
+            pct = semana;
+            faixa = DIARIAS_DESCONTO_SEMANA;
         }
         BigDecimal desconto = subtotal.multiply(BigDecimal.valueOf(pct))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        return new Preco(subtotal, pct, desconto, subtotal.subtract(desconto));
+        return new Preco(subtotal, pct, desconto, subtotal.subtract(desconto), faixa);
     }
 
     // Só vale para pedidos que ocupam o carro (EM_ANALISE, APROVADO, RETIRADO, DEVOLVIDO).

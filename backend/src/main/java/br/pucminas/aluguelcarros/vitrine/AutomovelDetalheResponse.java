@@ -17,8 +17,8 @@ import br.pucminas.aluguelcarros.model.DocumentoExigido;
 public record AutomovelDetalheResponse(Long id, Integer numeroFrota, String marca, String modelo, Integer ano,
         String cor, Categoria categoria, Cambio cambio, Integer lugares, Integer malas, BigDecimal valorDiaria,
         Integer quantidadeDiarias, BigDecimal valorTotal, Integer descontoPct, BigDecimal valorDesconto,
-        Boolean livre, LocalDate livreAPartirDe, List<DocumentoExigido> documentosExigidos,
-        String observacaoDocumentos, List<String> fotos,
+        Integer faixaDescontoDias, Boolean livre, LocalDate livreAPartirDe,
+        List<DocumentoExigido> documentosExigidos, String observacaoDocumentos, List<String> fotos,
         BigDecimal caucao, List<String> itensIncluidos, boolean arCondicionado, String combustivel,
         boolean aprovacaoPropria) {
 
@@ -26,8 +26,9 @@ public record AutomovelDetalheResponse(Long id, Integer numeroFrota, String marc
         return new AutomovelDetalheResponse(a.getId(), a.getNumeroFrota(), NomeVeiculo.marca(a.getMarca()),
                 NomeVeiculo.modelo(a.getModelo()), a.getAno(), a.getCor(), a.getCategoria(), a.getCambio(),
                 a.getLugares(), a.getMalas(), a.getValorDiaria(), d.quantidadeDiarias(), d.valorTotal(),
-                d.descontoPct(), d.valorDesconto(), d.livre(), d.livreAPartirDe(),
-                a.getDocumentosExigidos().stream().sorted().toList(), a.getObservacaoDocumentos(), fotos.stream().map(FotoResponse::url).toList(), a.getCaucao(),
+                d.descontoPct(), d.valorDesconto(), d.faixaDescontoDias(), d.livre(), d.livreAPartirDe(),
+                a.getDocumentosExigidos().stream().sorted().toList(), a.getObservacaoDocumentos(),
+                fotos.stream().map(FotoResponse::url).toList(), a.getCaucao(),
                 List.copyOf(a.getItensIncluidos()), a.isArCondicionado(), a.getCombustivel(),
                 a.isAprovacaoPropria());
     }

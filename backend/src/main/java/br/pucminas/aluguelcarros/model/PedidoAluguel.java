@@ -87,6 +87,9 @@ public class PedidoAluguel {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal valorDesconto = BigDecimal.ZERO.setScale(2);
 
+    // A faixa que deu o desconto (7 ou 30 diárias); nula sem desconto
+    private Integer faixaDescontoDias;
+
     // Retrato das regras do aluguel da locadora no momento do pedido. Nulo quer dizer "sem regra"
     // (pedidos antigos); sem limite de km quer dizer quilometragem livre.
     @Enumerated(EnumType.STRING)
@@ -170,6 +173,9 @@ public class PedidoAluguel {
 
     public BigDecimal getValorDesconto() { return valorDesconto; }
     public void setValorDesconto(BigDecimal valorDesconto) { this.valorDesconto = valorDesconto; }
+
+    public Integer getFaixaDescontoDias() { return faixaDescontoDias; }
+    public void setFaixaDescontoDias(Integer faixaDescontoDias) { this.faixaDescontoDias = faixaDescontoDias; }
 
     public RegraCombustivel getRegraCombustivel() { return regraCombustivel; }
     public void setRegraCombustivel(RegraCombustivel regraCombustivel) { this.regraCombustivel = regraCombustivel; }

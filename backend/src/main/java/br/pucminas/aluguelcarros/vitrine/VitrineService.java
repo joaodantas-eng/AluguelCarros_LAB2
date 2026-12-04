@@ -289,7 +289,7 @@ public class VitrineService {
         Preco preco = RegrasAluguel.valorTotal(a.getValorDiaria(), diarias, a.getLocadora().getDescontoSemanaPct(),
                 a.getLocadora().getDescontoMesPct());
         return new Disponibilidade(diarias, preco.total(), preco.descontoPct(), preco.valorDesconto(),
-                conflito.isEmpty(), livreAPartirDe);
+                preco.faixaDescontoDias(), conflito.isEmpty(), livreAPartirDe);
     }
 
     private static boolean contem(String texto, String termo) {

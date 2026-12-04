@@ -159,7 +159,7 @@ describe('linhasDoPedido', () => {
   })
 
   it('com desconto: diárias sem desconto, a linha do desconto e o total', () => {
-    const comDesconto = { ...pedido, quantidadeDiarias: 7, valorDiaria: 129, valorTotal: 812.7, descontoPct: 10, valorDesconto: 90.3 }
+    const comDesconto = { ...pedido, quantidadeDiarias: 7, valorDiaria: 129, valorTotal: 812.7, descontoPct: 10, valorDesconto: 90.3, faixaDescontoDias: 7 }
     expect(semNbsp(linhasDoPedido(comDesconto)).slice(2)).toEqual([
       ['7 diárias × R$ 129', 'R$ 903'],
       ['Desconto de 10% (7 diárias ou mais)', '−R$ 90,30'],

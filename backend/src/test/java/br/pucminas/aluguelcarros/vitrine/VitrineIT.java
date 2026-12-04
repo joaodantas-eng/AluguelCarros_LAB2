@@ -163,6 +163,7 @@ class VitrineIT {
                 .param("retirada", "2026-12-12T09:00").param("devolucao", "2026-12-19T09:00"))
             .andExpect(jsonPath("$[0].descontoPct").value(10))
             .andExpect(jsonPath("$[0].valorDesconto").value(153.30))
+            .andExpect(jsonPath("$[0].faixaDescontoDias").value(7))
             .andExpect(jsonPath("$[0].valorTotal").value(1379.70));
         mvc.perform(get("/api/l/locadora-a/automoveis/" + onix.getId())
                 .param("retirada", "2026-12-12T09:00").param("devolucao", "2026-12-19T09:00"))
@@ -175,6 +176,7 @@ class VitrineIT {
             .andExpect(jsonPath("$.quantidadeDiarias").value(30))
             .andExpect(jsonPath("$.descontoPct").value(20))
             .andExpect(jsonPath("$.valorDesconto").value(1314.00))
+            .andExpect(jsonPath("$.faixaDescontoDias").value(30))
             .andExpect(jsonPath("$.valorTotal").value(5256.00));
     }
 

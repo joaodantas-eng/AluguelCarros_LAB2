@@ -107,6 +107,28 @@ class RegrasAluguelTest {
         assertThat(p.subtotal().add(p.valorDesconto().negate())).isEqualByComparingTo(p.total());
     }
 
+    // A faixa citada na frase é a que deu o desconto, não a que as diárias alcançam
+    @Test
+    void faixaEAQueDeuODesconto() {
+        BigDecimal diaria = new BigDecimal("100.00");
+        assertThat(RegrasAluguel.valorTotal(diaria, 6, 10, 20).faixaDescontoDias()).isNull();
+        assertThat(RegrasAluguel.valorTotal(diaria, 7, 10, 20).faixaDescontoDias()).isEqualTo(7);
+        // Caso normal de 30+ diárias: 30
+        assertThat(RegrasAluguel.valorTotal(diaria, 30, 10, 20).faixaDescontoDias()).isEqualTo(30);
+        // Só o desconto da semana, 30+ diárias: 7
+        Preco soSemana = RegrasAluguel.valorTotal(diaria, 30, 10, null);
+        assertThat(soSemana.descontoPct()).isEqualTo(10);
+        assertThat(soSemana.faixaDescontoDias()).isEqualTo(7);
+        // A semana dá mais que o mês, 30+ diárias: 7
+        Preco semanaMaior = RegrasAluguel.valorTotal(diaria, 30, 25, 20);
+        assertThat(semanaMaior.descontoPct()).isEqualTo(25);
+        assertThat(semanaMaior.faixaDescontoDias()).isEqualTo(7);
+        // Empate: cita 30
+        assertThat(RegrasAluguel.valorTotal(diaria, 30, 15, 15).faixaDescontoDias()).isEqualTo(30);
+        // Sem desconto: sem faixa
+        assertThat(RegrasAluguel.valorTotal(diaria, 40, null, 0).faixaDescontoDias()).isNull();
+    }
+
     @Test
     void descontoNuloOuZeroNaoMudaOTotal() {
         Preco nulo = RegrasAluguel.valorTotal(new BigDecimal("129.00"), 40, null, null);

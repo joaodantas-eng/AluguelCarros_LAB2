@@ -81,21 +81,31 @@ describe('pedido', () => {
   })
 
   test('frase do desconto: a da semana, a do mês e nenhuma sem desconto', () => {
-    expect(nbsp(textoDoDesconto({ descontoPct: 10, valorDesconto: 90.3, quantidadeDiarias: 7 }))).toBe(
+    expect(nbsp(textoDoDesconto({ descontoPct: 10, valorDesconto: 90.3, faixaDescontoDias: 7 }))).toBe(
       'Desconto de 10% (7 diárias ou mais): −R$ 90,30',
     )
-    expect(nbsp(textoDoDesconto({ descontoPct: 20, valorDesconto: 1314, quantidadeDiarias: 30 }))).toBe(
+    expect(nbsp(textoDoDesconto({ descontoPct: 20, valorDesconto: 1314, faixaDescontoDias: 30, quantidadeDiarias: 30 }))).toBe(
       'Desconto de 20% (30 diárias ou mais): −R$ 1.314,00',
     )
     expect(textoDoDesconto({ descontoPct: 0, valorDesconto: 0, quantidadeDiarias: 7 })).toBeNull()
     expect(textoDoDesconto({ quantidadeDiarias: 2 })).toBeNull()
   })
 
+  test('a frase cita a faixa que deu o desconto, não a que as diárias alcançam', () => {
+    // Só o desconto da semana, ou a semana maior que o mês, num pedido de 30+ diárias
+    expect(nbsp(textoDoDesconto({ descontoPct: 10, valorDesconto: 300, faixaDescontoDias: 7, quantidadeDiarias: 30 }))).toBe(
+      'Desconto de 10% (7 diárias ou mais): −R$ 300,00',
+    )
+    expect(nbsp(textoDoDesconto({ descontoPct: 25, valorDesconto: 750, faixaDescontoDias: 7, quantidadeDiarias: 30 }))).toBe(
+      'Desconto de 25% (7 diárias ou mais): −R$ 750,00',
+    )
+  })
+
   test('texto da disponibilidade com desconto mostra a conta, o desconto e o total', () => {
-    expect(nbsp(textoDisponibilidade(7, 129, 812.7, 10, 90.3))).toBe(
+    expect(nbsp(textoDisponibilidade(7, 129, 812.7, 10, 90.3, 7))).toBe(
       '7 diárias × R$ 129 = R$ 903. Desconto de 10% (7 diárias ou mais): −R$ 90,30. R$ 812,70 no total',
     )
-    expect(nbsp(textoDisponibilidade(6, 129, 774, 0, 0))).toBe('6 diárias × R$ 129 = R$ 774 no total')
+    expect(nbsp(textoDisponibilidade(6, 129, 774, 0, 0, null))).toBe('6 diárias × R$ 129 = R$ 774 no total')
   })
 
   test('linhas do resumo com desconto: diárias sem desconto e a linha do desconto', () => {
@@ -103,7 +113,7 @@ describe('pedido', () => {
     const devolucao = new Date(2026, 11, 18, 9, 0)
     expect(nbsp(linhasDoResumo({
       retirada, devolucao, quantidadeDiarias: 7, valorDiaria: 129, valorTotal: 812.7, descontoPct: 10,
-      valorDesconto: 90.3, caucao: 500,
+      valorDesconto: 90.3, faixaDescontoDias: 7, caucao: 500,
     }).slice(2))).toEqual([
       ['7 diárias × R$ 129', 'R$ 903'],
       ['Desconto de 10% (7 diárias ou mais)', '−R$ 90,30'],

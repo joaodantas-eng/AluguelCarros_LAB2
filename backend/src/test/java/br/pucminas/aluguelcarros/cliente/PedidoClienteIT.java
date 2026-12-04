@@ -23,6 +23,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import com.jayway.jsonpath.JsonPath;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -191,8 +193,9 @@ class PedidoClienteIT {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(id))
             .andExpect(jsonPath("$.observacao").value("Mudei a observação"))
-            .andExpect(jsonPath("$.valorDiaria").value(250.00))
-            .andExpect(jsonPath("$.valorTotal").value(500.00));
+            // Mesmo carro e mesmas datas: o preço gravado fica (Ruling da Task 3), mesmo com a diária nova
+            .andExpect(jsonPath("$.valorDiaria").value(219.00))
+            .andExpect(jsonPath("$.valorTotal").value(438.00));
     }
 
     @Test
@@ -472,9 +475,10 @@ class PedidoClienteIT {
                 .andReturn().getResponse().getContentAsString();
             Long id = criar(tokenAna, periodo[0], periodo[1]);
             PedidoAluguel salvo = pedidos.findById(id).orElseThrow();
-            assertThat(salvo.getValorTotal()).isEqualByComparingTo(campo(vitrine, "valorTotal"));
-            assertThat(salvo.getValorDesconto()).isEqualByComparingTo(campo(vitrine, "valorDesconto"));
-            assertThat(salvo.getDescontoPct()).isEqualTo(Integer.valueOf(campo(vitrine, "descontoPct")));
+            assertThat(salvo.getValorTotal()).isEqualByComparingTo(campo(vitrine, "$.valorTotal"));
+            assertThat(salvo.getValorDesconto()).isEqualByComparingTo(campo(vitrine, "$.valorDesconto"));
+            assertThat(salvo.getDescontoPct()).isEqualTo((Integer) JsonPath.read(vitrine, "$.descontoPct"));
+            assertThat(salvo.getFaixaDescontoDias()).isEqualTo((Integer) JsonPath.read(vitrine, "$.faixaDescontoDias"));
             mudarStatus(id, StatusPedido.CANCELADO);
         }
         PedidoAluguel trinta = pedidos.findByClienteIdOrderByIdDesc(ana.getId()).getFirst();
@@ -482,13 +486,16 @@ class PedidoClienteIT {
         assertThat(trinta.getDescontoPct()).isEqualTo(15);
         assertThat(trinta.getValorDesconto()).isEqualByComparingTo("451.58");
         assertThat(trinta.getValorTotal()).isEqualByComparingTo("2558.92");
+        assertThat(trinta.getFaixaDescontoDias()).isEqualTo(30);
 
         mvc.perform(comToken(get("/api/cliente/pedidos"), tokenAna))
             .andExpect(jsonPath("$[0].descontoPct").value(15))
             .andExpect(jsonPath("$[0].valorDesconto").value(451.58))
             .andExpect(jsonPath("$[0].valorTotal").value(2558.92))
+            .andExpect(jsonPath("$[0].faixaDescontoDias").value(30))
             .andExpect(jsonPath("$[2].descontoPct").value(0))
-            .andExpect(jsonPath("$[2].valorDesconto").value(0));
+            .andExpect(jsonPath("$[2].valorDesconto").value(0))
+            .andExpect(jsonPath("$[2].faixaDescontoDias").value((Object) null));
     }
 
     // Foco 1: mudar o desconto da locadora depois não muda os pedidos que já existem
@@ -513,8 +520,62 @@ class PedidoClienteIT {
             .andExpect(jsonPath("$[0].valorTotal").value(1379.70));
     }
 
-    private static String campo(String json, String nome) {
-        return json.replaceAll("^.*\"" + nome + "\":([-0-9.]+).*$", "$1");
+    // Só o desconto da semana e 30+ diárias: o pedido grava a faixa 7, que é a que deu o desconto
+    @Test
+    void pedidoGravaAFaixaQueDeuODesconto() throws Exception {
+        locadoraA.setDescontoSemanaPct(10);
+        locadoras.save(locadoraA);
+        Long id = criar(tokenAna, "2026-12-12T09:00", "2027-01-11T09:00");
+        mvc.perform(comToken(get("/api/cliente/pedidos"), tokenAna))
+            .andExpect(jsonPath("$[0].id").value(id))
+            .andExpect(jsonPath("$[0].quantidadeDiarias").value(30))
+            .andExpect(jsonPath("$[0].descontoPct").value(10))
+            .andExpect(jsonPath("$[0].faixaDescontoDias").value(7));
+    }
+
+    // Alterar só a observação mantém o preço gravado, mesmo que a locadora tenha tirado o desconto
+    @Test
+    void alterarSoAObservacaoMantemOPreco() throws Exception {
+        locadoraA.setDescontoSemanaPct(10);
+        locadoras.save(locadoraA);
+        Long id = criar(tokenAna, "2026-12-12T09:00", "2026-12-19T09:00");
+        Locadora mudada = locadoras.findById(locadoraA.getId()).orElseThrow();
+        mudada.setDescontoSemanaPct(null);
+        locadoras.save(mudada);
+        Automovel carro = automoveis.findById(onix.getId()).orElseThrow();
+        carro.setValorDiaria(new BigDecimal("300.00"));
+        automoveis.save(carro);
+
+        mvc.perform(comToken(put("/api/cliente/pedidos/" + id), tokenAna)
+                .content(pedido(onix.getId(), "2026-12-12T09:00", "2026-12-19T09:00", "Chego às 10h")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.observacao").value("Chego às 10h"))
+            .andExpect(jsonPath("$.valorDiaria").value(219.00))
+            .andExpect(jsonPath("$.descontoPct").value(10))
+            .andExpect(jsonPath("$.faixaDescontoDias").value(7))
+            .andExpect(jsonPath("$.valorDesconto").value(153.30))
+            .andExpect(jsonPath("$.valorTotal").value(1379.70));
+    }
+
+    // Mudar as datas é uma nova cotação: diária e desconto atuais, igual à vitrine
+    @Test
+    void alterarAsDatasRecota() throws Exception {
+        Long id = criar(tokenAna, "2026-12-12T09:00", "2026-12-18T09:00");
+        locadoraA.setDescontoSemanaPct(10);
+        locadoras.save(locadoraA);
+
+        mvc.perform(comToken(put("/api/cliente/pedidos/" + id), tokenAna)
+                .content(pedido(onix.getId(), "2026-12-12T09:00", "2026-12-19T09:00", null)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.quantidadeDiarias").value(7))
+            .andExpect(jsonPath("$.descontoPct").value(10))
+            .andExpect(jsonPath("$.faixaDescontoDias").value(7))
+            .andExpect(jsonPath("$.valorDesconto").value(153.30))
+            .andExpect(jsonPath("$.valorTotal").value(1379.70));
+    }
+
+    private static String campo(String json, String caminho) {
+        return String.valueOf((Object) JsonPath.read(json, caminho));
     }
 
     @Test
