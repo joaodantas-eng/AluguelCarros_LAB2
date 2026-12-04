@@ -4,6 +4,7 @@ import { Outlet, useLocation, useParams } from 'react-router-dom'
 import { buscarLocadora } from '../services/api'
 import Aviso from '../ui/Aviso'
 import BarraAbas from '../ui/BarraAbas'
+import { aplicarAba, restaurarAba, tituloDaAba } from '../utils/aba'
 import { aplicarTema } from '../utils/tema'
 import { enderecoVitrine } from '../utils/vitrine'
 import { ContextoVitrine, useDatasDaVitrine } from './contexto'
@@ -40,6 +41,15 @@ function LayoutVitrine() {
       ativo = false
     }
   }, [slug])
+
+  // Título e ícone da aba com a marca da locadora; ao sair da vitrine, volta ao AlugaCar
+  const nomeLocadora = carga.locadora ? carga.locadora.nome : null
+  const logoLocadora = carga.locadora ? carga.locadora.logoUrl : null
+  useEffect(() => {
+    if (!nomeLocadora) return undefined
+    aplicarAba(tituloDaAba(nomeLocadora), logoLocadora)
+    return restaurarAba
+  }, [nomeLocadora, logoLocadora])
 
   const contexto = useMemo(() => ({ locadora: carga.locadora, vaga }), [carga.locadora, vaga])
 

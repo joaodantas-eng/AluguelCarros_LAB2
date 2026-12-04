@@ -7,7 +7,7 @@ import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import { BarraInterna } from '../ui/TopoLocadora'
-import { acoesDoAluguel, statusDoAluguel } from '../utils/aluguel'
+import { acoesDoAluguel, separarAlugueis, statusDoAluguel } from '../utils/aluguel'
 import { baixarArquivo, etapaDoContratoCliente } from '../utils/contrato'
 import { contaDiarias } from '../utils/pedido'
 import { rotuloData } from '../utils/datas'
@@ -27,7 +27,6 @@ async function carregarAlugueis(slug) {
       const carro = porId.get(p.automovelId)
       return carro ? { ...p, marca: carro.marca, modelo: carro.modelo, ano: carro.ano } : p
     })
-    .sort((a, b) => b.id - a.id)
 }
 
 function nomeDoCarro(pedido) {
@@ -54,7 +53,7 @@ function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesist
         </span>
       </div>
 
-      <h2 className="ac-aluguel-nome">{nomeDoCarro(pedido)}</h2>
+      <h3 className="ac-aluguel-nome">{nomeDoCarro(pedido)}</h3>
       <p className="ac-aluguel-numero">Pedido nº {pedido.id}</p>
 
       <dl className="ac-aluguel-linhas">
@@ -141,7 +140,7 @@ function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesist
   )
 }
 
-// Meus aluguéis (/l/:slug/alugueis): os pedidos da pessoa nesta locadora, do mais novo ao mais velho.
+// Meus aluguéis (/l/:slug/alugueis): os pedidos da pessoa nesta locadora, em "Próximos" e "Anteriores".
 function MeusPedidos({ sessao }) {
   const { slug } = useParams()
   const navigate = useNavigate()
@@ -155,6 +154,13 @@ function MeusPedidos({ sessao }) {
   const [aviso, setAviso] = useState((location.state && location.state.aviso) || null) // { tom: 'ok' | 'atencao', titulo, texto }
 
   const token = sessao ? sessao.token : null
+
+  // O aviso já está no estado; limpa o state da rota para não reaparecer ao recarregar
+  useEffect(() => {
+    if (location.state && location.state.aviso) {
+      navigate(location.pathname + location.search, { replace: true, state: null })
+    }
+  }, [location, navigate])
 
   useEffect(() => {
     const busca = { ativo: true }
@@ -196,6 +202,7 @@ function MeusPedidos({ sessao }) {
   const base = '/l/' + slug
   const carregando = carga.chave !== token
   const { pedidos } = carga
+  const { proximos, anteriores } = separarAlugueis(pedidos)
 
   return (
     <main className="ac-com-abas">
@@ -236,23 +243,34 @@ function MeusPedidos({ sessao }) {
             </div>
           )}
 
-          {pedidos.length > 0 && (
-            <ul className="ac-aluguel-lista">
-              {pedidos.map((pedido) => (
-                <CartaoAluguel
-                  key={pedido.id}
-                  pedido={pedido}
-                  locadora={locadora}
-                  cancelando={confirmando === pedido.id}
-                  ocupado={cancelandoAgora}
-                  aoPedirCancelar={() => setConfirmando(pedido.id)}
-                  aoDesistir={() => setConfirmando(null)}
-                  aoCancelar={() => cancelar(pedido)}
-                  aoAssinar={() => navigate(enderecoVitrine(base + '/pedido/' + pedido.id + '/contrato', retirada, devolucao))}
-                  aoBaixar={() => baixarContrato(pedido)}
-                />
-              ))}
-            </ul>
+          {[
+            { titulo: 'Próximos', lista: proximos },
+            { titulo: 'Anteriores', lista: anteriores },
+          ].map(
+            ({ titulo, lista }) =>
+              lista.length > 0 && (
+                <section key={titulo} className="ac-aluguel-secao" aria-labelledby={'alugueis-' + titulo}>
+                  <h2 id={'alugueis-' + titulo} className="ac-aluguel-secao-titulo">
+                    {titulo}
+                  </h2>
+                  <ul className="ac-aluguel-lista">
+                    {lista.map((pedido) => (
+                      <CartaoAluguel
+                        key={pedido.id}
+                        pedido={pedido}
+                        locadora={locadora}
+                        cancelando={confirmando === pedido.id}
+                        ocupado={cancelandoAgora}
+                        aoPedirCancelar={() => setConfirmando(pedido.id)}
+                        aoDesistir={() => setConfirmando(null)}
+                        aoCancelar={() => cancelar(pedido)}
+                        aoAssinar={() => navigate(enderecoVitrine(base + '/pedido/' + pedido.id + '/contrato', retirada, devolucao))}
+                        aoBaixar={() => baixarContrato(pedido)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ),
           )}
         </div>
       </div>

@@ -5,6 +5,7 @@ import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 import LogoLocadora from '../ui/LogoLocadora'
+import { aplicarAba, restaurarAba, tituloDaAba } from '../utils/aba'
 import { navegacaoDaEquipe } from '../utils/equipe'
 import { aplicarTema } from '../utils/tema'
 
@@ -29,6 +30,15 @@ function LayoutEquipe({ sessao, setSessao }) {
       ativo = false
     }
   }, [])
+
+  // Título e ícone da aba: "{locadora} · Equipe" e o logo (a contagem "(N) " entra na Task 4, sobre tituloDaAba)
+  const nomeDaAba = carga.configuracoes ? carga.configuracoes.nome : null
+  const logoDaAba = carga.configuracoes ? carga.configuracoes.logoUrl : null
+  useEffect(() => {
+    if (!nomeDaAba) return undefined
+    aplicarAba(tituloDaAba(nomeDaAba, 'equipe'), logoDaAba)
+    return restaurarAba
+  }, [nomeDaAba, logoDaAba])
 
   function atualizarConfiguracoes(configuracoes) {
     aplicarTema(configuracoes.tema)

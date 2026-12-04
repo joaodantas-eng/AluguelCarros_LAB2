@@ -1704,6 +1704,20 @@ a.ac-lista-item:hover {
   padding-top: 16px;
 }
 
+.ac-aluguel-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ac-aluguel-secao-titulo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
 .ac-aluguel-lista {
   display: flex;
   flex-direction: column;

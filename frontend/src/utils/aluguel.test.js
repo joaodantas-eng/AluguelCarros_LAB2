@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acoesDoAluguel, situacaoDoCadastro, statusDoAluguel } from './aluguel'
+import { acoesDoAluguel, separarAlugueis, situacaoDoCadastro, statusDoAluguel } from './aluguel'
 
 describe('statusDoAluguel', () => {
   it('dá texto e ícone a cada status', () => {
@@ -37,5 +37,33 @@ describe('situacaoDoCadastro', () => {
     expect(situacaoDoCadastro('APROVADO').texto).toBe('Cadastro aprovado')
     expect(situacaoDoCadastro('AGUARDANDO').texto).toBe('Aguardando aprovação da locadora')
     expect(situacaoDoCadastro('BLOQUEADO').texto).toBe('Cadastro bloqueado: fale com a locadora')
+  })
+})
+
+describe('separarAlugueis', () => {
+  const p = (id, status, retirada, devolucao) => ({ id, status, retirada, devolucao })
+
+  it('próximos: em análise, aprovado e retirado, retirada mais próxima primeiro', () => {
+    const { proximos } = separarAlugueis([
+      p(1, 'APROVADO', '2026-12-20', '2026-12-22'),
+      p(2, 'EM_ANALISE', '2026-12-10', '2026-12-12'),
+      p(3, 'RETIRADO', '2026-12-04', '2026-12-06'),
+    ])
+    expect(proximos.map((x) => x.id)).toEqual([3, 2, 1])
+  })
+
+  it('anteriores: devolvido, cancelado e reprovado, o mais recente primeiro', () => {
+    const { anteriores, proximos } = separarAlugueis([
+      p(1, 'DEVOLVIDO', '2026-10-01', '2026-10-03'),
+      p(2, 'CANCELADO', '2026-11-10', '2026-11-12'),
+      p(3, 'REPROVADO', '2026-11-20', '2026-11-22'),
+    ])
+    expect(proximos).toEqual([])
+    expect(anteriores.map((x) => x.id)).toEqual([3, 2, 1])
+  })
+
+  it('lista vazia ou ausente', () => {
+    expect(separarAlugueis([])).toEqual({ proximos: [], anteriores: [] })
+    expect(separarAlugueis(null)).toEqual({ proximos: [], anteriores: [] })
   })
 })
