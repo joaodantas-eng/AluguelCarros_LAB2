@@ -17,6 +17,7 @@ import Ajuda from './vitrine/Ajuda'
 import PaginaCarro from './vitrine/PaginaCarro'
 import RevisarPedido from './vitrine/RevisarPedido'
 import PedidoEnviado from './vitrine/PedidoEnviado'
+import AssinarContrato from './vitrine/AssinarContrato'
 import LayoutEquipe from './equipe/LayoutEquipe'
 import ConfiguracaoLocadora from './equipe/ConfiguracaoLocadora'
 
@@ -91,6 +92,14 @@ function App() {
           element={
             <PaginaDoCliente sessao={sessao} setSessao={setSessao}>
               <MeusPedidos sessao={sessao} />
+            </PaginaDoCliente>
+          }
+        />
+        <Route
+          path="pedido/:pedidoId/contrato"
+          element={
+            <PaginaDoCliente sessao={sessao} setSessao={setSessao}>
+              <AssinarContrato sessao={sessao} />
             </PaginaDoCliente>
           }
         />

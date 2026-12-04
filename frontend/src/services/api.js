@@ -107,6 +107,43 @@ async function requisicao(caminho, metodo = 'GET', corpo = null) {
   return lerResposta(resposta)
 }
 
+// Igual a "requisicao", mas devolve o arquivo (Blob) quando dá certo; o erro continua sendo { mensagem }
+async function requisicaoArquivo(caminho, metodo = 'GET', corpo = null) {
+  const ehArquivo = corpo instanceof FormData
+  const headers = ehArquivo ? {} : { 'Content-Type': 'application/json' }
+
+  const sessao = sessaoSalva()
+  if (sessao && sessao.token) {
+    headers.Authorization = 'Bearer ' + sessao.token
+  }
+
+  let resposta
+  try {
+    resposta = await fetch(URL_BASE + caminho, {
+      method: metodo,
+      headers: headers,
+      body: ehArquivo ? corpo : corpo ? JSON.stringify(corpo) : undefined,
+    })
+  } catch {
+    throw new Error('Não foi possível falar com o servidor. Tente de novo em instantes.')
+  }
+
+  if (resposta.status === 401 && sessao) {
+    sair()
+    window.location.href = enderecoDeEntrada(sessao)
+    return null
+  }
+
+  if (!resposta.ok) {
+    const dados = await resposta.json().catch(() => null)
+    const erro = new Error(dados && dados.mensagem ? dados.mensagem : 'Erro ' + resposta.status)
+    erro.status = resposta.status
+    throw erro
+  }
+
+  return resposta.blob()
+}
+
 // ===================== ENTRAR E CADASTRAR =====================
 
 export async function entrarCliente(slug, cpf, senha) {
@@ -200,6 +237,23 @@ export function modificarMeuPedido(id, dados) {
 
 export function cancelarPedido(id) {
   return requisicao('/cliente/pedidos/' + id + '/cancelar', 'PATCH')
+}
+
+// ===================== CONTRATO DO CLIENTE =====================
+
+// dados: { endereco, cnh, rg }; devolve o PDF preenchido
+export function gerarContrato(pedidoId, dados) {
+  return requisicaoArquivo('/cliente/pedidos/' + pedidoId + '/contrato', 'POST', dados)
+}
+
+export function enviarContratoAssinado(pedidoId, arquivo) {
+  const formulario = new FormData()
+  formulario.append('arquivo', arquivo)
+  return requisicao('/cliente/pedidos/' + pedidoId + '/contrato/assinado', 'POST', formulario)
+}
+
+export function baixarMeuContrato(pedidoId) {
+  return requisicaoArquivo('/cliente/pedidos/' + pedidoId + '/contrato')
 }
 
 // ===================== EQUIPE: PEDIDOS E CLIENTES =====================

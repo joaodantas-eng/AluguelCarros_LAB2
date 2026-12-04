@@ -1814,6 +1814,81 @@ a.ac-lista-item:hover {
   color: var(--ink-2);
 }
 
+/* Situação do contrato dentro do cartão do aluguel */
+.ac-aluguel-contrato {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.ac-aluguel-contrato p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ac-aluguel-contrato p svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Tela de assinar o contrato: três passos numa coluna */
+.ac-contrato {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  padding-bottom: 24px;
+}
+
+.ac-contrato-passo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ac-contrato-passo .ac-bloco {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 0;
+}
+
+.ac-contrato-numero {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.ac-contrato-lista {
+  margin: 0;
+  padding-left: 22px;
+  list-style: decimal;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.ac-contrato-lista li::marker {
+  font-weight: 800;
+}
+
+.ac-contrato-nota {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
 .ac-aluguel .ac-aviso {
   margin-top: 14px;
 }

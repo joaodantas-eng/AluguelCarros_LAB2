@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { cancelarPedido, detalheAutomovel, meusPedidos } from '../services/api'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { baixarMeuContrato, cancelarPedido, detalheAutomovel, meusPedidos } from '../services/api'
 import { useDatasDaVitrine, useLocadora } from '../vitrine/contexto'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -8,6 +8,7 @@ import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { acoesDoAluguel, statusDoAluguel } from '../utils/aluguel'
+import { baixarArquivo, etapaDoContratoCliente } from '../utils/contrato'
 import { contaDiarias } from '../utils/pedido'
 import { rotuloData } from '../utils/datas'
 import { formatarPreco } from '../utils/formatar'
@@ -34,9 +35,14 @@ function nomeDoCarro(pedido) {
 }
 
 // Cartão de um aluguel: número da frota, carro, datas, total e status (ícone e texto), mais as ações.
-function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesistir, aoCancelar, ocupado }) {
+function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesistir, aoCancelar, ocupado, aoAssinar, aoBaixar }) {
   const status = statusDoAluguel(pedido.status)
   const acoes = acoesDoAluguel(pedido.status)
+  // Pedido antigo já retirado ou devolvido, sem contrato, não mostra nada sobre contrato
+  const encerrado = pedido.status === 'RETIRADO' || pedido.status === 'DEVOLVIDO'
+  const contrato = encerrado && pedido.situacaoContrato === 'AGUARDANDO_CLIENTE'
+    ? null
+    : etapaDoContratoCliente(pedido.situacaoContrato)
 
   return (
     <li className="ac-aluguel">
@@ -71,6 +77,25 @@ function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesist
           <b>Recado da locadora</b>
           {pedido.parecer}
         </p>
+      )}
+
+      {contrato && (
+        <div className="ac-aluguel-contrato">
+          <p>
+            <Icone nome={pedido.situacaoContrato === 'AGUARDANDO_CLIENTE' ? 'alerta' : 'check'} tamanho={16} />
+            {contrato.texto}
+          </p>
+          {contrato.acao && (
+            <Botao
+              bloco
+              variante={pedido.situacaoContrato === 'AGUARDANDO_CLIENTE' ? 'primario' : 'secundario'}
+              onClick={pedido.situacaoContrato === 'AGUARDANDO_CLIENTE' ? aoAssinar : aoBaixar}
+              disabled={ocupado}
+            >
+              {contrato.acao}
+            </Botao>
+          )}
+        </div>
       )}
 
       {(acoes.documentos || acoes.cancelar) && !cancelando && (
@@ -120,12 +145,14 @@ function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesist
 function MeusPedidos({ sessao }) {
   const { slug } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { locadora } = useLocadora()
   const { retirada, devolucao } = useDatasDaVitrine()
   const [carga, setCarga] = useState({ chave: null, pedidos: [], erro: null })
   const [confirmando, setConfirmando] = useState(null) // id do pedido com o "Cancelar?" aberto
   const [cancelandoAgora, setCancelandoAgora] = useState(false)
-  const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
+  // O aviso pode vir da tela de assinar o contrato (navigate com state)
+  const [aviso, setAviso] = useState((location.state && location.state.aviso) || null) // { tom: 'ok' | 'atencao', titulo, texto }
 
   const token = sessao ? sessao.token : null
 
@@ -154,6 +181,15 @@ function MeusPedidos({ sessao }) {
     } finally {
       setCancelandoAgora(false)
       setConfirmando(null)
+    }
+  }
+
+  async function baixarContrato(pedido) {
+    setAviso(null)
+    try {
+      baixarArquivo(await baixarMeuContrato(pedido.id), 'contrato-pedido-' + pedido.id + '-assinado.pdf')
+    } catch (e) {
+      setAviso({ tom: 'atencao', titulo: 'Não deu para baixar o contrato.', texto: e.message })
     }
   }
 
@@ -212,6 +248,8 @@ function MeusPedidos({ sessao }) {
                   aoPedirCancelar={() => setConfirmando(pedido.id)}
                   aoDesistir={() => setConfirmando(null)}
                   aoCancelar={() => cancelar(pedido)}
+                  aoAssinar={() => navigate(enderecoVitrine(base + '/pedido/' + pedido.id + '/contrato', retirada, devolucao))}
+                  aoBaixar={() => baixarContrato(pedido)}
                 />
               ))}
             </ul>
