@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
 import jakarta.validation.Valid;
 
-/** Tela Equipe: só o dono vê e mexe na equipe da própria locadora. */
+/** Tela Equipe: só o dono vê e mexe na equipe da própria locadora (inclusive a senha provisória do atendente). */
 @RestController
 @RequestMapping("/api/locadora/equipe")
 @PreAuthorize("hasRole('DONO')")
@@ -39,6 +39,12 @@ public class EquipeController {
     @ResponseStatus(HttpStatus.CREATED)
     public MembroEquipeResponse cadastrar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody NovoAtendenteRequest dados) {
         return service.cadastrar(UsuarioLogado.de(jwt).locadoraId(), dados);
+    }
+
+    // A senha sai só nesta resposta (o dono passa para o atendente)
+    @PostMapping("/{id}/senha-provisoria")
+    public SenhaProvisoriaResponse gerarSenhaProvisoria(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return service.gerarSenhaProvisoria(UsuarioLogado.de(jwt).locadoraId(), id);
     }
 
     @PatchMapping("/{id}/ativo")

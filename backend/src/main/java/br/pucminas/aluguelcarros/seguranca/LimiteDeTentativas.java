@@ -12,14 +12,15 @@ import org.springframework.stereotype.Component;
 import br.pucminas.aluguelcarros.exception.MuitasTentativasException;
 
 /**
- * Limite de tentativas de login: 5 falhas em 15 minutos bloqueiam por 15 minutos, contadas por conta
- * (CPF + slug, ou e-mail) e por IP. Login certo zera o contador da conta.
+ * Limite de tentativas de login: em 15 minutos, 5 falhas na mesma conta (CPF + slug, ou e-mail) ou 20
+ * vindas do mesmo IP bloqueiam por 15 minutos. O limite do IP é maior porque um IP pode ser de muita
+ * gente (o Wi-Fi do balcão, a internet do celular com IP compartilhado). Login certo zera o contador da conta.
  *
  * Cada tentativa é reservada ANTES de conferir a senha, numa operação atômica (compute) que soma e
  * confere o limite de uma vez: uma rajada de requisições em paralelo não passa inteira antes de o
  * bloqueio começar. A reserva já conta como falha; o login certo a devolve.
  *
- * O bloqueio começa na 5ª tentativa reservada e acaba 15 minutos depois. Tentar de novo durante o
+ * O bloqueio começa na tentativa reservada que atinge o limite e acaba 15 minutos depois. Tentar de novo durante o
  * bloqueio não aumenta o prazo: quem erra de propósito a senha de outra pessoa não a trava para sempre.
  *
  * Os contadores ficam em memória, numa instância só (basta por enquanto; com mais de uma instância
@@ -28,11 +29,12 @@ import br.pucminas.aluguelcarros.exception.MuitasTentativasException;
 @Component
 public class LimiteDeTentativas {
 
-    static final int MAXIMO_DE_FALHAS = 5;
+    static final int MAXIMO_POR_CONTA = 5;
+    static final int MAXIMO_POR_IP = 20;
     static final Duration JANELA = Duration.ofMinutes(15);
 
-    // Tentativas contadas desde a primeira da janela e até quando a chave está bloqueada (null = não está)
-    private record Contagem(int falhas, Instant inicio, Instant bloqueadaAte) {
+    // Tentativas contadas desde a primeira da janela, o limite da chave e até quando ela está bloqueada (null = não está)
+    private record Contagem(int falhas, int maximo, Instant inicio, Instant bloqueadaAte) {
     }
 
     // As entradas vencidas saem do mapa no máximo uma vez por minuto
@@ -63,10 +65,10 @@ public class LimiteDeTentativas {
         Instant agora = relogio.instant();
         limparVencidas(agora);
         String chaveDaConta = chaveDeConta(conta);
-        if (!somar(chaveDaConta, agora)) {
+        if (!somar(chaveDaConta, MAXIMO_POR_CONTA, agora)) {
             throw new MuitasTentativasException();
         }
-        if (!somar(chaveDeIp(ip), agora)) {
+        if (!somar(chaveDeIp(ip), MAXIMO_POR_IP, agora)) {
             devolver(chaveDaConta);
             throw new MuitasTentativasException();
         }
@@ -84,19 +86,19 @@ public class LimiteDeTentativas {
     }
 
     // Soma uma tentativa de forma atômica; devolve false (sem somar) se a chave está bloqueada
-    private boolean somar(String chave, Instant agora) {
+    private boolean somar(String chave, int maximo, Instant agora) {
         boolean[] aceita = { false };
         contagens.compute(chave, (k, atual) -> {
             if (atual == null || vencida(atual, agora)) {
-                atual = new Contagem(0, agora, null);
+                atual = new Contagem(0, maximo, agora, null);
             }
             if (atual.bloqueadaAte() != null) {
                 return atual; // já bloqueada: recusa e não estende o prazo
             }
             aceita[0] = true;
             int falhas = atual.falhas() + 1;
-            Instant bloqueadaAte = falhas >= MAXIMO_DE_FALHAS ? agora.plus(JANELA) : null;
-            return new Contagem(falhas, atual.inicio(), bloqueadaAte);
+            Instant bloqueadaAte = falhas >= atual.maximo() ? agora.plus(JANELA) : null;
+            return new Contagem(falhas, atual.maximo(), atual.inicio(), bloqueadaAte);
         });
         return aceita[0];
     }
@@ -108,7 +110,8 @@ public class LimiteDeTentativas {
             if (falhas <= 0) {
                 return null;
             }
-            return new Contagem(falhas, atual.inicio(), falhas >= MAXIMO_DE_FALHAS ? atual.bloqueadaAte() : null);
+            return new Contagem(falhas, atual.maximo(), atual.inicio(),
+                    falhas >= atual.maximo() ? atual.bloqueadaAte() : null);
         });
     }
 

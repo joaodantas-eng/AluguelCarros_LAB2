@@ -343,6 +343,11 @@ export function mudarAtivoDaEquipe(id, ativo) {
   return requisicao('/locadora/equipe/' + id + '/ativo', 'PATCH', { ativo })
 }
 
+// Gera a senha provisória de um atendente (só o dono): { senha }. A senha só vem nesta resposta.
+export function gerarSenhaProvisoriaDoAtendente(id) {
+  return requisicao('/locadora/equipe/' + id + '/senha-provisoria', 'POST')
+}
+
 // ===================== EQUIPE: FROTA =====================
 
 export function automoveisDaLocadora(page = 0) {

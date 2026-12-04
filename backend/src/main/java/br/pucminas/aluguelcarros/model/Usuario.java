@@ -1,6 +1,7 @@
 package br.pucminas.aluguelcarros.model;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -65,9 +66,27 @@ public abstract class Usuario {
         this.senhaAlteradaEm = agora;
     }
 
-    /** Derruba os tokens já emitidos sem trocar a senha (ex.: atendente desativado). */
+    /**
+     * Senha gerada por outra pessoa (senha provisória): grava a senha e derruba os tokens já emitidos,
+     * inclusive os do mesmo segundo (ver encerrarSessoes).
+     */
+    public void trocarPorSenhaProvisoria(String senhaCriptografada, LocalDateTime agora) {
+        this.senha = senhaCriptografada;
+        this.senhaAlteradaEm = segundoSeguinte(agora);
+    }
+
+    /**
+     * Derruba os tokens já emitidos sem trocar a senha (ex.: atendente desativado).
+     * O iat do token só tem segundos: a hora gravada é o segundo seguinte ao de agora, para que um token
+     * emitido no mesmo segundo (um laço de login correndo contra a desativação) também deixe de valer.
+     * Quem entrar ainda neste segundo precisa entrar de novo.
+     */
     public void encerrarSessoes(LocalDateTime agora) {
-        this.senhaAlteradaEm = agora;
+        this.senhaAlteradaEm = segundoSeguinte(agora);
+    }
+
+    private static LocalDateTime segundoSeguinte(LocalDateTime agora) {
+        return agora.truncatedTo(ChronoUnit.SECONDS).plusSeconds(1);
     }
 
     public Locadora getLocadora() { return locadora; }

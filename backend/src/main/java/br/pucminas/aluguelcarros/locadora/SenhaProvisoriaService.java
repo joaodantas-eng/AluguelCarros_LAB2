@@ -39,7 +39,7 @@ public class SenhaProvisoriaService {
         Cliente cliente = clientes.findByIdAndLocadoraId(clienteId, locadoraId)
                 .orElseThrow(() -> new NaoEncontradoException("Cliente não encontrado"));
         String senha = SenhaProvisoria.gerar();
-        cliente.trocarSenha(encoder.encode(senha), LocalDateTime.now(relogio));
+        cliente.trocarPorSenhaProvisoria(encoder.encode(senha), LocalDateTime.now(relogio));
         sessoes.senhaTrocada(cliente);
         return new SenhaProvisoriaResponse(senha);
     }

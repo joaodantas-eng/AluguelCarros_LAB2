@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router-dom'
-import { cadastrarAtendente, membrosDaEquipe, mudarAtivoDaEquipe } from '../services/api'
+import { cadastrarAtendente, gerarSenhaProvisoriaDoAtendente, membrosDaEquipe, mudarAtivoDaEquipe } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
-import { acaoDoMembro } from '../utils/equipe'
+import { acaoDoMembro, podeGerarSenhaProvisoria } from '../utils/equipe'
 import Confirmar from './Confirmar'
 
 const VAZIO = { nome: '', email: '', senha: '' }
@@ -65,7 +65,7 @@ function NovoAtendente({ aoCadastrar }) {
           rotulo="Senha inicial"
           type="password"
           autoComplete="new-password"
-          dica="Pelo menos 6 caracteres. Passe para o atendente; ele pode trocar depois."
+          dica="Pelo menos 6 caracteres. Passe para o atendente. Se o atendente esquecer a senha, gere uma nova aqui."
           value={dados.senha}
           onChange={(e) => alterar('senha', e.target.value)}
           minLength={6}
@@ -81,7 +81,8 @@ function NovoAtendente({ aoCadastrar }) {
   )
 }
 
-// Tela Equipe (só o dono): quem usa a área da equipe, cadastrar atendente e desativar ou reativar
+// Tela Equipe (só o dono): quem usa a área da equipe, cadastrar atendente, desativar ou reativar e
+// gerar senha provisória para atendente
 function Equipe() {
   const { sessao } = useOutletContext()
   const ehDono = sessao.perfil === 'DONO'
@@ -89,6 +90,9 @@ function Equipe() {
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
   const [mudando, setMudando] = useState(null) // { membro, acao } com a confirmação aberta
   const [ocupado, setOcupado] = useState(false)
+  const [gerandoSenha, setGerandoSenha] = useState(null) // atendente com a confirmação da senha provisória aberta
+  // Senhas provisórias geradas nesta visita ({ [id]: senha }): só na memória da tela, somem ao sair dela
+  const [senhas, setSenhas] = useState({})
 
   useEffect(() => {
     if (!ehDono) return undefined
@@ -128,6 +132,20 @@ function Equipe() {
     }
   }
 
+  async function gerarSenha(membro) {
+    setAviso(null)
+    setOcupado(true)
+    try {
+      const { senha } = await gerarSenhaProvisoriaDoAtendente(membro.id)
+      setSenhas((atual) => ({ ...atual, [membro.id]: senha }))
+    } catch (e) {
+      setAviso({ tom: 'atencao', titulo: 'Não deu para gerar a senha provisória.', texto: e.message })
+    } finally {
+      setOcupado(false)
+      setGerandoSenha(null)
+    }
+  }
+
   return (
     <main className="ac-equipe-pagina">
       <header className="ac-equipe-cabecalho">
@@ -150,6 +168,7 @@ function Equipe() {
       <ul className="ac-clientes" aria-busy={!carga.pronta}>
         {carga.membros.map((membro) => {
           const acao = acaoDoMembro(membro)
+          const senha = senhas[membro.id]
           return (
             <li className="ac-cliente" key={membro.id}>
               <div className="ac-cliente-nome">
@@ -178,7 +197,31 @@ function Equipe() {
                     {acao.rotulo}
                   </Botao>
                 )}
+                {podeGerarSenhaProvisoria(membro) && (
+                  <Botao
+                    variante="secundario"
+                    className="ac-botao-compacto"
+                    disabled={ocupado}
+                    onClick={() => setGerandoSenha(membro)}
+                  >
+                    Gerar senha provisória
+                  </Botao>
+                )}
               </div>
+              {senha && (
+                <Aviso
+                  icone="cadeado"
+                  className="ac-cliente-senha"
+                  role="status"
+                  titulo={
+                    <>
+                      Senha provisória: <span className="ac-senha-provisoria">{senha}</span>
+                    </>
+                  }
+                >
+                  <p>Ela aparece só agora. Passe para o atendente; ele entra com ela em /equipe/entrar.</p>
+                </Aviso>
+              )}
             </li>
           )
         })}
@@ -196,6 +239,19 @@ function Equipe() {
           perigo={mudando.acao.perigo}
           aoConfirmar={confirmarMudanca}
           aoFechar={() => setMudando(null)}
+        />
+      )}
+
+      {gerandoSenha && (
+        <Confirmar
+          titulo={'Gerar senha provisória para ' + gerandoSenha.nome + '?'}
+          texto="A senha atual deixa de valer e o atendente sai dos aparelhos em que estava logado. Depois, passe a nova para ele."
+          rotulo="Gerar senha"
+          rotuloOcupado="Gerando…"
+          perigo={false}
+          ocupado={ocupado}
+          aoConfirmar={() => gerarSenha(gerandoSenha)}
+          aoFechar={() => setGerandoSenha(null)}
         />
       )}
     </main>

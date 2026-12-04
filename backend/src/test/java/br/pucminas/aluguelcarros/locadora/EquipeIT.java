@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
@@ -37,7 +39,7 @@ import br.pucminas.aluguelcarros.seguranca.RelogioDeTeste;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTesteConfig;
 import br.pucminas.aluguelcarros.seguranca.TokenService;
 
-/** Equipe da locadora (só o dono) e a senha provisória do cliente (dono e atendente). */
+/** Equipe da locadora (só o dono), a senha provisória do cliente (dono e atendente) e a do atendente (só o dono). */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -201,6 +203,47 @@ class EquipeIT {
     }
 
     @Test
+    void tokenDoMesmoSegundoDaDesativacaoMorre() throws Exception {
+        // O token sai no mesmo segundo da desativação, um pouco antes dela (o iat do JWT só tem segundos)
+        relogio.parar(Instant.now().truncatedTo(ChronoUnit.SECONDS).plusMillis(300));
+        String token = tokens.gerar(atendenteA);
+        mvc.perform(comToken(patch("/api/locadora/equipe/" + atendenteA.getId() + "/ativo"), donoA).content("{\"ativo\":false}"))
+            .andExpect(status().isOk());
+
+        mvc.perform(get("/api/locadora/clientes").header("Authorization", "Bearer " + token))
+            .andExpect(status().isUnauthorized());
+        // Nem depois de reativado: a desativação valeu a partir do segundo seguinte
+        mvc.perform(comToken(patch("/api/locadora/equipe/" + atendenteA.getId() + "/ativo"), donoA).content("{\"ativo\":true}"))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/locadora/clientes").header("Authorization", "Bearer " + token))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void funcionarioInativoNaoPassaMesmoComTokenNovo() throws Exception {
+        // Desativado direto no banco, sem mexer na hora da troca: o validador olha o ativo
+        Funcionario beto = funcionarios.findById(atendenteA.getId()).orElseThrow();
+        beto.setAtivo(false);
+        funcionarios.saveAndFlush(beto);
+
+        mvc.perform(comToken(get("/api/locadora/clientes"), atendenteA))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void reativadoVoltaAUsarTokenNovoNaHora() throws Exception {
+        mvc.perform(comToken(patch("/api/locadora/equipe/" + atendenteA.getId() + "/ativo"), donoA).content("{\"ativo\":false}"))
+            .andExpect(status().isOk());
+        mvc.perform(comToken(patch("/api/locadora/equipe/" + atendenteA.getId() + "/ativo"), donoA).content("{\"ativo\":true}"))
+            .andExpect(status().isOk());
+
+        // O cache não segura o "inativo" depois de reativar
+        relogio.deslocar(Duration.ofSeconds(2));
+        mvc.perform(comToken(get("/api/locadora/clientes"), atendenteA))
+            .andExpect(status().isOk());
+    }
+
+    @Test
     void naoMexeNaEquipeDeOutraLocadora() throws Exception {
         mvc.perform(comToken(patch("/api/locadora/equipe/" + atendenteA.getId() + "/ativo"), donoB).content("{\"ativo\":false}"))
             .andExpect(status().isNotFound());
@@ -258,16 +301,100 @@ class EquipeIT {
     }
 
     @Test
+    void tokenDoMesmoSegundoDaSenhaProvisoriaDoClienteMorre() throws Exception {
+        relogio.parar(Instant.now().truncatedTo(ChronoUnit.SECONDS).plusMillis(300));
+        String token = tokens.gerar(clienteA);
+        mvc.perform(comToken(post("/api/locadora/clientes/" + clienteA.getId() + "/senha-provisoria"), atendenteA))
+            .andExpect(status().isOk());
+
+        mvc.perform(get("/api/cliente/perfil").header("Authorization", "Bearer " + token))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void clienteNaoGeraSenhaProvisoria() throws Exception {
         mvc.perform(post("/api/locadora/clientes/" + clienteA.getId() + "/senha-provisoria")
                 .header("Authorization", "Bearer " + tokens.gerar(clienteA)))
             .andExpect(status().isForbidden());
     }
 
+    // ===================== SENHA PROVISÓRIA DO ATENDENTE =====================
+
+    @Test
+    void donoGeraSenhaProvisoriaDoAtendenteQueEntraComElaEPerdeOTokenAntigo() throws Exception {
+        relogio.deslocar(Duration.ofSeconds(-2));
+        String tokenAntigo = tokens.gerar(atendenteA);
+        relogio.voltarAoNormal();
+        mvc.perform(get("/api/locadora/clientes").header("Authorization", "Bearer " + tokenAntigo))
+            .andExpect(status().isOk());
+
+        String corpo = mvc.perform(comToken(post(senhaDoMembro(atendenteA)), donoA))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        String senha = JsonPath.read(corpo, "$.senha");
+        assertThat(senha.matches("[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789]{8}"))
+            .as("formato da senha provisória").isTrue();
+
+        mvc.perform(get("/api/locadora/clientes").header("Authorization", "Bearer " + tokenAntigo))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(loginEquipe("beto@equipe-a.com", SENHA))
+            .andExpect(status().isUnauthorized());
+
+        // Um pouco depois (o token do mesmo segundo da troca não vale), ele entra com a senha nova
+        relogio.deslocar(Duration.ofSeconds(2));
+        String login = mvc.perform(loginEquipe("beto@equipe-a.com", senha))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.perfil").value("ATENDENTE"))
+            .andReturn().getResponse().getContentAsString();
+        String tokenNovo = JsonPath.read(login, "$.token");
+        mvc.perform(get("/api/locadora/clientes").header("Authorization", "Bearer " + tokenNovo))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void tokenDoMesmoSegundoDaSenhaProvisoriaDoAtendenteMorre() throws Exception {
+        relogio.parar(Instant.now().truncatedTo(ChronoUnit.SECONDS).plusMillis(300));
+        String token = tokens.gerar(atendenteA);
+        mvc.perform(comToken(post(senhaDoMembro(atendenteA)), donoA))
+            .andExpect(status().isOk());
+
+        mvc.perform(get("/api/locadora/clientes").header("Authorization", "Bearer " + token))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void senhaProvisoriaDeAtendenteDeOutraLocadoraDa404() throws Exception {
+        String hashAntes = funcionarios.findById(atendenteA.getId()).orElseThrow().getSenha();
+        mvc.perform(comToken(post(senhaDoMembro(atendenteA)), donoB))
+            .andExpect(status().isNotFound());
+        assertThat(funcionarios.findById(atendenteA.getId()).orElseThrow().getSenha()).isEqualTo(hashAntes);
+    }
+
+    @Test
+    void atendenteNaoGeraSenhaProvisoriaDaEquipe() throws Exception {
+        mvc.perform(comToken(post(senhaDoMembro(atendenteA)), atendenteA))
+            .andExpect(status().isForbidden());
+        mvc.perform(comToken(post(senhaDoMembro(donoA)), atendenteA))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void donoNaoGeraSenhaProvisoriaParaSi() throws Exception {
+        String hashAntes = funcionarios.findById(donoA.getId()).orElseThrow().getSenha();
+        mvc.perform(comToken(post(senhaDoMembro(donoA)), donoA))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Use Meu perfil para trocar a sua senha"));
+        assertThat(funcionarios.findById(donoA.getId()).orElseThrow().getSenha()).isEqualTo(hashAntes);
+    }
+
     // ===================== AUXILIARES =====================
 
     private MockHttpServletRequestBuilder comToken(MockHttpServletRequestBuilder requisicao, Funcionario quem) {
         return requisicao.header("Authorization", "Bearer " + tokens.gerar(quem)).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private static String senhaDoMembro(Funcionario membro) {
+        return "/api/locadora/equipe/" + membro.getId() + "/senha-provisoria";
     }
 
     private static MockHttpServletRequestBuilder loginEquipe(String email, String senha) {

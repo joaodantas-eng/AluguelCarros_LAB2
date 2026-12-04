@@ -96,6 +96,11 @@ export function acaoDoMembro(membro) {
   }
 }
 
+// O botão "Gerar senha provisória" da tela Equipe: só para atendente (o dono troca a própria senha em Meu perfil)
+export function podeGerarSenhaProvisoria(membro) {
+  return membro.papel === 'ATENDENTE'
+}
+
 const DIA_EM_MS = 24 * 60 * 60 * 1000
 
 // O botão "Lembrar pelo WhatsApp" aparece no pedido APROVADO com celular (conta excluída não tem)

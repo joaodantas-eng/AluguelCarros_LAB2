@@ -18,11 +18,15 @@ import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PapelFuncionario;
 import br.pucminas.aluguelcarros.regras.Senha;
+import br.pucminas.aluguelcarros.regras.SenhaProvisoria;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 import br.pucminas.aluguelcarros.seguranca.ValidadorDeSessao;
 
-/** Equipe da locadora: o dono lista, cadastra atendentes e desativa ou reativa quem não é dono. */
+/**
+ * Equipe da locadora: o dono lista, cadastra atendentes, desativa ou reativa quem não é dono e gera
+ * senha provisória para atendente.
+ */
 @Service
 public class EquipeService {
 
@@ -86,7 +90,8 @@ public class EquipeService {
 
     /**
      * Ativa ou desativa alguém da equipe da própria locadora. Desativar derruba na hora os tokens já
-     * emitidos (a mesma regra da troca de senha: grava senhaAlteradaEm e avisa o ValidadorDeSessao).
+     * emitidos, inclusive os do mesmo segundo (encerrarSessoes), e o ValidadorDeSessao recusa quem está
+     * inativo; a entrada dele no cache é trocada pela situação nova nas duas direções.
      */
     @Transactional
     public MembroEquipeResponse mudarAtivo(Long locadoraId, Long funcionarioId, boolean ativo) {
@@ -95,11 +100,32 @@ public class EquipeService {
         if (!ativo && funcionario.getPapel() == PapelFuncionario.DONO) {
             throw new RegraNegocioException("O dono não pode ser desativado");
         }
-        if (funcionario.isAtivo() && !ativo) {
+        boolean mudou = funcionario.isAtivo() != ativo;
+        if (mudou && !ativo) {
             funcionario.encerrarSessoes(LocalDateTime.now(relogio));
-            sessoes.senhaTrocada(funcionario);
         }
         funcionario.setAtivo(ativo);
+        if (mudou) {
+            sessoes.ativoMudou(funcionario);
+        }
         return MembroEquipeResponse.de(funcionario);
+    }
+
+    /**
+     * Senha provisória para um atendente da própria locadora que esqueceu a dele: as mesmas regras da
+     * do cliente (SenhaProvisoria, sai só na resposta, nunca em log) e derruba as sessões dele.
+     * O dono troca a própria senha em Meu perfil.
+     */
+    @Transactional
+    public SenhaProvisoriaResponse gerarSenhaProvisoria(Long locadoraId, Long funcionarioId) {
+        Funcionario funcionario = funcionarios.findByIdAndLocadoraId(funcionarioId, locadoraId)
+                .orElseThrow(() -> new NaoEncontradoException("Pessoa da equipe não encontrada"));
+        if (funcionario.getPapel() != PapelFuncionario.ATENDENTE) {
+            throw new RegraNegocioException("Use Meu perfil para trocar a sua senha");
+        }
+        String senha = SenhaProvisoria.gerar();
+        funcionario.trocarPorSenhaProvisoria(encoder.encode(senha), LocalDateTime.now(relogio));
+        sessoes.senhaTrocada(funcionario);
+        return new SenhaProvisoriaResponse(senha);
     }
 }

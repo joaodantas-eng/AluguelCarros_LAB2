@@ -18,21 +18,23 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.Usuario;
 import br.pucminas.aluguelcarros.repository.UsuarioRepository;
 
 /**
- * Recusa o token emitido antes da última troca de senha do usuário (ou de um usuário que não existe mais).
+ * Recusa o token emitido antes da última troca de senha do usuário, o de um usuário que não existe mais
+ * e o de um funcionário desativado.
  * Roda dentro da leitura do token (JwtDecoder), então a recusa vira 401.
  *
- * A hora da troca fica num cache curto em memória para não ir ao banco a cada requisição.
- * Quem troca a senha avisa este validador (senhaTrocada), que atualiza o cache na hora:
- * o token antigo morre imediatamente, sem esperar o cache vencer.
+ * A hora da troca e o ativo ficam num cache curto em memória para não ir ao banco a cada requisição.
+ * Quem troca a senha ou ativa/desativa alguém avisa este validador (senhaTrocada, ativoMudou), que
+ * troca a entrada do cache na hora: o token antigo morre imediatamente, sem esperar o cache vencer.
  */
 @Component
 public class ValidadorDeSessao implements OAuth2TokenValidator<Jwt> {
 
-    private record Situacao(boolean existe, LocalDateTime senhaAlteradaEm, Instant validaAte) {
+    private record Situacao(boolean existe, boolean ativo, LocalDateTime senhaAlteradaEm, Instant validaAte) {
     }
 
     private static final OAuth2Error SESSAO_ENCERRADA = new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN,
@@ -59,7 +61,7 @@ public class ValidadorDeSessao implements OAuth2TokenValidator<Jwt> {
             return OAuth2TokenValidatorResult.failure(SESSAO_ENCERRADA);
         }
         Situacao situacao = situacao(usuarioId);
-        if (situacao.existe() && emitidoDepoisDaTroca(jwt.getIssuedAt(), situacao.senhaAlteradaEm())) {
+        if (situacao.existe() && situacao.ativo() && emitidoDepoisDaTroca(jwt.getIssuedAt(), situacao.senhaAlteradaEm())) {
             return OAuth2TokenValidatorResult.success();
         }
         return OAuth2TokenValidatorResult.failure(SESSAO_ENCERRADA);
@@ -85,8 +87,21 @@ public class ValidadorDeSessao implements OAuth2TokenValidator<Jwt> {
      * Se a transação for desfeita, a entrada sai do cache e a próxima requisição relê o banco.
      */
     public void senhaTrocada(Usuario usuario) {
+        substituir(usuario);
+    }
+
+    /**
+     * Chamado ao desativar ou reativar alguém da equipe (depois de setAtivo): a entrada antiga do cache
+     * é descartada e trocada pela situação nova, com a mesma regra de transação desfeita.
+     */
+    public void ativoMudou(Funcionario funcionario) {
+        substituir(funcionario);
+    }
+
+    private void substituir(Usuario usuario) {
         Long id = usuario.getId();
-        cache.put(id, new Situacao(true, usuario.getSenhaAlteradaEm(), relogio.instant().plus(tempoDeCache)));
+        boolean ativo = !(usuario instanceof Funcionario funcionario) || funcionario.isAtivo();
+        cache.put(id, new Situacao(true, ativo, usuario.getSenhaAlteradaEm(), relogio.instant().plus(tempoDeCache)));
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -106,8 +121,8 @@ public class ValidadorDeSessao implements OAuth2TokenValidator<Jwt> {
             return situacao;
         }
         Situacao lida = usuarios.senhaAlteradaEm(usuarioId)
-                .map(s -> new Situacao(true, s.em(), agora.plus(tempoDeCache)))
-                .orElseGet(() -> new Situacao(false, null, agora.plus(tempoDeCache)));
+                .map(s -> new Situacao(true, s.ativo(), s.em(), agora.plus(tempoDeCache)))
+                .orElseGet(() -> new Situacao(false, false, null, agora.plus(tempoDeCache)));
         // Se uma troca de senha gravou o cache enquanto o banco era lido, a entrada dela prevalece
         return cache.compute(usuarioId,
                 (id, atual) -> atual != null && agora.isBefore(atual.validaAte()) ? atual : lida);

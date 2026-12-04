@@ -89,12 +89,12 @@ O sistema é dividido em dois subsistemas: **gestão de pedidos e contratos** (b
 ### 🚀 Melhorias rápidas (preparo para produção)
 
 **Segurança:**
-- **Limite de tentativas de login:** 5 falhas em 15 minutos bloqueiam por 15 minutos, contadas por conta (CPF + locadora, ou e-mail da equipe) e por IP. A 6ª tentativa recebe 429 com "Muitas tentativas. Espere 15 minutos e tente de novo.". O login certo zera o contador da conta. Os contadores ficam em memória, numa instância só.
-- **Sessão se encerra na troca de senha:** trocar a senha pelo perfil, gerar senha provisória ou desativar um atendente invalida os tokens emitidos antes (401). O token novo, emitido na própria troca, continua valendo.
+- **Limite de tentativas de login:** em 15 minutos, 5 falhas na mesma conta (CPF + locadora, ou e-mail da equipe) ou 20 falhas vindas do mesmo IP bloqueiam por 15 minutos (o limite do IP é maior porque um IP pode ser de muita gente: o Wi-Fi do balcão, a internet do celular). A tentativa seguinte recebe 429 com "Muitas tentativas. Espere 15 minutos e tente de novo.". O login certo zera o contador da conta. Os contadores ficam em memória, numa instância só.
+- **Sessão se encerra na troca de senha:** trocar a senha pelo perfil, gerar senha provisória ou desativar um atendente invalida os tokens emitidos antes (401). O token novo, emitido na própria troca pelo perfil, continua valendo. Na senha provisória e na desativação, até o token emitido no mesmo segundo deixa de valer, e o atendente desativado é recusado em qualquer token.
 - **E-mail da equipe em minúsculas** e senha acentuada com mais de 72 bytes recusada com mensagem (antes dava erro 500).
 
 **Equipe e senhas:**
-- **Equipe** (só o dono): cadastrar atendente (nome, e-mail e senha inicial), desativar e reativar. O dono não pode ser desativado.
+- **Equipe** (só o dono): cadastrar atendente (nome, e-mail e senha inicial), desativar, reativar e gerar senha provisória para atendente que esqueceu a senha (as sessões dele se encerram). O dono não pode ser desativado.
 - **Esqueci minha senha:** a tela de entrar do cliente abre o WhatsApp da locadora. A equipe gera uma **senha provisória** em Clientes (8 caracteres, aparece uma única vez, nunca vai para o log) e manda pelo WhatsApp.
 
 **Dia a dia da equipe:**
@@ -323,11 +323,12 @@ O proxy do Vite usa `xfwd: true`, que manda o IP de quem usa o navegador no `X-F
 | PATCH | `/api/locadora/pedidos/{id}/contrato/balcao` | equipe | Marcar o contrato como assinado no balcão |
 | GET | `/api/locadora/contratos?busca=&page=` | equipe | Buscar contratos assinados (nº do pedido, CPF, nome ou placa), 20 por página |
 | GET | `/api/locadora/configuracoes/contrato/padrao` | equipe | Texto do contrato padrão |
-| POST | `/api/l/{slug}/login` | público | Login do cliente; 429 depois de 5 falhas (ver limite de login) |
+| POST | `/api/l/{slug}/login` | público | Login do cliente; 429 depois de 5 falhas na conta ou 20 no IP (ver limite de login) |
 | POST | `/api/equipe/login` | público | Login da equipe; mesmo limite |
 | GET | `/api/locadora/equipe` | dono | Listar a equipe da locadora |
 | POST | `/api/locadora/equipe` | dono | Cadastrar atendente (`nome`, `email`, `senha`) |
 | PATCH | `/api/locadora/equipe/{id}/ativo` | dono | Desativar ou reativar atendente (corpo: `ativo`); o dono não pode ser desativado |
+| POST | `/api/locadora/equipe/{id}/senha-provisoria` | dono | Gerar a senha provisória de um atendente (a senha sai só nesta resposta; para o próprio dono dá 400) |
 | POST | `/api/locadora/clientes/{id}/senha-provisoria` | equipe | Gerar a senha provisória do cliente (a senha sai só nesta resposta) |
 | GET | `/api/locadora/pedidos/resumo-do-dia` | equipe | Números do painel do dia (retiradas, devoluções e pedidos esperando resposta) |
 | GET | `/api/locadora/pedidos?status=&dia=retirada\|devolucao&page=` | equipe | Listar pedidos; `status` é uma lista separada por vírgula e `dia` (só os de hoje) vale no lugar dele |

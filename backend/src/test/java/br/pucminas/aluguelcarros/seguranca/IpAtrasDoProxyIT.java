@@ -36,9 +36,9 @@ class IpAtrasDoProxyIT {
 
     @Test
     void xForwardedForDeProxyLocalContaComoIpsDiferentes() throws Exception {
-        // 5 erros (em contas diferentes, numa locadora que não existe) vindos do IP 203.0.113.1 bloqueiam esse IP
-        for (int i = 0; i < 5; i++) {
-            assertThat(login("1111111111" + i, "203.0.113.1")).isEqualTo(401);
+        // 20 erros (em contas diferentes, numa locadora que não existe) vindos do IP 203.0.113.1 bloqueiam esse IP
+        for (int i = 0; i < 20; i++) {
+            assertThat(login(String.format("111111111%02d", i), "203.0.113.1")).isEqualTo(401);
         }
         assertThat(login("22222222222", "203.0.113.1")).isEqualTo(429);
         // A mesma conexão de 127.0.0.1, mas com outro X-Forwarded-For, é outro IP: não está bloqueado

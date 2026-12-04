@@ -9,6 +9,7 @@ import {
   mostrarAprovarCliente,
   navegacaoDaEquipe,
   acaoDoMembro,
+  podeGerarSenhaProvisoria,
   situacaoDoCliente,
   textoBloqueio,
 } from './equipe'
@@ -64,6 +65,17 @@ describe('acaoDoMembro', () => {
       titulo: 'Reativar Beto?',
       texto: 'Ele volta a entrar com o mesmo e-mail e a mesma senha.',
     })
+  })
+})
+
+describe('podeGerarSenhaProvisoria', () => {
+  it('só para atendente, ativo ou não', () => {
+    expect(podeGerarSenhaProvisoria({ papel: 'ATENDENTE', ativo: true })).toBe(true)
+    expect(podeGerarSenhaProvisoria({ papel: 'ATENDENTE', ativo: false })).toBe(true)
+  })
+
+  it('nunca para o dono (ele troca a própria senha em Meu perfil)', () => {
+    expect(podeGerarSenhaProvisoria({ papel: 'DONO', ativo: true })).toBe(false)
   })
 })
 

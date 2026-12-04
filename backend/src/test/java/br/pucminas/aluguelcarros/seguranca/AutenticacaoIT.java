@@ -335,9 +335,21 @@ class AutenticacaoIT {
     }
 
     @Test
-    void ipBloqueadoValeParaQualquerConta() throws Exception {
+    void ipComCincoErrosAindaEntra() throws Exception {
+        // IP compartilhado (balcão, internet do celular): 5 erros em contas diferentes não travam o IP
         for (int i = 0; i < 5; i++) {
-            mvc.perform(doIp(loginDeCliente("1234567890" + i, "errada"), "10.0.0.4"))
+            mvc.perform(doIp(loginDeCliente(String.format("100000000%02d", i), "errada"), "10.0.0.6"))
+                .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(doIp(loginDeCliente("12345678900", SENHA), "10.0.0.6"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void ipBloqueadoValeParaQualquerConta() throws Exception {
+        // 20 erros em 15 minutos, em contas diferentes, bloqueiam o IP
+        for (int i = 0; i < 20; i++) {
+            mvc.perform(doIp(loginDeCliente(String.format("100000000%02d", i), "errada"), "10.0.0.4"))
                 .andExpect(status().isUnauthorized());
         }
         mvc.perform(doIp(loginDeCliente("12345678900", SENHA), "10.0.0.4"))
