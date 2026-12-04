@@ -6,6 +6,7 @@
 
 const URL_BASE = '/api'
 const CHAVE_SESSAO = 'sessao'
+export const PREFIXO_CONTRATO = 'alugacar.contrato.'
 
 // ===================== SESSÃO =====================
 // Guardamos { token, nome, perfil, slug } no navegador.
@@ -33,6 +34,18 @@ function salvarSessao(resposta) {
 
 export function sair() {
   localStorage.removeItem(CHAVE_SESSAO)
+  limparContratosLembrados()
+}
+
+// Os dados do contrato lembrados neste aparelho (endereço, CNH, RG) somem quando a pessoa sai
+export function limparContratosLembrados() {
+  try {
+    Object.keys(localStorage)
+      .filter((chave) => chave.startsWith(PREFIXO_CONTRATO))
+      .forEach((chave) => localStorage.removeItem(chave))
+  } catch {
+    // sem acesso ao armazenamento: nada para limpar
+  }
 }
 
 export function ehEquipe(sessao) {
@@ -76,8 +89,10 @@ async function lerResposta(resposta) {
   return dados
 }
 
+// Monta os headers (com o token), faz o fetch e trata a sessão vencida. Devolve a Response, ou null
+// quando o token venceu (401 com sessão): aí a pessoa já foi mandada para a tela de entrada.
 // corpo: objeto (vai como JSON) ou FormData (envio de arquivo; o navegador define o Content-Type)
-async function requisicao(caminho, metodo = 'GET', corpo = null) {
+async function chamar(caminho, metodo, corpo) {
   const ehArquivo = corpo instanceof FormData
   const headers = ehArquivo ? {} : { 'Content-Type': 'application/json' }
 
@@ -104,43 +119,25 @@ async function requisicao(caminho, metodo = 'GET', corpo = null) {
     return null
   }
 
-  return lerResposta(resposta)
+  return resposta
 }
 
-// Igual a "requisicao", mas devolve o arquivo (Blob) quando dá certo; o erro continua sendo { mensagem }
+async function requisicao(caminho, metodo = 'GET', corpo = null) {
+  const resposta = await chamar(caminho, metodo, corpo)
+  return resposta ? lerResposta(resposta) : null
+}
+
+// Igual a "requisicao", mas devolve o arquivo (Blob) quando dá certo; o erro continua sendo { mensagem }.
+// Com a sessão vencida devolve null (o redirecionamento para o login já aconteceu).
 async function requisicaoArquivo(caminho, metodo = 'GET', corpo = null) {
-  const ehArquivo = corpo instanceof FormData
-  const headers = ehArquivo ? {} : { 'Content-Type': 'application/json' }
-
-  const sessao = sessaoSalva()
-  if (sessao && sessao.token) {
-    headers.Authorization = 'Bearer ' + sessao.token
-  }
-
-  let resposta
-  try {
-    resposta = await fetch(URL_BASE + caminho, {
-      method: metodo,
-      headers: headers,
-      body: ehArquivo ? corpo : corpo ? JSON.stringify(corpo) : undefined,
-    })
-  } catch {
-    throw new Error('Não foi possível falar com o servidor. Tente de novo em instantes.')
-  }
-
-  if (resposta.status === 401 && sessao) {
-    sair()
-    window.location.href = enderecoDeEntrada(sessao)
-    return null
-  }
-
+  const resposta = await chamar(caminho, metodo, corpo)
+  if (!resposta) return null
   if (!resposta.ok) {
     const dados = await resposta.json().catch(() => null)
     const erro = new Error(dados && dados.mensagem ? dados.mensagem : 'Erro ' + resposta.status)
     erro.status = resposta.status
     throw erro
   }
-
   return resposta.blob()
 }
 

@@ -6,17 +6,17 @@ import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
-import { baixarArquivo, conferirArquivoContrato, validarDadosContrato } from '../utils/contrato'
+import { baixarArquivo, chaveContrato, conferirArquivoContrato, validarDadosContrato } from '../utils/contrato'
 import { linkWhatsApp } from '../utils/whatsapp'
 import { enderecoVitrine } from '../utils/vitrine'
 import { useDatasDaVitrine, useLocadora } from './contexto'
 
 const ASSINADOR = 'https://assinador.iti.br'
 
-// Os três campos ficam lembrados só neste aparelho (nunca vão para o servidor a não ser dentro do contrato)
-function lerLembrados(slug) {
+// Os três campos ficam lembrados só neste aparelho, por cliente (nunca vão para o servidor a não ser dentro do contrato)
+function lerLembrados(chave) {
   try {
-    const salvo = JSON.parse(localStorage.getItem('alugacar.contrato.' + slug))
+    const salvo = chave ? JSON.parse(localStorage.getItem(chave)) : null
     return {
       endereco: (salvo && salvo.endereco) || '',
       cnh: (salvo && salvo.cnh) || '',
@@ -27,9 +27,9 @@ function lerLembrados(slug) {
   }
 }
 
-function lembrar(slug, dados) {
+function lembrar(chave, dados) {
   try {
-    localStorage.setItem('alugacar.contrato.' + slug, JSON.stringify(dados))
+    if (chave) localStorage.setItem(chave, JSON.stringify(dados))
   } catch {
     // sem armazenamento (modo privado, cheio): a pessoa só digita de novo da próxima vez
   }
@@ -44,7 +44,9 @@ function AssinarContrato({ sessao }) {
   const { locadora } = useLocadora()
   const { retirada, devolucao } = useDatasDaVitrine()
   const [carga, setCarga] = useState({ chave: null, pedido: null, erro: null })
-  const [dados, setDados] = useState(() => lerLembrados(slug))
+  const chaveLembrada = chaveContrato(slug, sessao && sessao.token)
+  const [dados, setDados] = useState(() => lerLembrados(chaveLembrada))
+  const [baixado, setBaixado] = useState(false)
   const [erroDados, setErroDados] = useState(null)
   const [gerando, setGerando] = useState(false)
   const [arquivo, setArquivo] = useState(null)
@@ -116,10 +118,12 @@ function AssinarContrato({ sessao }) {
     }
     setGerando(true)
     setErroDados(null)
+    setBaixado(false)
     try {
       const pdf = await gerarContrato(pedido.id, dados)
-      lembrar(slug, dados)
+      lembrar(chaveLembrada, dados)
       baixarArquivo(pdf, 'contrato-pedido-' + pedido.id + '.pdf')
+      if (pdf) setBaixado(true)
     } catch (e2) {
       setErroDados(e2.message)
     } finally {
@@ -192,10 +196,15 @@ function AssinarContrato({ sessao }) {
                 maxLength={14}
               />
               <Campo rotulo="RG" value={dados.rg} onChange={(e) => mudar('rg', e.target.value)} maxLength={20} />
-              <p className="ac-contrato-nota">Esses dados vão só para dentro do contrato. Eles não ficam salvos no site.</p>
+              <p className="ac-contrato-nota">Esses dados vão só para dentro do contrato. O site não guarda; só este aparelho lembra para você não digitar de novo.</p>
               {erroDados && (
                 <Aviso tom="atencao" icone="alerta" titulo="Não deu para gerar o contrato." role="alert">
                   {erroDados}
+                </Aviso>
+              )}
+              {baixado && (
+                <Aviso tom="ok" icone="check" titulo="Contrato baixado." role="status">
+                  Agora assine pelo gov.br (passo 2).
                 </Aviso>
               )}
               <Botao type="submit" bloco disabled={gerando}>

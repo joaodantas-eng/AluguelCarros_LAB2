@@ -34,6 +34,7 @@ export function etapaDoContratoCliente(situacao) {
 
 // Baixa o arquivo pelo navegador: link temporário com download, e libera a URL em seguida
 export function baixarArquivo(blob, nome) {
+  if (!blob) return // sessão vencida: o redirecionamento para o login já aconteceu
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -41,5 +42,17 @@ export function baixarArquivo(blob, nome) {
   document.body.appendChild(link)
   link.click()
   link.remove()
-  URL.revokeObjectURL(url)
+  // Safari do iPhone corta o download se a URL for liberada na hora
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+// Chave do localStorage por cliente: o id é o "sub" do token JWT. Sem token legível, sem chave.
+export function chaveContrato(slug, token) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const { sub } = JSON.parse(atob(payload))
+    return sub ? 'alugacar.contrato.' + slug + '.' + sub : null
+  } catch {
+    return null
+  }
 }

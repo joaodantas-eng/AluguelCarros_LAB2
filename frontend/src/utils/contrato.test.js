@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { conferirArquivoContrato, etapaDoContratoCliente, LIMITE_CONTRATO, validarDadosContrato } from './contrato'
+import { chaveContrato, conferirArquivoContrato, etapaDoContratoCliente, LIMITE_CONTRATO, validarDadosContrato } from './contrato'
 
 const dadosOk = { endereco: 'Rua das Flores, 100, Centro, Belo Horizonte', cnh: '12345678901', rg: 'MG1234567' }
 
@@ -70,5 +70,19 @@ describe('etapaDoContratoCliente', () => {
     expect(etapaDoContratoCliente(null)).toBeNull()
     expect(etapaDoContratoCliente(undefined)).toBeNull()
     expect(etapaDoContratoCliente('OUTRA')).toBeNull()
+  })
+})
+
+describe('chaveContrato', () => {
+  const token = (sub) => 'cab.' + btoa(JSON.stringify({ sub })).replace(/=/g, '') + '.assinatura'
+
+  test('a chave é por locadora e por cliente (sub do token)', () => {
+    expect(chaveContrato('estrela', token('7'))).toBe('alugacar.contrato.estrela.7')
+    expect(chaveContrato('estrela', token('9'))).not.toBe(chaveContrato('estrela', token('7')))
+  })
+
+  test('token ilegível ou ausente não dá chave', () => {
+    expect(chaveContrato('estrela', 'lixo')).toBeNull()
+    expect(chaveContrato('estrela', undefined)).toBeNull()
   })
 })
