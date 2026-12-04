@@ -48,15 +48,20 @@ function DetalhesPedido({ pedido, nomeLocadora }) {
           )}
         </div>
         <p>
-          CPF {mascararCpf(pedido.clienteCpf)} ·{' '}
-          <a
-            className="ac-link"
-            href={linkWhatsApp(pedido.clienteCelular, recado)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {formatarCelular(pedido.clienteCelular)}
-          </a>
+          CPF {mascararCpf(pedido.clienteCpf)}
+          {pedido.clienteCelular && (
+            <>
+              {' · '}
+              <a
+                className="ac-link"
+                href={linkWhatsApp(pedido.clienteCelular, recado)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {formatarCelular(pedido.clienteCelular)}
+              </a>
+            </>
+          )}
         </p>
       </div>
 

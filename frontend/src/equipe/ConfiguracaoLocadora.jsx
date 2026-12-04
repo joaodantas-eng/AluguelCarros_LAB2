@@ -15,6 +15,7 @@ import {
   textoModoAprovacao,
   TIPOS_DE_IMAGEM,
 } from '../utils/frota'
+import ContratoDaLocadora from './ContratoDaLocadora'
 import Confirmar from './Confirmar'
 import EscolhaDeCor from './EscolhaDeCor'
 
@@ -46,6 +47,8 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
     cor: configuracoes.cor,
     modoAprovacao: configuracoes.modoAprovacao,
     regrasAluguel: configuracoes.regrasAluguel || '',
+    exigirContrato: configuracoes.exigirContrato,
+    modeloContrato: configuracoes.modeloContrato || '',
   })
   const [cores, setCores] = useState([])
   const [erroCores, setErroCores] = useState('')
@@ -245,6 +248,8 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
             dica={contadorDeRegras(dados.regrasAluguel)}
           />
         </section>
+
+        <ContratoDaLocadora exigir={dados.exigirContrato} modelo={dados.modeloContrato} aoMudar={alterar} />
 
         {erro && (
           <Aviso tom="atencao" icone="alerta" titulo="Não deu para salvar." role="alert">

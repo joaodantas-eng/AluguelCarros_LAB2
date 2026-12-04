@@ -56,3 +56,80 @@ export function chaveContrato(slug, token) {
     return null
   }
 }
+
+// ===================== EQUIPE E MODELO DA LOCADORA =====================
+
+export const LIMITE_MODELO = 50000
+export const URL_VALIDADOR = 'https://validar.iti.gov.br'
+
+// Idêntica a ModeloContrato.CAMPOS no back-end (mesma ordem)
+export const CAMPOS_CONTRATO = [
+  'locadora.nome', 'locadora.cnpj', 'locadora.endereco', 'locadora.regras',
+  'carro.marca', 'carro.modelo', 'carro.ano', 'carro.cor', 'carro.placa', 'carro.numeroFrota',
+  'pedido.numero', 'pedido.retirada', 'pedido.devolucao', 'pedido.diarias', 'pedido.valorDiaria',
+  'pedido.total', 'pedido.caucao', 'pedido.itensIncluidos',
+  'cliente.nome', 'cliente.cpf', 'cliente.endereco', 'cliente.cnh', 'cliente.rg',
+  'contrato.codigo', 'contrato.data',
+]
+
+// Dados de exemplo da prévia do modelo (nada disso é de gente de verdade)
+export const EXEMPLO_PREVIA = {
+  'locadora.nome': 'Locadora Exemplo',
+  'locadora.cnpj': '12.345.678/0001-90',
+  'locadora.endereco': 'Av. Exemplo, 1000, Centro, Belo Horizonte',
+  'locadora.regras': 'Devolver com o tanque no mesmo nível.',
+  'carro.marca': 'Fiat',
+  'carro.modelo': 'Argo',
+  'carro.ano': '2023',
+  'carro.cor': 'Branco',
+  'carro.placa': 'ABC1D23',
+  'carro.numeroFrota': '12',
+  'pedido.numero': '1234',
+  'pedido.retirada': '10/12/2026 às 09:00',
+  'pedido.devolucao': '13/12/2026 às 09:00',
+  'pedido.diarias': '3',
+  'pedido.valorDiaria': 'R$ 150,00',
+  'pedido.total': 'R$ 450,00',
+  'pedido.caucao': 'R$ 500,00',
+  'pedido.itensIncluidos': 'Cadeirinha de bebê',
+  'cliente.nome': 'Maria Exemplo',
+  'cliente.cpf': '123.456.789-09',
+  'cliente.endereco': 'Rua das Flores, 100, Centro, Belo Horizonte',
+  'cliente.cnh': '12345678901',
+  'cliente.rg': 'MG1234567',
+  'contrato.codigo': 'AC-EXEMPLO-0001',
+  'contrato.data': '03/12/2026',
+}
+
+// Troca cada {campo} pelo valor do exemplo; valor vazio ou campo sem valor vira "não se aplica"
+// (como o back-end faz). Espaços e quebras de linha do texto ficam como estão.
+export function preencherPrevia(texto, exemplo) {
+  return texto.replace(/\{([^{}]*)\}/g, (_, campo) => {
+    const valor = exemplo[campo]
+    return valor == null || String(valor).trim() === '' ? 'não se aplica' : valor
+  })
+}
+
+const ROTULOS_EQUIPE = {
+  AGUARDANDO_CLIENTE: { texto: 'Aguardando o cliente', tom: 'espera' },
+  ASSINADO_CLIENTE: { texto: 'Assinado pelo cliente — falta a locadora', tom: 'atencao' },
+  COMPLETO: { texto: 'Contrato completo', tom: 'ok' },
+  ASSINADO_BALCAO: { texto: 'Assinado no balcão', tom: 'ok' },
+}
+
+// Etiqueta do contrato no cartão do pedido da equipe; sem situação conhecida, nada
+export function rotuloContratoEquipe(situacao) {
+  return ROTULOS_EQUIPE[situacao] || null
+}
+
+// A retirada só sai com o contrato assinado pelas duas partes (ou no balcão); o back-end também confere
+export function retiradaLiberada(situacao) {
+  return situacao === 'COMPLETO' || situacao === 'ASSINADO_BALCAO'
+}
+
+// Pedido antigo, já retirado ou devolvido sem contrato, não mostra nada sobre contrato (e não trava nada)
+export function mostrarContratoNoPedido(pedido) {
+  if (!pedido.situacaoContrato) return false
+  const encerrado = pedido.status === 'RETIRADO' || pedido.status === 'DEVOLVIDO'
+  return !(encerrado && pedido.situacaoContrato === 'AGUARDANDO_CLIENTE')
+}

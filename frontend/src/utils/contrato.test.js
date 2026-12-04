@@ -1,5 +1,16 @@
 import { describe, expect, test } from 'vitest'
-import { chaveContrato, conferirArquivoContrato, etapaDoContratoCliente, LIMITE_CONTRATO, validarDadosContrato } from './contrato'
+import {
+  CAMPOS_CONTRATO,
+  chaveContrato,
+  conferirArquivoContrato,
+  etapaDoContratoCliente,
+  LIMITE_CONTRATO,
+  mostrarContratoNoPedido,
+  preencherPrevia,
+  retiradaLiberada,
+  rotuloContratoEquipe,
+  validarDadosContrato,
+} from './contrato'
 
 const dadosOk = { endereco: 'Rua das Flores, 100, Centro, Belo Horizonte', cnh: '12345678901', rg: 'MG1234567' }
 
@@ -84,5 +95,99 @@ describe('chaveContrato', () => {
   test('token ilegível ou ausente não dá chave', () => {
     expect(chaveContrato('estrela', 'lixo')).toBeNull()
     expect(chaveContrato('estrela', undefined)).toBeNull()
+  })
+})
+
+describe('rotuloContratoEquipe', () => {
+  test.each([
+    ['AGUARDANDO_CLIENTE', 'Aguardando o cliente', 'espera'],
+    ['ASSINADO_CLIENTE', 'Assinado pelo cliente — falta a locadora', 'atencao'],
+    ['COMPLETO', 'Contrato completo', 'ok'],
+    ['ASSINADO_BALCAO', 'Assinado no balcão', 'ok'],
+  ])('%s', (situacao, texto, tom) => {
+    expect(rotuloContratoEquipe(situacao)).toEqual({ texto, tom })
+  })
+
+  test('situação desconhecida não tem etiqueta', () => {
+    expect(rotuloContratoEquipe(null)).toBeNull()
+  })
+})
+
+describe('preencherPrevia', () => {
+  test('troca os campos pelos valores do exemplo', () => {
+    const texto = 'Cliente {cliente.nome}, placa {carro.placa}. {cliente.nome} assina.'
+    expect(preencherPrevia(texto, { 'cliente.nome': 'Maria Exemplo', 'carro.placa': 'ABC1D23' })).toBe(
+      'Cliente Maria Exemplo, placa ABC1D23. Maria Exemplo assina.',
+    )
+  })
+
+  test('campo vazio, em branco ou que falta no exemplo vira "não se aplica"', () => {
+    expect(preencherPrevia('{a.b}|{c.d}|{e.f}', { 'a.b': '', 'c.d': '   ' })).toBe(
+      'não se aplica|não se aplica|não se aplica',
+    )
+  })
+
+  test('mantém espaços, quebras de linha e chaves soltas; o $ do valor vale como texto', () => {
+    expect(preencherPrevia('a  {x}\n\n{ y', { x: 'R$ 1,00 $&' })).toBe('a  R$ 1,00 $&\n\n{ y')
+  })
+})
+
+describe('CAMPOS_CONTRATO', () => {
+  test('é a lista inteira de ModeloContrato.CAMPOS do back-end, na mesma ordem', () => {
+    expect(CAMPOS_CONTRATO).toEqual([
+    'locadora.nome',
+    'locadora.cnpj',
+    'locadora.endereco',
+    'locadora.regras',
+    'carro.marca',
+    'carro.modelo',
+    'carro.ano',
+    'carro.cor',
+    'carro.placa',
+    'carro.numeroFrota',
+    'pedido.numero',
+    'pedido.retirada',
+    'pedido.devolucao',
+    'pedido.diarias',
+    'pedido.valorDiaria',
+    'pedido.total',
+    'pedido.caucao',
+    'pedido.itensIncluidos',
+    'cliente.nome',
+    'cliente.cpf',
+    'cliente.endereco',
+    'cliente.cnh',
+    'cliente.rg',
+    'contrato.codigo',
+    'contrato.data',
+    ])
+  })
+})
+
+describe('retiradaLiberada', () => {
+  test('só com o contrato completo ou assinado no balcão', () => {
+    expect(retiradaLiberada('COMPLETO')).toBe(true)
+    expect(retiradaLiberada('ASSINADO_BALCAO')).toBe(true)
+    expect(retiradaLiberada('AGUARDANDO_CLIENTE')).toBe(false)
+    expect(retiradaLiberada('ASSINADO_CLIENTE')).toBe(false)
+  })
+})
+
+describe('mostrarContratoNoPedido', () => {
+  test('sem situação, nada', () => {
+    expect(mostrarContratoNoPedido({ status: 'APROVADO', situacaoContrato: null })).toBe(false)
+  })
+
+  test('pedido aprovado mostra o contrato', () => {
+    expect(mostrarContratoNoPedido({ status: 'APROVADO', situacaoContrato: 'AGUARDANDO_CLIENTE' })).toBe(true)
+  })
+
+  test('pedido antigo retirado ou devolvido sem contrato não mostra nada', () => {
+    expect(mostrarContratoNoPedido({ status: 'RETIRADO', situacaoContrato: 'AGUARDANDO_CLIENTE' })).toBe(false)
+    expect(mostrarContratoNoPedido({ status: 'DEVOLVIDO', situacaoContrato: 'AGUARDANDO_CLIENTE' })).toBe(false)
+  })
+
+  test('retirado com contrato completo mostra', () => {
+    expect(mostrarContratoNoPedido({ status: 'RETIRADO', situacaoContrato: 'COMPLETO' })).toBe(true)
   })
 })

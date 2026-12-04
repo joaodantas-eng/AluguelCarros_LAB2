@@ -2645,3 +2645,104 @@ a.ac-lista-item:hover {
   align-items: center;
   min-height: 38px;
 }
+
+/* Contrato na área da equipe */
+.ac-equipe-dica {
+  margin-top: 8px;
+}
+
+.ac-contrato-prova {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.ac-contrato-hash {
+  max-width: 100%;
+  font-size: 11px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.ac-contrato-aviso {
+  margin: 12px 0;
+}
+
+.ac-contrato-modelo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.ac-contrato-texto textarea {
+  min-height: 280px;
+  font-size: 14px;
+}
+
+.ac-contrato-campos ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.ac-contrato-campo {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ac-contrato-campo:hover {
+  border-color: var(--brand);
+}
+
+.ac-contrato-campo:focus-visible {
+  outline: 3px solid var(--brand-soft);
+  outline-offset: 2px;
+}
+
+.ac-contrato-previa-titulo {
+  margin-top: 20px;
+}
+
+.ac-contrato-previa {
+  max-height: 320px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+@media (min-width: 900px) {
+  .ac-contrato-modelo {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .ac-contrato-modelo .ac-campo {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .ac-contrato-campos {
+    flex: 0 0 280px;
+  }
+}

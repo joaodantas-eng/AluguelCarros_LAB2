@@ -11,17 +11,18 @@ import {
 } from './equipe'
 
 describe('navegacaoDaEquipe', () => {
-  it('o dono vê Pedidos, Clientes, Frota e Locadora', () => {
-    expect(navegacaoDaEquipe('DONO').map((item) => item.rotulo)).toEqual(['Pedidos', 'Clientes', 'Frota', 'Locadora'])
+  it('o dono vê Pedidos, Contratos, Clientes, Frota e Locadora', () => {
+    expect(navegacaoDaEquipe('DONO').map((item) => item.rotulo)).toEqual(['Pedidos', 'Contratos', 'Clientes', 'Frota', 'Locadora'])
   })
 
-  it('o atendente não vê Locadora', () => {
-    expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual(['Pedidos', 'Clientes', 'Frota'])
+  it('o atendente não vê Locadora, mas vê Contratos', () => {
+    expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual(['Pedidos', 'Contratos', 'Clientes', 'Frota'])
   })
 
   it('cada item aponta para a rota da equipe', () => {
     expect(navegacaoDaEquipe('DONO').map((item) => item.para)).toEqual([
       '/equipe/pedidos',
+      '/equipe/contratos',
       '/equipe/clientes',
       '/equipe/frota',
       '/equipe/locadora',

@@ -253,6 +253,31 @@ export function baixarMeuContrato(pedidoId) {
   return requisicaoArquivo('/cliente/pedidos/' + pedidoId + '/contrato')
 }
 
+// versao: 'cliente' (o PDF que a locadora assina) ou 'final' (assinado pelas duas partes)
+export function baixarContratoEquipe(pedidoId, versao) {
+  return requisicaoArquivo('/locadora/pedidos/' + pedidoId + '/contrato' + montarQuery({ versao }))
+}
+
+export function enviarContratoLocadora(pedidoId, arquivo) {
+  const formulario = new FormData()
+  formulario.append('arquivo', arquivo)
+  return requisicao('/locadora/pedidos/' + pedidoId + '/contrato/assinado', 'POST', formulario)
+}
+
+export function marcarContratoBalcao(pedidoId) {
+  return requisicao('/locadora/pedidos/' + pedidoId + '/contrato/balcao', 'PATCH')
+}
+
+// Busca de contratos assinados: { content, page }, 20 por página
+export function buscarContratos(busca, page = 0) {
+  return requisicao('/locadora/contratos' + montarQuery({ busca, page }))
+}
+
+// O texto do contrato padrão do site: { texto }
+export function contratoPadrao() {
+  return requisicao('/locadora/configuracoes/contrato/padrao')
+}
+
 // ===================== EQUIPE: PEDIDOS E CLIENTES =====================
 
 // status: texto separado por vírgula (ex.: "EM_ANALISE,APROVADO") ou vazio para todos

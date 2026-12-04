@@ -5,6 +5,7 @@ import { contaDiarias } from './pedido'
 
 const NAVEGACAO = [
   { rotulo: 'Pedidos', icone: 'documento', para: '/equipe/pedidos' },
+  { rotulo: 'Contratos', icone: 'documento', para: '/equipe/contratos' },
   { rotulo: 'Clientes', icone: 'usuario', para: '/equipe/clientes' },
   { rotulo: 'Frota', icone: 'chave', para: '/equipe/frota' },
   { rotulo: 'Locadora', icone: 'loja', para: '/equipe/locadora', soDono: true },

@@ -7,6 +7,8 @@ import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo, { CaixaMarcar } from '../ui/Campo'
 import Chip, { Chips } from '../ui/Chip'
+import ContratoDoPedido from '../equipe/ContratoDoPedido'
+import { retiradaLiberada } from '../utils/contrato'
 import { rotuloData } from '../utils/datas'
 import { acoesDoPedido, corpoDaAvaliacao, mostrarAprovarCliente } from '../utils/equipe'
 
@@ -225,6 +227,8 @@ function PedidosAgente() {
             setAcao(null)
             setErroAcao('')
           }
+          // Locadora que exige contrato: sem as duas assinaturas (ou o balcão), a retirada fica travada
+          const faltaContrato = Boolean(pedido.situacaoContrato) && !retiradaLiberada(pedido.situacaoContrato)
           const abrir = (tipo) => {
             setAcao({ id: pedido.id, tipo })
             setAviso(null)
@@ -235,6 +239,14 @@ function PedidosAgente() {
             <li className="ac-aluguel" key={pedido.id}>
               <DetalhesPedido pedido={pedido} nomeLocadora={configuracoes && configuracoes.nome} />
 
+              <ContratoDoPedido
+                pedido={pedido}
+                aoConcluir={(titulo) => {
+                  setAviso({ tom: 'ok', titulo })
+                  setVersao((v) => v + 1)
+                }}
+              />
+
               {!aberta && acoes.length > 0 && (
                 <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
                   {acoes.includes('avaliar') && (
@@ -243,7 +255,12 @@ function PedidosAgente() {
                     </Botao>
                   )}
                   {acoes.includes('retirada') && (
-                    <Botao className="ac-botao-compacto" onClick={() => abrir('retirada')}>
+                    <Botao
+                      className="ac-botao-compacto"
+                      disabled={faltaContrato}
+                      aria-describedby={faltaContrato ? 'sem-contrato-' + pedido.id : undefined}
+                      onClick={() => abrir('retirada')}
+                    >
                       Marcar retirada
                     </Botao>
                   )}
@@ -258,6 +275,12 @@ function PedidosAgente() {
                     </Botao>
                   )}
                 </div>
+              )}
+
+              {!aberta && acoes.includes('retirada') && faltaContrato && (
+                <p className="ac-campo-dica ac-equipe-dica" id={'sem-contrato-' + pedido.id}>
+                  Falta o contrato assinado pelas duas partes
+                </p>
               )}
 
               {aberta === 'avaliar' && (
