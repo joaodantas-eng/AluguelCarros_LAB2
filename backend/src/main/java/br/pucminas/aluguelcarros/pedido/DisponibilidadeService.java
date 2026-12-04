@@ -13,6 +13,7 @@ import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Automovel;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.regras.Preco;
 import br.pucminas.aluguelcarros.regras.RegrasAluguel;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.vitrine.VitrineService;
@@ -37,7 +38,7 @@ public class DisponibilidadeService {
     /**
      * Trava o carro, confere se ele é da locadora e está ativo, valida as datas e o conflito
      * (ignorando o próprio pedido, se já existe) e congela no pedido o carro, as datas,
-     * a diária atual do carro, a quantidade de diárias e o total.
+     * a diária atual do carro, a quantidade de diárias, o desconto por período e o total.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void reservar(PedidoAluguel pedido, Long locadoraId, Long automovelId, LocalDateTime retirada,
@@ -63,6 +64,11 @@ public class DisponibilidadeService {
         pedido.setDevolucao(devolucao);
         pedido.setValorDiaria(automovel.getValorDiaria());
         pedido.setQuantidadeDiarias(diarias);
-        pedido.setValorTotal(RegrasAluguel.valorTotal(automovel.getValorDiaria(), diarias));
+        // O mesmo cálculo da vitrine, com os descontos atuais da locadora; fica gravado no pedido
+        Preco preco = RegrasAluguel.valorTotal(automovel.getValorDiaria(), diarias,
+                automovel.getLocadora().getDescontoSemanaPct(), automovel.getLocadora().getDescontoMesPct());
+        pedido.setValorTotal(preco.total());
+        pedido.setDescontoPct(preco.descontoPct());
+        pedido.setValorDesconto(preco.valorDesconto());
     }
 }

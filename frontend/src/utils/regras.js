@@ -94,3 +94,22 @@ export function erroDasRegras(campos) {
   if (r.taxaAtrasoHora !== null && !(r.taxaAtrasoHora >= 0)) return 'A taxa por hora de atraso não pode ser negativa'
   return null
 }
+
+// Desconto por período (% a partir de 7 e de 30 diárias). Na resposta das configurações, nulo = sem desconto.
+export function descontosParaFormulario(configuracoes) {
+  const c = configuracoes || {}
+  return { semana: texto(c.descontoSemanaPct), mes: texto(c.descontoMesPct) }
+}
+
+// Do formulário para o objeto "descontos" do PUT; vazio vira nulo (sem desconto)
+export function descontosDoFormulario(campos) {
+  return { descontoSemanaPct: numero(campos.semana), descontoMesPct: numero(campos.mes) }
+}
+
+// Mesma regra e mensagem do back-end; null quando está tudo certo
+export function erroDosDescontos(campos) {
+  const d = descontosDoFormulario(campos)
+  const foraDaFaixa = (pct) => pct !== null && (!Number.isInteger(pct) || pct < 0 || pct > 50)
+  if (foraDaFaixa(d.descontoSemanaPct) || foraDaFaixa(d.descontoMesPct)) return 'O desconto deve ficar entre 0 e 50%'
+  return null
+}

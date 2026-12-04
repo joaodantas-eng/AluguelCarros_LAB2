@@ -134,6 +134,51 @@ class VitrineIT {
     }
 
     @Test
+    void semDescontoConfiguradoODescontoVemZerado() throws Exception {
+        mvc.perform(get("/api/l/locadora-a/automoveis")
+                .param("retirada", "2026-12-12T09:00").param("devolucao", "2026-12-19T09:00"))
+            .andExpect(jsonPath("$[0].quantidadeDiarias").value(7))
+            .andExpect(jsonPath("$[0].descontoPct").value(0))
+            .andExpect(jsonPath("$[0].valorDesconto").value(0))
+            .andExpect(jsonPath("$[0].valorTotal").value(1533.00));
+        // Sem datas, não há desconto nem total
+        mvc.perform(get("/api/l/locadora-a/automoveis"))
+            .andExpect(jsonPath("$[0].descontoPct").value((Object) null))
+            .andExpect(jsonPath("$[0].valorDesconto").value((Object) null));
+    }
+
+    @Test
+    void descontoDaSemanaNaListaENoDetalhe() throws Exception {
+        locadoraA.setDescontoSemanaPct(10);
+        locadoraA.setDescontoMesPct(20);
+        locadoras.save(locadoraA);
+
+        // 6 diárias: sem desconto
+        mvc.perform(get("/api/l/locadora-a/automoveis")
+                .param("retirada", "2026-12-12T09:00").param("devolucao", "2026-12-18T09:00"))
+            .andExpect(jsonPath("$[0].descontoPct").value(0))
+            .andExpect(jsonPath("$[0].valorTotal").value(1314.00));
+        // 7 diárias × 219 = 1533,00; 10% = 153,30
+        mvc.perform(get("/api/l/locadora-a/automoveis")
+                .param("retirada", "2026-12-12T09:00").param("devolucao", "2026-12-19T09:00"))
+            .andExpect(jsonPath("$[0].descontoPct").value(10))
+            .andExpect(jsonPath("$[0].valorDesconto").value(153.30))
+            .andExpect(jsonPath("$[0].valorTotal").value(1379.70));
+        mvc.perform(get("/api/l/locadora-a/automoveis/" + onix.getId())
+                .param("retirada", "2026-12-12T09:00").param("devolucao", "2026-12-19T09:00"))
+            .andExpect(jsonPath("$.descontoPct").value(10))
+            .andExpect(jsonPath("$.valorDesconto").value(153.30))
+            .andExpect(jsonPath("$.valorTotal").value(1379.70));
+        // 30 diárias × 219 = 6570,00; 20% = 1314,00
+        mvc.perform(get("/api/l/locadora-a/automoveis/" + onix.getId())
+                .param("retirada", "2026-12-12T09:00").param("devolucao", "2027-01-11T09:00"))
+            .andExpect(jsonPath("$.quantidadeDiarias").value(30))
+            .andExpect(jsonPath("$.descontoPct").value(20))
+            .andExpect(jsonPath("$.valorDesconto").value(1314.00))
+            .andExpect(jsonPath("$.valorTotal").value(5256.00));
+    }
+
+    @Test
     void apenasUmaDasDatasDa400() throws Exception {
         mvc.perform(get("/api/l/locadora-a/automoveis").param("retirada", "2026-12-12T09:00"))
             .andExpect(status().isBadRequest())

@@ -49,8 +49,72 @@ class RegrasAluguelTest {
 
     @Test
     void totalComDuasCasas() {
-        assertThat(RegrasAluguel.valorTotal(new BigDecimal("219.00"), 2)).isEqualByComparingTo("438.00");
-        assertThat(RegrasAluguel.valorTotal(new BigDecimal("219.00"), 2).scale()).isEqualTo(2);
+        Preco p = RegrasAluguel.valorTotal(new BigDecimal("219.00"), 2, null, null);
+        assertThat(p.subtotal()).isEqualByComparingTo("438.00");
+        assertThat(p.total()).isEqualByComparingTo("438.00");
+        assertThat(p.total().scale()).isEqualTo(2);
+        assertThat(p.descontoPct()).isZero();
+        assertThat(p.valorDesconto()).isEqualByComparingTo("0.00");
+        assertThat(p.valorDesconto().scale()).isEqualTo(2);
+    }
+
+    // ===================== DESCONTO POR PERÍODO =====================
+
+    @Test
+    void seisDiariasNaoTemDesconto() {
+        Preco p = RegrasAluguel.valorTotal(new BigDecimal("129.00"), 6, 10, 20);
+        assertThat(p.subtotal()).isEqualByComparingTo("774.00");
+        assertThat(p.descontoPct()).isZero();
+        assertThat(p.valorDesconto()).isEqualByComparingTo("0.00");
+        assertThat(p.total()).isEqualByComparingTo("774.00");
+    }
+
+    // O exemplo da decisão: "Desconto de 10% (7 diárias ou mais): −R$ 90,30"
+    @Test
+    void seteDiariasTemODescontoDaSemana() {
+        Preco p = RegrasAluguel.valorTotal(new BigDecimal("129.00"), 7, 10, 20);
+        assertThat(p.subtotal()).isEqualByComparingTo("903.00");
+        assertThat(p.descontoPct()).isEqualTo(10);
+        assertThat(p.valorDesconto()).isEqualByComparingTo("90.30");
+        assertThat(p.total()).isEqualByComparingTo("812.70");
+        assertThat(p.total().scale()).isEqualTo(2);
+    }
+
+    @Test
+    void trintaDiariasTemOMaiorDesconto() {
+        Preco mes = RegrasAluguel.valorTotal(new BigDecimal("100.00"), 30, 10, 20);
+        assertThat(mes.descontoPct()).isEqualTo(20);
+        assertThat(mes.valorDesconto()).isEqualByComparingTo("600.00");
+        assertThat(mes.total()).isEqualByComparingTo("2400.00");
+        // Vale o maior aplicável, mesmo que seja o da semana
+        Preco semana = RegrasAluguel.valorTotal(new BigDecimal("100.00"), 30, 25, 20);
+        assertThat(semana.descontoPct()).isEqualTo(25);
+        assertThat(semana.total()).isEqualByComparingTo("2250.00");
+        // 29 diárias ainda não pegam o do mês
+        assertThat(RegrasAluguel.valorTotal(new BigDecimal("100.00"), 29, 10, 20).descontoPct()).isEqualTo(10);
+        // Só o do mês configurado: de 7 a 29 diárias não há desconto
+        assertThat(RegrasAluguel.valorTotal(new BigDecimal("100.00"), 7, null, 20).descontoPct()).isZero();
+        assertThat(RegrasAluguel.valorTotal(new BigDecimal("100.00"), 30, null, 20).descontoPct()).isEqualTo(20);
+    }
+
+    @Test
+    void descontoArredondaParaCimaNaMetade() {
+        // 7 × 100,35 = 702,45; 10% = 70,245 -> 70,25 (HALF_UP; HALF_EVEN daria 70,24)
+        Preco p = RegrasAluguel.valorTotal(new BigDecimal("100.35"), 7, 10, null);
+        assertThat(p.valorDesconto()).isEqualByComparingTo("70.25");
+        assertThat(p.valorDesconto().scale()).isEqualTo(2);
+        assertThat(p.total()).isEqualByComparingTo("632.20");
+        assertThat(p.subtotal().add(p.valorDesconto().negate())).isEqualByComparingTo(p.total());
+    }
+
+    @Test
+    void descontoNuloOuZeroNaoMudaOTotal() {
+        Preco nulo = RegrasAluguel.valorTotal(new BigDecimal("129.00"), 40, null, null);
+        Preco zero = RegrasAluguel.valorTotal(new BigDecimal("129.00"), 40, 0, 0);
+        assertThat(nulo.descontoPct()).isZero();
+        assertThat(zero.descontoPct()).isZero();
+        assertThat(nulo.total()).isEqualByComparingTo("5160.00");
+        assertThat(zero.total()).isEqualByComparingTo("5160.00");
     }
 
     @Test

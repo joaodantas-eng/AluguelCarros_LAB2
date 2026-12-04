@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { erroDasRegras, frasesDasRegras, regrasDoFormulario, regrasParaFormulario } from './regras'
+import {
+  descontosDoFormulario,
+  descontosParaFormulario,
+  erroDasRegras,
+  erroDosDescontos,
+  frasesDasRegras,
+  regrasDoFormulario,
+  regrasParaFormulario,
+} from './regras'
 
 const completas = {
   combustivel: 'MESMO_NIVEL',
@@ -93,5 +101,21 @@ describe('formulário das regras', () => {
     expect(erroDasRegras({ ...base, taxaAtrasoHora: '-0.5' })).toBe('A taxa por hora de atraso não pode ser negativa')
     // Com km livre, o limite não importa
     expect(erroDasRegras({ ...base, kmLivre: true, kmLimiteDia: '1' })).toBeNull()
+  })
+})
+
+describe('descontos por período', () => {
+  test('da resposta para o formulário e de volta; vazio é sem desconto', () => {
+    expect(descontosParaFormulario({ descontoSemanaPct: 10, descontoMesPct: null })).toEqual({ semana: '10', mes: '' })
+    expect(descontosDoFormulario({ semana: '10', mes: '' })).toEqual({ descontoSemanaPct: 10, descontoMesPct: null })
+    expect(descontosDoFormulario({ semana: ' ', mes: '0' })).toEqual({ descontoSemanaPct: null, descontoMesPct: 0 })
+  })
+
+  test('cada desconto fica entre 0 e 50, inteiro', () => {
+    expect(erroDosDescontos({ semana: '10', mes: '50' })).toBeNull()
+    expect(erroDosDescontos({ semana: '', mes: '' })).toBeNull()
+    expect(erroDosDescontos({ semana: '51', mes: '' })).toBe('O desconto deve ficar entre 0 e 50%')
+    expect(erroDosDescontos({ semana: '', mes: '-1' })).toBe('O desconto deve ficar entre 0 e 50%')
+    expect(erroDosDescontos({ semana: '7.5', mes: '' })).toBe('O desconto deve ficar entre 0 e 50%')
   })
 })

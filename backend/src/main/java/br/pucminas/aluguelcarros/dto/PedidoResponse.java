@@ -21,7 +21,8 @@ import br.pucminas.aluguelcarros.model.StatusPedido;
  */
 public record PedidoResponse(Long id, Long automovelId, String automovelDescricao, Integer numeroFrota,
         Categoria categoria, LocalDateTime retirada, LocalDateTime devolucao, LocalDateTime devolucaoReal,
-        Integer quantidadeDiarias, BigDecimal valorDiaria, BigDecimal valorTotal, StatusPedido status,
+        Integer quantidadeDiarias, BigDecimal valorDiaria, BigDecimal valorTotal, int descontoPct,
+        BigDecimal valorDesconto, StatusPedido status,
         String observacao, String parecer, LocalDateTime criadoEm, String clienteNome, String clienteCpf,
         String clienteCelular, SituacaoCliente situacaoCliente, BigDecimal caucao,
         SituacaoContrato situacaoContrato, String codigoContrato, String hashContrato,
@@ -67,7 +68,7 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
         Automovel a = p.getAutomovel();
         return new PedidoResponse(p.getId(), a.getId(), a.getMarca() + " " + a.getModelo(), a.getNumeroFrota(),
                 a.getCategoria(), p.getRetirada(), p.getDevolucao(), p.getDevolucaoReal(), p.getQuantidadeDiarias(),
-                p.getValorDiaria(), p.getValorTotal(), p.getStatus(), p.getObservacao(), p.getParecer(),
+                p.getValorDiaria(), p.getValorTotal(), p.getDescontoPct(), p.getValorDesconto(), p.getStatus(), p.getObservacao(), p.getParecer(),
                 p.getCriadoEm(), clienteNome, clienteCpf, clienteCelular, situacaoCliente, a.getCaucao(),
                 situacaoContrato(p, contrato), contrato == null ? null : contrato.codigo(),
                 equipe && contrato != null ? contrato.hashFinal() : null,

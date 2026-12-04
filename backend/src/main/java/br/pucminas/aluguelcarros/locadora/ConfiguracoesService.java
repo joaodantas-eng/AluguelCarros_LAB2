@@ -54,6 +54,10 @@ public class ConfiguracoesService {
         if (dados.regras() != null) {
             aplicarRegras(locadora, dados.regras());
         }
+        if (dados.descontos() != null) {
+            locadora.setDescontoSemanaPct(semZero(dados.descontos().descontoSemanaPct()));
+            locadora.setDescontoMesPct(semZero(dados.descontos().descontoMesPct()));
+        }
         return ConfiguracoesResponse.de(locadoras.save(locadora));
     }
 
@@ -72,6 +76,11 @@ public class ConfiguracoesService {
         locadora.setValorKmExcedente(livre ? null : dinheiro(regras.valorKmExcedente()));
         locadora.setFranquiaSeguro(dinheiro(regras.franquiaSeguro()));
         locadora.setTaxaAtrasoHora(dinheiro(regras.taxaAtrasoHora()));
+    }
+
+    // Desconto de 0% é o mesmo que não ter desconto: fica gravado como nulo
+    private static Integer semZero(Integer pct) {
+        return pct == null || pct == 0 ? null : pct;
     }
 
     private static BigDecimal dinheiro(BigDecimal valor) {

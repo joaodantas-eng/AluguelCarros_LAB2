@@ -451,6 +451,72 @@ class PedidoClienteIT {
         assertThat(salvo.getTaxaAtrasoHora()).isNull();
     }
 
+    // Foco 1: o pedido grava o mesmo total que a vitrine mostrou, com e sem desconto
+    @Test
+    void pedidoGravaOMesmoTotalDaVitrine() throws Exception {
+        String[][] periodos = {
+            {"2026-12-12T09:00", "2026-12-18T09:00"}, // 6 diárias: sem desconto
+            {"2026-12-12T09:00", "2026-12-19T09:00"}, // 7 diárias: desconto da semana
+            {"2026-12-12T09:00", "2027-01-11T09:00"}, // 30 diárias: desconto do mês
+        };
+        locadoraA.setDescontoSemanaPct(10);
+        locadoraA.setDescontoMesPct(15);
+        locadoras.save(locadoraA);
+        onix.setValorDiaria(new BigDecimal("100.35"));
+        automoveis.save(onix);
+
+        for (String[] periodo : periodos) {
+            String vitrine = mvc.perform(get("/api/l/pedidos-a/automoveis/" + onix.getId())
+                    .param("retirada", periodo[0]).param("devolucao", periodo[1]))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+            Long id = criar(tokenAna, periodo[0], periodo[1]);
+            PedidoAluguel salvo = pedidos.findById(id).orElseThrow();
+            assertThat(salvo.getValorTotal()).isEqualByComparingTo(campo(vitrine, "valorTotal"));
+            assertThat(salvo.getValorDesconto()).isEqualByComparingTo(campo(vitrine, "valorDesconto"));
+            assertThat(salvo.getDescontoPct()).isEqualTo(Integer.valueOf(campo(vitrine, "descontoPct")));
+            mudarStatus(id, StatusPedido.CANCELADO);
+        }
+        PedidoAluguel trinta = pedidos.findByClienteIdOrderByIdDesc(ana.getId()).getFirst();
+        // 30 × 100,35 = 3010,50; 15% = 451,575 -> 451,58
+        assertThat(trinta.getDescontoPct()).isEqualTo(15);
+        assertThat(trinta.getValorDesconto()).isEqualByComparingTo("451.58");
+        assertThat(trinta.getValorTotal()).isEqualByComparingTo("2558.92");
+
+        mvc.perform(comToken(get("/api/cliente/pedidos"), tokenAna))
+            .andExpect(jsonPath("$[0].descontoPct").value(15))
+            .andExpect(jsonPath("$[0].valorDesconto").value(451.58))
+            .andExpect(jsonPath("$[0].valorTotal").value(2558.92))
+            .andExpect(jsonPath("$[2].descontoPct").value(0))
+            .andExpect(jsonPath("$[2].valorDesconto").value(0));
+    }
+
+    // Foco 1: mudar o desconto da locadora depois não muda os pedidos que já existem
+    @Test
+    void pedidoAntigoNaoMudaComODescontoNovo() throws Exception {
+        Long semDesconto = criar(tokenAna, "2026-12-12T09:00", "2026-12-19T09:00");
+        locadoraA.setDescontoSemanaPct(10);
+        locadoras.save(locadoraA);
+        Long comDesconto = criar(tokenBruno, "2027-01-12T09:00", "2027-01-19T09:00");
+        Locadora mudada = locadoras.findById(locadoraA.getId()).orElseThrow();
+        mudada.setDescontoSemanaPct(30);
+        locadoras.save(mudada);
+
+        mvc.perform(comToken(get("/api/cliente/pedidos"), tokenAna))
+            .andExpect(jsonPath("$[0].id").value(semDesconto))
+            .andExpect(jsonPath("$[0].descontoPct").value(0))
+            .andExpect(jsonPath("$[0].valorTotal").value(1533.00));
+        mvc.perform(comToken(get("/api/cliente/pedidos"), tokenBruno))
+            .andExpect(jsonPath("$[0].id").value(comDesconto))
+            .andExpect(jsonPath("$[0].descontoPct").value(10))
+            .andExpect(jsonPath("$[0].valorDesconto").value(153.30))
+            .andExpect(jsonPath("$[0].valorTotal").value(1379.70));
+    }
+
+    private static String campo(String json, String nome) {
+        return json.replaceAll("^.*\"" + nome + "\":([-0-9.]+).*$", "$1");
+    }
+
     @Test
     void semRegrasNaoExigeAceite() throws Exception {
         mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)

@@ -7,7 +7,15 @@ import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
 import LogoLocadora from '../ui/LogoLocadora'
 import { reduzirImagem } from '../utils/reduzirImagem'
-import { erroDasRegras, OPCOES_COMBUSTIVEL, regrasDoFormulario, regrasParaFormulario } from '../utils/regras'
+import {
+  descontosDoFormulario,
+  descontosParaFormulario,
+  erroDasRegras,
+  erroDosDescontos,
+  OPCOES_COMBUSTIVEL,
+  regrasDoFormulario,
+  regrasParaFormulario,
+} from '../utils/regras'
 import {
   CODIGOS_DE_MODO,
   contadorDeRegras,
@@ -53,6 +61,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
     modeloContrato: configuracoes.modeloContrato || '',
   })
   const [regras, setRegras] = useState(() => regrasParaFormulario(configuracoes.regras))
+  const [descontos, setDescontos] = useState(() => descontosParaFormulario(configuracoes))
   const [cores, setCores] = useState([])
   const [erroCores, setErroCores] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -82,11 +91,16 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
     setSalvo(false)
   }
 
+  function alterarDesconto(campo, valor) {
+    setDescontos((atual) => ({ ...atual, [campo]: valor }))
+    setSalvo(false)
+  }
+
   const corEscolhida = cores.find((c) => c.codigo === dados.cor)
 
   async function salvar(evento) {
     evento.preventDefault()
-    const erroRegras = erroDasRegras(regras)
+    const erroRegras = erroDasRegras(regras) || erroDosDescontos(descontos)
     if (erroRegras) {
       setErro(erroRegras)
       setSalvo(false)
@@ -99,9 +113,11 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
         ...dados,
         intervaloEntreAlugueisDias: Number(dados.intervaloEntreAlugueisDias),
         regras: regrasDoFormulario(regras),
+        descontos: descontosDoFormulario(descontos),
       })
       atualizarConfiguracoes(salvas)
       setRegras(regrasParaFormulario(salvas.regras))
+      setDescontos(descontosParaFormulario(salvas))
       setSalvo(true)
     } catch (e) {
       setErro(e.message)
@@ -347,6 +363,38 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
             rows={6}
             dica={contadorDeRegras(dados.regrasAluguel)}
           />
+        </section>
+
+        <section>
+          <h2 className="ac-form-secao">Desconto para aluguel longo</h2>
+          <p className="ac-campo-dica">
+            Opcional, de 0 a 50%. Vale o maior desconto que se aplica ao pedido. Deixe em branco para não dar desconto.
+            Os pedidos já feitos não mudam.
+          </p>
+          <div className="ac-form-grade">
+            <Campo
+              rotulo="A partir de 7 diárias (%)"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              max="50"
+              step="1"
+              value={descontos.semana}
+              onChange={(e) => alterarDesconto('semana', e.target.value)}
+              dica="Deixe em branco se não houver."
+            />
+            <Campo
+              rotulo="A partir de 30 diárias (%)"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              max="50"
+              step="1"
+              value={descontos.mes}
+              onChange={(e) => alterarDesconto('mes', e.target.value)}
+              dica="Deixe em branco se não houver."
+            />
+          </div>
         </section>
 
         <ContratoDaLocadora exigir={dados.exigirContrato} modelo={dados.modeloContrato} aoMudar={alterar} />

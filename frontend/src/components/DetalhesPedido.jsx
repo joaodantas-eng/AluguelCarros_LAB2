@@ -3,7 +3,7 @@ import NumeroFrota from '../ui/NumeroFrota'
 import { rotuloDia } from '../utils/datas'
 import { linhasDoPedido } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
-import { contaDiarias, mascararCpf } from '../utils/pedido'
+import { contaDiarias, linhaDoDesconto, mascararCpf } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
 import { linkWhatsApp } from '../utils/whatsapp'
 import StatusBadge from './StatusBadge'
@@ -19,7 +19,8 @@ const SITUACAO_DO_CLIENTE = {
 function DetalhesPedido({ pedido, nomeLocadora }) {
   const etiqueta = SITUACAO_DO_CLIENTE[pedido.situacaoCliente]
   const linhas = linhasDoPedido(pedido)
-  const linhaDoTotal = contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria)
+  // Com desconto, o destaque vai para a linha "Total"; sem desconto, para a conta das diárias
+  const linhaDoTotal = linhaDoDesconto(pedido) ? 'Total' : contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria)
   const recado =
     'Olá, ' + primeiroNome(pedido.clienteNome) + '! Aqui é da ' + (nomeLocadora || 'locadora') +
     ', sobre o seu pedido nº ' + pedido.id + '.'

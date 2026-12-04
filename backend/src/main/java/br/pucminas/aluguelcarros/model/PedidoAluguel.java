@@ -80,6 +80,13 @@ public class PedidoAluguel {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal valorTotal;
 
+    // Desconto por período aplicado quando o pedido foi feito (0 = sem desconto); valorTotal já vem com ele
+    @Column(nullable = false)
+    private int descontoPct;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal valorDesconto = BigDecimal.ZERO.setScale(2);
+
     // Retrato das regras do aluguel da locadora no momento do pedido. Nulo quer dizer "sem regra"
     // (pedidos antigos); sem limite de km quer dizer quilometragem livre.
     @Enumerated(EnumType.STRING)
@@ -157,6 +164,12 @@ public class PedidoAluguel {
 
     public BigDecimal getValorTotal() { return valorTotal; }
     public void setValorTotal(BigDecimal valorTotal) { this.valorTotal = valorTotal; }
+
+    public int getDescontoPct() { return descontoPct; }
+    public void setDescontoPct(int descontoPct) { this.descontoPct = descontoPct; }
+
+    public BigDecimal getValorDesconto() { return valorDesconto; }
+    public void setValorDesconto(BigDecimal valorDesconto) { this.valorDesconto = valorDesconto; }
 
     public RegraCombustivel getRegraCombustivel() { return regraCombustivel; }
     public void setRegraCombustivel(RegraCombustivel regraCombustivel) { this.regraCombustivel = regraCombustivel; }

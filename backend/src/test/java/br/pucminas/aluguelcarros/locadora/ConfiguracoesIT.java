@@ -333,6 +333,59 @@ class ConfiguracoesIT {
             .andExpect(jsonPath("$.mensagem").value("regras.combustivel: Escolha a regra de combustível"));
     }
 
+    // ===================== DESCONTO POR PERÍODO =====================
+
+    private static String descontos(String semana, String mes) {
+        return ", \"descontos\":{\"descontoSemanaPct\":" + semana + ",\"descontoMesPct\":" + mes + "}";
+    }
+
+    @Test
+    void descontosComecamVaziosEODonoPoeETira() throws Exception {
+        mvc.perform(comToken(get("/api/locadora/configuracoes"), tokenDono))
+            .andExpect(jsonPath("$.descontoSemanaPct").value((Object) null))
+            .andExpect(jsonPath("$.descontoMesPct").value((Object) null));
+
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, descontos("10", "20"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.descontoSemanaPct").value(10))
+            .andExpect(jsonPath("$.descontoMesPct").value(20));
+
+        // Sem o objeto, nada muda
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("AZUL", "POR_PEDIDO", null)))
+            .andExpect(jsonPath("$.descontoSemanaPct").value(10))
+            .andExpect(jsonPath("$.descontoMesPct").value(20));
+
+        // Com o objeto, nulo tira o desconto; zero também vira "sem desconto"
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, descontos("null", "0"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.descontoSemanaPct").value((Object) null))
+            .andExpect(jsonPath("$.descontoMesPct").value((Object) null));
+        Locadora salva = locadoras.findById(locadora.getId()).orElseThrow();
+        assertThat(salva.getDescontoSemanaPct()).isNull();
+        assertThat(salva.getDescontoMesPct()).isNull();
+    }
+
+    @Test
+    void descontoFicaEntre0E50() throws Exception {
+        String[][] casos = {
+            {descontos("51", "null"), "descontos.descontoSemanaPct: O desconto deve ficar entre 0 e 50%"},
+            {descontos("-1", "null"), "descontos.descontoSemanaPct: O desconto deve ficar entre 0 e 50%"},
+            {descontos("null", "51"), "descontos.descontoMesPct: O desconto deve ficar entre 0 e 50%"},
+        };
+        for (String[] caso : casos) {
+            mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("AZUL", "POR_PEDIDO", null, caso[0])))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value(caso[1]));
+        }
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, descontos("50", "50"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.descontoSemanaPct").value(50))
+            .andExpect(jsonPath("$.descontoMesPct").value(50));
+    }
+
     @Test
     void regrasNulasNaRequisicaoNaoMudamNada() throws Exception {
         locadora.setRegraCombustivel(RegraCombustivel.TANQUE_CHEIO);

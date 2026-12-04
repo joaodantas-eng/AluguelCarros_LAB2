@@ -34,8 +34,27 @@ public final class RegrasAluguel {
         return (int) (sobra ? dias + 1 : dias);
     }
 
-    public static BigDecimal valorTotal(BigDecimal valorDiaria, int diarias) {
-        return valorDiaria.multiply(BigDecimal.valueOf(diarias)).setScale(2, RoundingMode.HALF_UP);
+    // A partir de quantas diárias vale cada desconto por período
+    public static final int DIARIAS_DESCONTO_SEMANA = 7;
+    public static final int DIARIAS_DESCONTO_MES = 30;
+
+    /**
+     * O único cálculo do preço (vitrine e pedido). Desconto da semana a partir de 7 diárias, do mês a partir
+     * de 30; vale o maior aplicável. Nulo ou zero = sem desconto. Dinheiro com 2 casas, HALF_UP.
+     */
+    public static Preco valorTotal(BigDecimal valorDiaria, int diarias, Integer descontoSemanaPct,
+            Integer descontoMesPct) {
+        BigDecimal subtotal = valorDiaria.multiply(BigDecimal.valueOf(diarias)).setScale(2, RoundingMode.HALF_UP);
+        int pct = 0;
+        if (diarias >= DIARIAS_DESCONTO_SEMANA && descontoSemanaPct != null) {
+            pct = Math.max(pct, descontoSemanaPct);
+        }
+        if (diarias >= DIARIAS_DESCONTO_MES && descontoMesPct != null) {
+            pct = Math.max(pct, descontoMesPct);
+        }
+        BigDecimal desconto = subtotal.multiply(BigDecimal.valueOf(pct))
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        return new Preco(subtotal, pct, desconto, subtotal.subtract(desconto));
     }
 
     // Só vale para pedidos que ocupam o carro (EM_ANALISE, APROVADO, RETIRADO, DEVOLVIDO).

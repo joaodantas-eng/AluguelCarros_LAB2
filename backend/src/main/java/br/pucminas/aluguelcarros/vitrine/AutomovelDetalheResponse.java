@@ -11,22 +11,23 @@ import br.pucminas.aluguelcarros.model.Categoria;
 import br.pucminas.aluguelcarros.model.DocumentoExigido;
 
 /**
- * Detalhe do carro na vitrine: os campos da lista mais fotos, caução, itens incluídos e documentos exigidos.
- * Marca e modelo vêm simplificados. Nunca traz a placa.
+ * Detalhe do carro na vitrine: os campos da lista (o total já com o desconto por período) mais fotos,
+ * caução, itens incluídos e documentos exigidos. Marca e modelo vêm simplificados. Nunca traz a placa.
  */
 public record AutomovelDetalheResponse(Long id, Integer numeroFrota, String marca, String modelo, Integer ano,
         String cor, Categoria categoria, Cambio cambio, Integer lugares, Integer malas, BigDecimal valorDiaria,
-        Integer quantidadeDiarias, BigDecimal valorTotal, Boolean livre, LocalDate livreAPartirDe,
-        List<DocumentoExigido> documentosExigidos, String observacaoDocumentos, List<String> fotos,
+        Integer quantidadeDiarias, BigDecimal valorTotal, Integer descontoPct, BigDecimal valorDesconto,
+        Boolean livre, LocalDate livreAPartirDe, List<DocumentoExigido> documentosExigidos,
+        String observacaoDocumentos, List<String> fotos,
         BigDecimal caucao, List<String> itensIncluidos, boolean arCondicionado, String combustivel,
         boolean aprovacaoPropria) {
 
     static AutomovelDetalheResponse de(Automovel a, Disponibilidade d, List<FotoResponse> fotos) {
         return new AutomovelDetalheResponse(a.getId(), a.getNumeroFrota(), NomeVeiculo.marca(a.getMarca()),
                 NomeVeiculo.modelo(a.getModelo()), a.getAno(), a.getCor(), a.getCategoria(), a.getCambio(),
-                a.getLugares(), a.getMalas(), a.getValorDiaria(), d.quantidadeDiarias(), d.valorTotal(), d.livre(),
-                d.livreAPartirDe(), a.getDocumentosExigidos().stream().sorted().toList(),
-                a.getObservacaoDocumentos(), fotos.stream().map(FotoResponse::url).toList(), a.getCaucao(),
+                a.getLugares(), a.getMalas(), a.getValorDiaria(), d.quantidadeDiarias(), d.valorTotal(),
+                d.descontoPct(), d.valorDesconto(), d.livre(), d.livreAPartirDe(),
+                a.getDocumentosExigidos().stream().sorted().toList(), a.getObservacaoDocumentos(), fotos.stream().map(FotoResponse::url).toList(), a.getCaucao(),
                 List.copyOf(a.getItensIncluidos()), a.isArCondicionado(), a.getCombustivel(),
                 a.isAprovacaoPropria());
     }

@@ -37,6 +37,7 @@ import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.regras.Cpf;
 import br.pucminas.aluguelcarros.regras.Ocupacao;
+import br.pucminas.aluguelcarros.regras.Preco;
 import br.pucminas.aluguelcarros.regras.RegrasAluguel;
 import br.pucminas.aluguelcarros.regras.Senha;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
@@ -284,7 +285,10 @@ public class VitrineService {
         int diarias = RegrasAluguel.quantidadeDiarias(retirada, devolucao);
         Optional<LocalDate> conflito = RegrasAluguel.conflito(retirada, devolucao, ocupacoes, null);
         LocalDate livreAPartirDe = conflito.filter(d -> !LocalDate.MAX.equals(d)).orElse(null);
-        return new Disponibilidade(diarias, RegrasAluguel.valorTotal(a.getValorDiaria(), diarias),
+        // O mesmo cálculo do pedido (DisponibilidadeService), com os descontos da locadora
+        Preco preco = RegrasAluguel.valorTotal(a.getValorDiaria(), diarias, a.getLocadora().getDescontoSemanaPct(),
+                a.getLocadora().getDescontoMesPct());
+        return new Disponibilidade(diarias, preco.total(), preco.descontoPct(), preco.valorDesconto(),
                 conflito.isEmpty(), livreAPartirDe);
     }
 

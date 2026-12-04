@@ -95,6 +95,11 @@ public class Locadora {
     @Column(precision = 10, scale = 2)
     private BigDecimal taxaAtrasoHora;
 
+    // Desconto por período (%): a partir de 7 e de 30 diárias; nulo = sem desconto
+    private Integer descontoSemanaPct;
+
+    private Integer descontoMesPct;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -160,4 +165,10 @@ public class Locadora {
 
     public BigDecimal getTaxaAtrasoHora() { return taxaAtrasoHora; }
     public void setTaxaAtrasoHora(BigDecimal taxaAtrasoHora) { this.taxaAtrasoHora = taxaAtrasoHora; }
+
+    public Integer getDescontoSemanaPct() { return descontoSemanaPct; }
+    public void setDescontoSemanaPct(Integer descontoSemanaPct) { this.descontoSemanaPct = descontoSemanaPct; }
+
+    public Integer getDescontoMesPct() { return descontoMesPct; }
+    public void setDescontoMesPct(Integer descontoMesPct) { this.descontoMesPct = descontoMesPct; }
 }

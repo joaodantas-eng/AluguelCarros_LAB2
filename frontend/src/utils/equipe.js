@@ -2,7 +2,7 @@
 import { tituloDaAba } from './aba'
 import { lerData, rotuloData } from './datas'
 import { formatarPreco } from './formatar'
-import { contaDiarias } from './pedido'
+import { linhasDoValor } from './pedido'
 
 const NAVEGACAO = [
   { rotulo: 'Pedidos', icone: 'documento', para: '/equipe/pedidos' },
@@ -43,14 +43,17 @@ export function acoesDoPedido(status) {
   return ACOES[status] || []
 }
 
-// Linhas do cartão do pedido: datas, devolução real, a conta das diárias com o total e a caução
+// Linhas do cartão do pedido: datas, devolução real, a conta das diárias com o total e a caução.
+// Com desconto, a conta das diárias vem sem ele, depois a linha do desconto e o total.
 export function linhasDoPedido(pedido) {
   const linhas = [
     ['Retirada', rotuloData(pedido.retirada)],
     ['Devolução', rotuloData(pedido.devolucao)],
   ]
   if (pedido.devolucaoReal) linhas.push(['Devolvido em', rotuloData(pedido.devolucaoReal)])
-  linhas.push([contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria), formatarPreco(pedido.valorTotal)])
+  const valor = linhasDoValor(pedido)
+  linhas.push(...valor)
+  if (valor.length > 1) linhas.push(['Total', formatarPreco(pedido.valorTotal)])
   if (pedido.caucao) linhas.push(['Caução (fora do total)', formatarPreco(pedido.caucao)])
   return linhas
 }

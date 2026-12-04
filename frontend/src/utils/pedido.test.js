@@ -6,6 +6,7 @@ import {
   linhasDoResumo,
   mascararCpf,
   textoDisponibilidade,
+  textoDoDesconto,
 } from './pedido'
 
 // O formato brasileiro do navegador usa espaço sem quebra depois do "R$"
@@ -77,5 +78,36 @@ describe('pedido', () => {
     expect(nbsp(
       linhasDoResumo({ retirada, devolucao, quantidadeDiarias: 2, valorDiaria: 219, valorTotal: 438, caucao: 500 })[3],
     )).toEqual(['Caução (devolvida no fim)', 'R$ 500'])
+  })
+
+  test('frase do desconto: a da semana, a do mês e nenhuma sem desconto', () => {
+    expect(nbsp(textoDoDesconto({ descontoPct: 10, valorDesconto: 90.3, quantidadeDiarias: 7 }))).toBe(
+      'Desconto de 10% (7 diárias ou mais): −R$ 90,30',
+    )
+    expect(nbsp(textoDoDesconto({ descontoPct: 20, valorDesconto: 1314, quantidadeDiarias: 30 }))).toBe(
+      'Desconto de 20% (30 diárias ou mais): −R$ 1.314,00',
+    )
+    expect(textoDoDesconto({ descontoPct: 0, valorDesconto: 0, quantidadeDiarias: 7 })).toBeNull()
+    expect(textoDoDesconto({ quantidadeDiarias: 2 })).toBeNull()
+  })
+
+  test('texto da disponibilidade com desconto mostra a conta, o desconto e o total', () => {
+    expect(nbsp(textoDisponibilidade(7, 129, 812.7, 10, 90.3))).toBe(
+      '7 diárias × R$ 129 = R$ 903. Desconto de 10% (7 diárias ou mais): −R$ 90,30. R$ 812,70 no total',
+    )
+    expect(nbsp(textoDisponibilidade(6, 129, 774, 0, 0))).toBe('6 diárias × R$ 129 = R$ 774 no total')
+  })
+
+  test('linhas do resumo com desconto: diárias sem desconto e a linha do desconto', () => {
+    const retirada = new Date(2026, 11, 11, 9, 0)
+    const devolucao = new Date(2026, 11, 18, 9, 0)
+    expect(nbsp(linhasDoResumo({
+      retirada, devolucao, quantidadeDiarias: 7, valorDiaria: 129, valorTotal: 812.7, descontoPct: 10,
+      valorDesconto: 90.3, caucao: 500,
+    }).slice(2))).toEqual([
+      ['7 diárias × R$ 129', 'R$ 903'],
+      ['Desconto de 10% (7 diárias ou mais)', '−R$ 90,30'],
+      ['Caução (devolvida no fim)', 'R$ 500'],
+    ])
   })
 })

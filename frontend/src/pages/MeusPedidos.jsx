@@ -9,7 +9,7 @@ import NumeroFrota from '../ui/NumeroFrota'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { acoesDoAluguel, separarAlugueis, statusDoAluguel } from '../utils/aluguel'
 import { baixarArquivo, etapaDoContratoCliente } from '../utils/contrato'
-import { contaDiarias } from '../utils/pedido'
+import { linhasDoValor } from '../utils/pedido'
 import { rotuloData } from '../utils/datas'
 import { formatarPreco } from '../utils/formatar'
 import { enderecoVitrine, primeiroNome } from '../utils/vitrine'
@@ -43,6 +43,10 @@ function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesist
     ? null
     : etapaDoContratoCliente(pedido.situacaoContrato)
 
+  // A conta das diárias e, com desconto, a linha do desconto e o total à parte
+  const valor = linhasDoValor(pedido)
+  const comDesconto = valor.length > 1
+
   return (
     <li className="ac-aluguel">
       <div className="ac-aluguel-topo">
@@ -65,10 +69,18 @@ function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesist
           <dt>Devolução</dt>
           <dd>{rotuloData(pedido.devolucao)}</dd>
         </div>
-        <div>
-          <dt>{contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria)}</dt>
-          <dd className="ac-aluguel-total">{formatarPreco(pedido.valorTotal)}</dd>
-        </div>
+        {valor.map(([rotulo, texto]) => (
+          <div key={rotulo}>
+            <dt>{rotulo}</dt>
+            <dd className={comDesconto ? undefined : 'ac-aluguel-total'}>{texto}</dd>
+          </div>
+        ))}
+        {comDesconto && (
+          <div>
+            <dt>Total</dt>
+            <dd className="ac-aluguel-total">{formatarPreco(pedido.valorTotal)}</dd>
+          </div>
+        )}
       </dl>
 
       {pedido.parecer && (pedido.status === 'CANCELADO' || pedido.status === 'REPROVADO') && (

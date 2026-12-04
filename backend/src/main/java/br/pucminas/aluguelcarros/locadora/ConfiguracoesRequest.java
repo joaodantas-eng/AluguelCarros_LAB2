@@ -23,5 +23,7 @@ public record ConfiguracoesRequest(
         // Nulo quer dizer "não muda"; texto igual ao padrão volta a usar o padrão
         String modeloContrato,
         // Nulo quer dizer "não muda"; quando vem, as seis regras são gravadas como chegaram
-        @Valid RegrasRequest regras) {
+        @Valid RegrasRequest regras,
+        // Nulo quer dizer "não muda"; quando vem, os dois descontos são gravados como chegaram (nulo = sem desconto)
+        @Valid DescontosRequest descontos) {
 }

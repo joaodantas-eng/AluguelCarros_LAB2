@@ -1,15 +1,49 @@
 // Textos da página do carro, da revisão do pedido e do pedido enviado (sem React, para testar).
 import { rotuloData } from './datas'
-import { formatarPreco } from './formatar'
+import { formatarMoeda, formatarPreco } from './formatar'
 
 // "2 diárias × R$ 219" ou "1 diária × R$ 129,50"
 export function contaDiarias(quantidade, valorDiaria) {
   return quantidade + (quantidade === 1 ? ' diária' : ' diárias') + ' × ' + formatarPreco(valorDiaria)
 }
 
-// "2 diárias × R$ 219 = R$ 438 no total"
-export function textoDisponibilidade(quantidade, valorDiaria, valorTotal) {
-  return contaDiarias(quantidade, valorDiaria) + ' = ' + formatarPreco(valorTotal) + ' no total'
+// O total sem o desconto (diárias × diária), em centavos para não somar errado
+export function subtotalDe(valorTotal, valorDesconto) {
+  return Math.round((Number(valorTotal || 0) + Number(valorDesconto || 0)) * 100) / 100
+}
+
+// Rótulo e valor da linha do desconto por período, ou null sem desconto:
+// ["Desconto de 10% (7 diárias ou mais)", "−R$ 90,30"]. A faixa vem das diárias do pedido (7 ou 30).
+export function linhaDoDesconto({ descontoPct, valorDesconto, quantidadeDiarias }) {
+  if (!descontoPct) return null
+  const faixa = quantidadeDiarias >= 30 ? 30 : 7
+  return ['Desconto de ' + descontoPct + '% (' + faixa + ' diárias ou mais)', '−' + formatarMoeda(valorDesconto)]
+}
+
+// "Desconto de 10% (7 diárias ou mais): −R$ 90,30", ou null sem desconto
+export function textoDoDesconto(pedido) {
+  const linha = linhaDoDesconto(pedido)
+  return linha ? linha[0] + ': ' + linha[1] : null
+}
+
+// "2 diárias × R$ 219 = R$ 438 no total"; com desconto:
+// "7 diárias × R$ 129 = R$ 903. Desconto de 10% (7 diárias ou mais): −R$ 90,30. R$ 812,70 no total"
+export function textoDisponibilidade(quantidade, valorDiaria, valorTotal, descontoPct, valorDesconto) {
+  const desconto = textoDoDesconto({ descontoPct, valorDesconto, quantidadeDiarias: quantidade })
+  if (!desconto) return contaDiarias(quantidade, valorDiaria) + ' = ' + formatarPreco(valorTotal) + ' no total'
+  return contaDiarias(quantidade, valorDiaria) + ' = ' + formatarPreco(subtotalDe(valorTotal, valorDesconto)) + '. '
+    + desconto + '. ' + formatarPreco(valorTotal) + ' no total'
+}
+
+// Linhas do valor: a conta das diárias (sem o desconto) e, quando há, a linha do desconto
+export function linhasDoValor(pedido) {
+  const desconto = linhaDoDesconto(pedido)
+  const linhas = [[
+    contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria),
+    formatarPreco(subtotalDe(pedido.valorTotal, desconto ? pedido.valorDesconto : 0)),
+  ]]
+  if (desconto) linhas.push(desconto)
+  return linhas
 }
 
 // Aviso da revisão: aprovado vem de saiAprovado(...); a caução entra no texto só quando o carro tem
@@ -49,13 +83,13 @@ export function documentosDoCarro(carro) {
     .filter(Boolean)
 }
 
-// Linhas do chaveiro de resumo: datas, a conta das diárias e a caução (fora do total) quando houver
-export function linhasDoResumo({ retirada, devolucao, quantidadeDiarias, valorDiaria, valorTotal, caucao }) {
+// Linhas do chaveiro de resumo: datas, a conta das diárias, o desconto e a caução (fora do total) quando houver
+export function linhasDoResumo(pedido) {
   const linhas = [
-    ['Retirada', rotuloData(retirada)],
-    ['Devolução', rotuloData(devolucao)],
-    [contaDiarias(quantidadeDiarias, valorDiaria), formatarPreco(valorTotal)],
+    ['Retirada', rotuloData(pedido.retirada)],
+    ['Devolução', rotuloData(pedido.devolucao)],
+    ...linhasDoValor(pedido),
   ]
-  if (caucao) linhas.push(['Caução (devolvida no fim)', formatarPreco(caucao)])
+  if (pedido.caucao) linhas.push(['Caução (devolvida no fim)', formatarPreco(pedido.caucao)])
   return linhas
 }

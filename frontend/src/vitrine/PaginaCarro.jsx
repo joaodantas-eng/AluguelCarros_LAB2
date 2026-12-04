@@ -123,7 +123,7 @@ function PaginaCarro() {
           <div aria-live="polite">
             {livre ? (
               <Aviso tom="ok" titulo="Livre nessas datas">
-                {textoDisponibilidade(quantidade, carro.valorDiaria, carro.valorTotal)}
+                {textoDisponibilidade(quantidade, carro.valorDiaria, carro.valorTotal, carro.descontoPct, carro.valorDesconto)}
               </Aviso>
             ) : (
               <Aviso tom="atencao" titulo="Alugado nessas datas">

@@ -158,6 +158,15 @@ describe('linhasDoPedido', () => {
     ])
   })
 
+  it('com desconto: diárias sem desconto, a linha do desconto e o total', () => {
+    const comDesconto = { ...pedido, quantidadeDiarias: 7, valorDiaria: 129, valorTotal: 812.7, descontoPct: 10, valorDesconto: 90.3 }
+    expect(semNbsp(linhasDoPedido(comDesconto)).slice(2)).toEqual([
+      ['7 diárias × R$ 129', 'R$ 903'],
+      ['Desconto de 10% (7 diárias ou mais)', '−R$ 90,30'],
+      ['Total', 'R$ 812,70'],
+    ])
+  })
+
   it('caução e devolução real quando houver', () => {
     const linhas = semNbsp(linhasDoPedido({ ...pedido, caucao: 500, devolucaoReal: '2026-12-13T10:30:00' }))
     expect(linhas).toContainEqual(['Devolvido em', 'Dom, 13 dez · 10h30'])
