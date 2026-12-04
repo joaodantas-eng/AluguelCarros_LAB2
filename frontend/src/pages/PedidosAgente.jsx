@@ -10,7 +10,9 @@ import Chip, { Chips } from '../ui/Chip'
 import ContratoDoPedido from '../equipe/ContratoDoPedido'
 import { retiradaLiberada } from '../utils/contrato'
 import { rotuloData } from '../utils/datas'
-import { acoesDoPedido, corpoDaAvaliacao, mostrarAprovarCliente } from '../utils/equipe'
+import { acoesDoPedido, corpoDaAvaliacao, mostraLembrete, mostrarAprovarCliente } from '../utils/equipe'
+import { linkWhatsApp, mensagemLembrete } from '../utils/whatsapp'
+import Icone from '../ui/Icone'
 
 // valor enviado ao servidor, texto do chip
 const FILTROS = [
@@ -21,6 +23,13 @@ const FILTROS = [
   ['REPROVADO', 'Reprovados'],
   ['CANCELADO', 'Cancelados'],
   ['', 'Todos'],
+]
+
+// Os três números do painel do dia; cada um filtra a lista (o filtro "dia:..." vai ao servidor como dia=...)
+const PAINEL = [
+  ['retiradasHoje', 'Retiradas hoje', 'dia:retirada'],
+  ['devolucoesHoje', 'Devoluções hoje', 'dia:devolucao'],
+  ['esperandoResposta', 'Esperando resposta', 'EM_ANALISE'],
 ]
 
 // Data e hora de agora no formato do campo datetime-local (hora do computador)
@@ -127,12 +136,12 @@ function Confirmar({ titulo, texto, botao, perigo, ocupado, aoConfirmar, aoVolta
 
 // Página da EQUIPE: avaliar pedidos, marcar retirada e devolução, cancelar aprovados
 function PedidosAgente() {
-  const { configuracoes } = useOutletContext()
+  const { configuracoes, resumo, atualizarResumo } = useOutletContext()
   const modoAprovacao = configuracoes ? configuracoes.modoAprovacao : null
   const [filtro, setFiltro] = useState('EM_ANALISE')
   const [numeroPagina, setNumeroPagina] = useState(0)
   const [versao, setVersao] = useState(0) // sobe depois de cada ação, para buscar a lista de novo
-  const [carga, setCarga] = useState({ chave: null, pedidos: [], pagina: null })
+  const [carga, setCarga] = useState(() => ({ chave: null, pedidos: [], pagina: null, agora: new Date() }))
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
   const [ocupado, setOcupado] = useState(false)
 
@@ -144,11 +153,12 @@ function PedidosAgente() {
 
   useEffect(() => {
     let ativo = true
-    pedidosDaLocadora(filtro, numeroPagina)
-      .then((resposta) => ativo && setCarga({ chave, pedidos: resposta.content, pagina: resposta.page }))
+    const dia = filtro.startsWith('dia:') ? filtro.slice(4) : undefined
+    pedidosDaLocadora(dia ? '' : filtro, numeroPagina, dia)
+      .then((resposta) => ativo && setCarga({ chave, pedidos: resposta.content, pagina: resposta.page, agora: new Date() }))
       .catch((e) => {
         if (!ativo) return
-        setCarga({ chave, pedidos: [], pagina: null })
+        setCarga({ chave, pedidos: [], pagina: null, agora: new Date() })
         setAviso({ tom: 'atencao', titulo: 'Não deu para carregar os pedidos.', texto: e.message })
       })
     return () => {
@@ -156,8 +166,13 @@ function PedidosAgente() {
     }
   }, [filtro, numeroPagina, chave])
 
+  // Depois de cada ação (e ao abrir a tela), os números do painel e do menu são buscados de novo
+  useEffect(() => {
+    atualizarResumo()
+  }, [versao, atualizarResumo])
+
   const carregando = carga.chave !== chave
-  const { pedidos, pagina } = carga
+  const { pedidos, pagina, agora } = carga
 
   function trocarFiltro(valor) {
     setFiltro(valor)
@@ -196,6 +211,21 @@ function PedidosAgente() {
         <h1 className="ac-titulo">Pedidos</h1>
         <p className="ac-suave ac-texto-sm">Aprove ou reprove os pedidos novos e registre a retirada e a devolução dos carros.</p>
       </header>
+
+      <section className="ac-painel" aria-label="Painel do dia">
+        {PAINEL.map(([campo, texto, valor]) => (
+          <button
+            key={campo}
+            type="button"
+            className="ac-painel-item"
+            aria-pressed={filtro === valor}
+            onClick={() => trocarFiltro(valor)}
+          >
+            <b className="ac-painel-numero">{resumo ? resumo[campo] : '–'}</b>
+            <span>{texto}</span>
+          </button>
+        ))}
+      </section>
 
       <Chips rotulo="Filtrar por status" className="ac-equipe-filtros">
         {FILTROS.map(([valor, texto]) => (
@@ -246,6 +276,22 @@ function PedidosAgente() {
                   setVersao((v) => v + 1)
                 }}
               />
+
+              {!aberta && mostraLembrete(pedido, agora) && (
+                <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
+                  <Botao
+                    como="a"
+                    variante="secundario"
+                    className="ac-botao-compacto"
+                    href={linkWhatsApp(pedido.clienteCelular, mensagemLembrete(pedido, configuracoes))}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icone nome="whatsapp" tamanho={18} />
+                    Lembrar pelo WhatsApp
+                  </Botao>
+                </div>
+              )}
 
               {!aberta && acoes.length > 0 && (
                 <div className="ac-equipe-acoes ac-equipe-acoes-cartao">

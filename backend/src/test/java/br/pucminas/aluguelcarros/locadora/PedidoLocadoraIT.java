@@ -412,6 +412,52 @@ class PedidoLocadoraIT {
         assertThat(clientes.findById(clienteDeB.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.AGUARDANDO);
     }
 
+    @Test
+    void resumoDoDiaContaComORelogioFixo() throws Exception {
+        // hoje = 24/11 às 10h; as contagens são só da locadora A
+        pedido(onix, ana, StatusPedido.APROVADO, "2026-11-24T08:00", "2026-11-26T08:00");   // retirada hoje (de manhã cedo)
+        pedido(onix, bruno, StatusPedido.APROVADO, "2026-11-24T23:30", "2026-11-26T23:30"); // retirada hoje (à noite)
+        pedido(onix, ana, StatusPedido.APROVADO, "2026-11-25T00:00", "2026-11-27T00:00");   // amanhã: não conta
+        pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-25T09:00"); // retirada hoje, mas em análise
+        pedido(onix, bruno, StatusPedido.RETIRADO, "2026-11-22T09:00", "2026-11-24T18:00"); // devolução hoje
+        pedido(onix, ana, StatusPedido.RETIRADO, "2026-11-22T09:00", "2026-11-25T09:00");   // devolução amanhã: não conta
+        pedido(onix, bruno, StatusPedido.DEVOLVIDO, "2026-11-20T09:00", "2026-11-24T09:00"); // já devolvido: não conta
+        pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-20T09:00", "2026-12-22T09:00"); // esperando resposta
+        pedido(carroDeB, clienteDeB, StatusPedido.APROVADO, "2026-11-24T09:00", "2026-11-26T09:00"); // outra locadora
+
+        mvc.perform(comToken(get("/api/locadora/pedidos/resumo-do-dia"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.retiradasHoje").value(2))
+            .andExpect(jsonPath("$.devolucoesHoje").value(1))
+            .andExpect(jsonPath("$.esperandoResposta").value(2));
+        mvc.perform(comToken(get("/api/locadora/pedidos/resumo-do-dia"), tokenDonoB))
+            .andExpect(jsonPath("$.retiradasHoje").value(1))
+            .andExpect(jsonPath("$.devolucoesHoje").value(0))
+            .andExpect(jsonPath("$.esperandoResposta").value(0));
+    }
+
+    @Test
+    void filtroPorDiaTrazSoOsDeHoje() throws Exception {
+        Long retiradaHoje = pedido(onix, ana, StatusPedido.APROVADO, "2026-11-24T08:00", "2026-11-26T08:00").getId();
+        pedido(onix, ana, StatusPedido.APROVADO, "2026-11-25T08:00", "2026-11-26T08:00");
+        pedido(onix, bruno, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-25T09:00");
+        Long devolucaoHoje = pedido(onix, bruno, StatusPedido.RETIRADO, "2026-11-22T09:00", "2026-11-24T18:00").getId();
+        pedido(onix, ana, StatusPedido.RETIRADO, "2026-11-22T09:00", "2026-11-25T09:00");
+
+        mvc.perform(comToken(get("/api/locadora/pedidos").param("dia", "retirada"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].id").value(retiradaHoje));
+        mvc.perform(comToken(get("/api/locadora/pedidos").param("dia", "devolucao"), tokenAtendente))
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].id").value(devolucaoHoje));
+        mvc.perform(comToken(get("/api/locadora/pedidos").param("dia", "ontem"), tokenAtendente))
+            .andExpect(status().isBadRequest());
+        // sem o filtro, a lista continua trazendo tudo
+        mvc.perform(comToken(get("/api/locadora/pedidos"), tokenAtendente))
+            .andExpect(jsonPath("$.content.length()").value(5));
+    }
+
     private void definirAgora(LocalDateTime agora) {
         Instant instante = agora.atZone(RelogioConfig.FUSO).toInstant();
         relogio.voltarAoNormal();

@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { buscarConfiguracoes, sair } from '../services/api'
+import { buscarConfiguracoes, resumoDoDia, sair } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 import LogoLocadora from '../ui/LogoLocadora'
-import { aplicarAba, restaurarAba, tituloDaAba } from '../utils/aba'
-import { navegacaoDaEquipe } from '../utils/equipe'
+import { aplicarAba, restaurarAba } from '../utils/aba'
+import { navegacaoDaEquipe, tituloDaEquipe } from '../utils/equipe'
 import { aplicarTema } from '../utils/tema'
+
+const INTERVALO_DO_RESUMO = 60 * 1000
 
 // Área da equipe (/equipe/...): barra na cor da locadora com o logo e "Sair", navegação
 // (abas embaixo no celular, barra lateral a partir de 900px) e a tela escolhida.
@@ -31,14 +33,36 @@ function LayoutEquipe({ sessao, setSessao }) {
     }
   }, [])
 
-  // Título e ícone da aba: "{locadora} · Equipe" e o logo (a contagem "(N) " entra na Task 4, sobre tituloDaAba)
+  // Painel do dia: os números vêm da mesma rota para o menu, o título da aba e a tela de Pedidos.
+  // Busca ao abrir e a cada 60 s, só com a aba visível; ao voltar para a aba, busca na hora.
+  const [resumo, setResumo] = useState(null)
+  const atualizarResumo = useCallback(() => {
+    resumoDoDia()
+      .then(setResumo)
+      .catch(() => {}) // falha de rede: mantém o último número
+  }, [])
+  useEffect(() => {
+    atualizarResumo()
+    const sePossivel = () => {
+      if (document.visibilityState === 'visible') atualizarResumo()
+    }
+    const relogio = setInterval(sePossivel, INTERVALO_DO_RESUMO)
+    document.addEventListener('visibilitychange', sePossivel)
+    return () => {
+      clearInterval(relogio)
+      document.removeEventListener('visibilitychange', sePossivel)
+    }
+  }, [atualizarResumo])
+  const pedidosNovos = resumo ? resumo.esperandoResposta : 0
+
+  // Título e ícone da aba: "(N) {locadora} · Equipe" e o logo
   const nomeDaAba = carga.configuracoes ? carga.configuracoes.nome : null
   const logoDaAba = carga.configuracoes ? carga.configuracoes.logoUrl : null
   useEffect(() => {
     if (!nomeDaAba) return undefined
-    aplicarAba(tituloDaAba(nomeDaAba, 'equipe'), logoDaAba)
+    aplicarAba(tituloDaEquipe(nomeDaAba, pedidosNovos), logoDaAba)
     return restaurarAba
-  }, [nomeDaAba, logoDaAba])
+  }, [nomeDaAba, logoDaAba, pedidosNovos])
 
   function atualizarConfiguracoes(configuracoes) {
     aplicarTema(configuracoes.tema)
@@ -75,6 +99,12 @@ function LayoutEquipe({ sessao, setSessao }) {
               <NavLink className="ac-equipe-aba" to={item.para}>
                 <Icone nome={item.icone} tamanho={22} />
                 {item.rotulo}
+                {item.para === '/equipe/pedidos' && pedidosNovos > 0 && (
+                  <span className="ac-equipe-selo">
+                    {pedidosNovos}
+                    <span className="ac-so-leitor"> {pedidosNovos === 1 ? 'pedido em análise' : 'pedidos em análise'}</span>
+                  </span>
+                )}
               </NavLink>
             </li>
           ))}
@@ -89,7 +119,7 @@ function LayoutEquipe({ sessao, setSessao }) {
             </Aviso>
           </div>
         )}
-        {carga.pronta && <Outlet context={{ configuracoes, sessao, atualizarConfiguracoes }} />}
+        {carga.pronta && <Outlet context={{ configuracoes, sessao, atualizarConfiguracoes, resumo, atualizarResumo }} />}
       </div>
     </div>
   )

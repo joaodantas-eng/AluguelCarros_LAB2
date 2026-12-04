@@ -1,5 +1,6 @@
 // Regras e textos da área da equipe (pedidos e clientes), sem React, para testar.
-import { rotuloData } from './datas'
+import { tituloDaAba } from './aba'
+import { lerData, rotuloData } from './datas'
 import { formatarPreco } from './formatar'
 import { contaDiarias } from './pedido'
 
@@ -93,4 +94,24 @@ export function acaoDoMembro(membro) {
     titulo: 'Reativar ' + membro.nome + '?',
     texto: 'Ele volta a entrar com o mesmo e-mail e a mesma senha.',
   }
+}
+
+const DIA_EM_MS = 24 * 60 * 60 * 1000
+
+// O botão "Lembrar pelo WhatsApp" aparece no pedido APROVADO com celular (conta excluída não tem)
+// e a retirada hoje ou nos próximos 2 dias (conta por dia do calendário, não por hora).
+export function mostraLembrete(pedido, agora) {
+  if (pedido.status !== 'APROVADO' || !pedido.clienteCelular) return false
+  const retirada = lerData(pedido.retirada)
+  if (!retirada) return false
+  const diaDaRetirada = Date.UTC(retirada.getFullYear(), retirada.getMonth(), retirada.getDate())
+  const hoje = Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate())
+  const dias = Math.round((diaDaRetirada - hoje) / DIA_EM_MS)
+  return dias >= 0 && dias <= 2
+}
+
+// Título da aba da equipe: "{locadora} · Equipe", com "(N) " na frente quando há pedidos em análise
+export function tituloDaEquipe(nomeDaLocadora, pedidosNovos) {
+  const titulo = tituloDaAba(nomeDaLocadora, 'equipe')
+  return pedidosNovos > 0 ? '(' + pedidosNovos + ') ' + titulo : titulo
 }

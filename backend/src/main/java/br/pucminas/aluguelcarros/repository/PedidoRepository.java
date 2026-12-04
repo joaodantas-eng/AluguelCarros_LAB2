@@ -1,5 +1,6 @@
 package br.pucminas.aluguelcarros.repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -40,6 +41,23 @@ public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
 
     @EntityGraph(attributePaths = {"cliente", "automovel"})
     Page<PedidoAluguel> findByLocadoraIdAndStatusIn(Long locadoraId, Collection<StatusPedido> status, Pageable pageable);
+
+    // Painel do dia: pedidos com retirada (ou devolução) dentro de [inicio, fim), o dia de hoje
+    @EntityGraph(attributePaths = {"cliente", "automovel"})
+    Page<PedidoAluguel> findByLocadoraIdAndStatusAndRetiradaGreaterThanEqualAndRetiradaLessThan(Long locadoraId,
+            StatusPedido status, LocalDateTime inicio, LocalDateTime fim, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"cliente", "automovel"})
+    Page<PedidoAluguel> findByLocadoraIdAndStatusAndDevolucaoGreaterThanEqualAndDevolucaoLessThan(Long locadoraId,
+            StatusPedido status, LocalDateTime inicio, LocalDateTime fim, Pageable pageable);
+
+    long countByLocadoraIdAndStatusAndRetiradaGreaterThanEqualAndRetiradaLessThan(Long locadoraId,
+            StatusPedido status, LocalDateTime inicio, LocalDateTime fim);
+
+    long countByLocadoraIdAndStatusAndDevolucaoGreaterThanEqualAndDevolucaoLessThan(Long locadoraId,
+            StatusPedido status, LocalDateTime inicio, LocalDateTime fim);
+
+    long countByLocadoraIdAndStatus(Long locadoraId, StatusPedido status);
 
     @EntityGraph(attributePaths = {"cliente", "automovel"})
     List<PedidoAluguel> findByClienteIdOrderByIdDesc(Long clienteId);

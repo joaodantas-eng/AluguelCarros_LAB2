@@ -49,13 +49,41 @@ public class PedidoLocadoraService {
         this.relogio = relogio;
     }
 
+    /** Os três números do painel do dia, em consultas agregadas (sem carregar a lista). */
     @Transactional(readOnly = true)
-    public Page<PedidoResponse> listar(UsuarioLogado logado, String status, int page, int size) {
+    public ResumoDoDia resumoDoDia(UsuarioLogado logado) {
+        LocalDateTime inicio = LocalDate.now(relogio).atStartOfDay();
+        LocalDateTime fim = inicio.plusDays(1);
+        Long locadoraId = logado.locadoraId();
+        return new ResumoDoDia(
+                pedidos.countByLocadoraIdAndStatusAndRetiradaGreaterThanEqualAndRetiradaLessThan(
+                        locadoraId, StatusPedido.APROVADO, inicio, fim),
+                pedidos.countByLocadoraIdAndStatusAndDevolucaoGreaterThanEqualAndDevolucaoLessThan(
+                        locadoraId, StatusPedido.RETIRADO, inicio, fim),
+                pedidos.countByLocadoraIdAndStatus(locadoraId, StatusPedido.EM_ANALISE));
+    }
+
+    // dia = "retirada" (aprovados com retirada hoje) ou "devolucao" (retirados com devolução hoje); vale no lugar do status
+    @Transactional(readOnly = true)
+    public Page<PedidoResponse> listar(UsuarioLogado logado, String status, String dia, int page, int size) {
         PageRequest pagina = AutomovelLocadoraService.pagina(page, size, Sort.by("retirada", "id"));
-        Set<StatusPedido> filtro = lerStatus(status);
-        Page<PedidoAluguel> resultado = filtro.isEmpty()
-                ? pedidos.findByLocadoraId(logado.locadoraId(), pagina)
-                : pedidos.findByLocadoraIdAndStatusIn(logado.locadoraId(), filtro, pagina);
+        Page<PedidoAluguel> resultado;
+        if (dia != null && !dia.isBlank()) {
+            LocalDateTime inicio = LocalDate.now(relogio).atStartOfDay();
+            LocalDateTime fim = inicio.plusDays(1);
+            resultado = switch (dia.trim()) {
+                case "retirada" -> pedidos.findByLocadoraIdAndStatusAndRetiradaGreaterThanEqualAndRetiradaLessThan(
+                        logado.locadoraId(), StatusPedido.APROVADO, inicio, fim, pagina);
+                case "devolucao" -> pedidos.findByLocadoraIdAndStatusAndDevolucaoGreaterThanEqualAndDevolucaoLessThan(
+                        logado.locadoraId(), StatusPedido.RETIRADO, inicio, fim, pagina);
+                default -> throw new RegraNegocioException("Dia inválido: " + dia);
+            };
+        } else {
+            Set<StatusPedido> filtro = lerStatus(status);
+            resultado = filtro.isEmpty()
+                    ? pedidos.findByLocadoraId(logado.locadoraId(), pagina)
+                    : pedidos.findByLocadoraIdAndStatusIn(logado.locadoraId(), filtro, pagina);
+        }
         // Os contratos da página vêm numa consulta só, sem os PDFs
         Map<Long, ResumoContrato> porPedido = contratos.resumosPorPedido(
                 resultado.getContent().stream().map(PedidoAluguel::getId).toList());

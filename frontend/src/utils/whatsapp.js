@@ -40,3 +40,11 @@ export function mensagemSenhaProvisoria(cliente, locadora, senha) {
 export function mensagemEsqueciSenha(locadora) {
   return 'Olá, ' + locadora.nome + '! Esqueci minha senha do site. Pode me ajudar?'
 }
+
+// Mensagem do botão "Lembrar pelo WhatsApp" de um pedido aprovado com a retirada chegando
+export function mensagemLembrete(pedido, locadora) {
+  return (
+    'Olá, ' + primeiroNome(pedido.clienteNome) + '! Lembrete da ' + locadora.nome + ': a retirada do ' +
+    pedido.automovelDescricao + ' é ' + rotuloData(pedido.retirada) + '. Qualquer dúvida, é só responder aqui.'
+  )
+}

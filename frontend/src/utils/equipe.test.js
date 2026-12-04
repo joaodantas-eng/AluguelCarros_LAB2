@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   acoesDoPedido,
+  mostraLembrete,
+  tituloDaEquipe,
   corpoDaAvaliacao,
   filtrarClientes,
   linhasDoPedido,
@@ -179,5 +181,46 @@ describe('filtrarClientes', () => {
 describe('textoBloqueio', () => {
   it('pergunta com o nome do cliente', () => {
     expect(textoBloqueio('Ana Souza')).toBe('Bloquear Ana Souza? Ele não vai conseguir fazer pedidos.')
+  })
+})
+
+describe('mostraLembrete', () => {
+  const agora = new Date(2026, 11, 10, 15, 0) // 10 dez, 15h
+  const pedido = (extra) => ({ status: 'APROVADO', clienteCelular: '31988887777', retirada: '2026-12-12T09:00:00', ...extra })
+
+  it('aparece para aprovado com retirada até 2 dias à frente', () => {
+    expect(mostraLembrete(pedido({ retirada: '2026-12-10T09:00:00' }), agora)).toBe(true) // hoje
+    expect(mostraLembrete(pedido({ retirada: '2026-12-11T09:00:00' }), agora)).toBe(true)
+    expect(mostraLembrete(pedido({ retirada: '2026-12-12T23:30:00' }), agora)).toBe(true) // 2 dias, qualquer hora
+  })
+
+  it('não aparece com a retirada a mais de 2 dias nem com ela já passada', () => {
+    expect(mostraLembrete(pedido({ retirada: '2026-12-13T08:00:00' }), agora)).toBe(false)
+    expect(mostraLembrete(pedido({ retirada: '2026-12-09T09:00:00' }), agora)).toBe(false)
+  })
+
+  it('não aparece sem celular (conta excluída)', () => {
+    expect(mostraLembrete(pedido({ clienteCelular: null }), agora)).toBe(false)
+    expect(mostraLembrete(pedido({ clienteCelular: '' }), agora)).toBe(false)
+  })
+
+  it('não aparece fora do status aprovado', () => {
+    for (const status of ['EM_ANALISE', 'RETIRADO', 'DEVOLVIDO', 'CANCELADO', 'REPROVADO']) {
+      expect(mostraLembrete(pedido({ status }), agora)).toBe(false)
+    }
+  })
+})
+
+describe('tituloDaEquipe', () => {
+  it('sem pedidos novos, o título da aba da equipe', () => {
+    expect(tituloDaEquipe('Locadora Estrela', 0)).toBe('Locadora Estrela · Equipe')
+  })
+
+  it('com pedidos novos, ganha o prefixo "(N) " sem duplicar', () => {
+    expect(tituloDaEquipe('Locadora Estrela', 3)).toBe('(3) Locadora Estrela · Equipe')
+  })
+
+  it('sem nome da locadora, o prefixo vai sobre AlugaCar', () => {
+    expect(tituloDaEquipe('', 2)).toBe('(2) AlugaCar')
   })
 })

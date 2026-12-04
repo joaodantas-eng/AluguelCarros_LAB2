@@ -2023,6 +2023,69 @@ a.ac-lista-item:hover {
   margin: 0;
 }
 
+/* Selo com a contagem de pedidos em análise, na aba "Pedidos" */
+.ac-equipe-aba {
+  position: relative;
+}
+
+.ac-equipe-selo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ac-equipe-nav .ac-equipe-selo {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 6px);
+}
+
+/* Painel do dia: três números que filtram a lista */
+.ac-painel {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ac-painel-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ac-painel-item:hover {
+  border-color: var(--ink-3);
+}
+
+.ac-painel-item[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.ac-painel-numero {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
 /* Cartões de pedido: um por linha no celular, dois lado a lado no computador */
 .ac-equipe-grade {
   display: grid;
@@ -2230,6 +2293,11 @@ a.ac-lista-item:hover {
   .ac-equipe-nav ul {
     flex-direction: column;
     gap: 4px;
+  }
+
+  .ac-equipe-nav .ac-equipe-selo {
+    position: static;
+    margin-left: auto;
   }
 
   .ac-equipe-aba {

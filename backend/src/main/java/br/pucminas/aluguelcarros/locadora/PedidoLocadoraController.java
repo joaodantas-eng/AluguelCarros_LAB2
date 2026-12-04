@@ -26,11 +26,19 @@ public class PedidoLocadoraController {
         this.service = service;
     }
 
-    // status: lista separada por vírgula (ex.: EM_ANALISE,APROVADO); sem ele, traz todos
+    // Números do painel do dia: retiradas e devoluções de hoje e pedidos esperando resposta
+    @GetMapping("/resumo-do-dia")
+    public ResumoDoDia resumoDoDia(@AuthenticationPrincipal Jwt jwt) {
+        return service.resumoDoDia(UsuarioLogado.de(jwt));
+    }
+
+    // status: lista separada por vírgula (ex.: EM_ANALISE,APROVADO); sem ele, traz todos.
+    // dia: "retirada" ou "devolucao" (só os de hoje); quando vem, vale no lugar do status.
     @GetMapping
     public Page<PedidoResponse> listar(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String status,
+            @RequestParam(required = false) String dia,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return service.listar(UsuarioLogado.de(jwt), status, page, size);
+        return service.listar(UsuarioLogado.de(jwt), status, dia, page, size);
     }
 
     @PatchMapping("/{id}/avaliacao")

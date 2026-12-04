@@ -287,8 +287,14 @@ export function contratoPadrao() {
 // ===================== EQUIPE: PEDIDOS E CLIENTES =====================
 
 // status: texto separado por vírgula (ex.: "EM_ANALISE,APROVADO") ou vazio para todos
-export function pedidosDaLocadora(status, page = 0) {
-  return requisicao('/locadora/pedidos' + montarQuery({ status, page, size: 10 }))
+// dia: "retirada" ou "devolucao" (só os de hoje); quando vem, vale no lugar do status
+export function pedidosDaLocadora(status, page = 0, dia) {
+  return requisicao('/locadora/pedidos' + montarQuery({ status, dia, page, size: 10 }))
+}
+
+// Painel do dia: { retiradasHoje, devolucoesHoje, esperandoResposta }
+export function resumoDoDia() {
+  return requisicao('/locadora/pedidos/resumo-do-dia')
 }
 
 export function avaliarPedido(id, dados) {
