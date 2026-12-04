@@ -36,7 +36,8 @@ public class PedidoAluguel {
     @JoinColumn(name = "locadora_id")
     private Locadora locadora;
 
-    @ManyToOne(optional = false)
+    // Nulo quando o cliente excluiu a conta e o pedido ficou guardado por causa do contrato assinado
+    @ManyToOne(optional = true)
     @JoinColumn(name = "cliente_id")
     private Cliente cliente;
 

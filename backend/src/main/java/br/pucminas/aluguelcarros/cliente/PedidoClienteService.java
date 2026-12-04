@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.pucminas.aluguelcarros.contrato.ContratoRepository;
+import br.pucminas.aluguelcarros.contrato.ContratoService;
 import br.pucminas.aluguelcarros.contrato.ResumoContrato;
 import br.pucminas.aluguelcarros.dto.PedidoResponse;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
@@ -32,14 +33,17 @@ public class PedidoClienteService {
     private final ClienteRepository clientes;
     private final DisponibilidadeService disponibilidade;
     private final ContratoRepository contratos;
+    private final ContratoService contratoService;
     private final Clock relogio;
 
     public PedidoClienteService(PedidoRepository pedidos, ClienteRepository clientes,
-            DisponibilidadeService disponibilidade, ContratoRepository contratos, Clock relogio) {
+            DisponibilidadeService disponibilidade, ContratoRepository contratos, ContratoService contratoService,
+            Clock relogio) {
         this.pedidos = pedidos;
         this.clientes = clientes;
         this.disponibilidade = disponibilidade;
         this.contratos = contratos;
+        this.contratoService = contratoService;
         this.relogio = relogio;
     }
 
@@ -97,6 +101,7 @@ public class PedidoClienteService {
             throw new RegraNegocioException("Só é possível cancelar pedidos em análise");
         }
         pedido.setStatus(StatusPedido.CANCELADO);
+        contratoService.aoCancelar(pedido);
         return PedidoResponse.paraCliente(pedido, contratos.resumoDoPedido(pedido.getId()).orElse(null));
     }
 

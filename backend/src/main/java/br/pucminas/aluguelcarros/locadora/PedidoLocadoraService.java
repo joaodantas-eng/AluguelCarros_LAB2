@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.pucminas.aluguelcarros.contrato.ContratoRepository;
+import br.pucminas.aluguelcarros.contrato.ContratoService;
 import br.pucminas.aluguelcarros.contrato.ResumoContrato;
 import br.pucminas.aluguelcarros.contrato.SituacaoContrato;
 import br.pucminas.aluguelcarros.dto.PedidoResponse;
@@ -36,13 +37,15 @@ public class PedidoLocadoraService {
     private final PedidoRepository pedidos;
     private final FuncionarioRepository funcionarios;
     private final ContratoRepository contratos;
+    private final ContratoService contratoService;
     private final Clock relogio;
 
     public PedidoLocadoraService(PedidoRepository pedidos, FuncionarioRepository funcionarios,
-            ContratoRepository contratos, Clock relogio) {
+            ContratoRepository contratos, ContratoService contratoService, Clock relogio) {
         this.pedidos = pedidos;
         this.funcionarios = funcionarios;
         this.contratos = contratos;
+        this.contratoService = contratoService;
         this.relogio = relogio;
     }
 
@@ -119,6 +122,7 @@ public class PedidoLocadoraService {
         }
         pedido.setDevolucaoReal(real);
         pedido.setStatus(StatusPedido.DEVOLVIDO);
+        contratoService.aoDevolver(pedido);
         return resposta(pedido);
     }
 
@@ -129,6 +133,7 @@ public class PedidoLocadoraService {
             throw new RegraNegocioException("Só é possível cancelar pedidos aprovados");
         }
         pedido.setStatus(StatusPedido.CANCELADO);
+        contratoService.aoCancelar(pedido);
         return resposta(pedido);
     }
 

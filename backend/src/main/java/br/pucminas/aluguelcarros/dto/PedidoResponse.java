@@ -32,12 +32,18 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
 
     // Visão do próprio cliente: sem repetir os dados dele. contrato nulo = ainda não há linha na tabela
     public static PedidoResponse paraCliente(PedidoAluguel p, ResumoContrato contrato) {
-        return montar(p, null, contrato, false);
+        return montar(p, null, null, null, null, contrato, false);
     }
 
     // Visão da equipe da locadora: com nome, CPF, celular e situação do cliente e o hash final
     public static PedidoResponse paraEquipe(PedidoAluguel p, ResumoContrato contrato) {
-        return montar(p, p.getCliente(), contrato, true);
+        Cliente c = p.getCliente();
+        if (c == null) {
+            // Conta excluída: nome e CPF vêm da cópia guardada no contrato; celular e situação não existem mais
+            return montar(p, contrato == null ? null : contrato.clienteNome() + " (conta excluída)",
+                    contrato == null ? null : contrato.clienteCpf(), null, null, contrato, true);
+        }
+        return montar(p, c.getNome(), c.getCpf(), c.getCelular(), c.getSituacao(), contrato, true);
     }
 
     /** Nula quando a locadora não exige contrato ou o pedido não está aprovado, retirado ou devolvido. */
@@ -48,15 +54,14 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
         return contrato == null ? SituacaoContrato.AGUARDANDO_CLIENTE : contrato.situacao();
     }
 
-    // A caução é lida do carro na hora da resposta; os dados do cliente só vão se ele for informado
-    private static PedidoResponse montar(PedidoAluguel p, Cliente cliente, ResumoContrato contrato, boolean equipe) {
+    // A caução é lida do carro na hora da resposta
+    private static PedidoResponse montar(PedidoAluguel p, String clienteNome, String clienteCpf,
+            String clienteCelular, SituacaoCliente situacaoCliente, ResumoContrato contrato, boolean equipe) {
         Automovel a = p.getAutomovel();
         return new PedidoResponse(p.getId(), a.getId(), a.getMarca() + " " + a.getModelo(), a.getNumeroFrota(),
                 a.getCategoria(), p.getRetirada(), p.getDevolucao(), p.getDevolucaoReal(), p.getQuantidadeDiarias(),
                 p.getValorDiaria(), p.getValorTotal(), p.getStatus(), p.getObservacao(), p.getParecer(),
-                p.getCriadoEm(), cliente == null ? null : cliente.getNome(),
-                cliente == null ? null : cliente.getCpf(), cliente == null ? null : cliente.getCelular(),
-                cliente == null ? null : cliente.getSituacao(), a.getCaucao(),
+                p.getCriadoEm(), clienteNome, clienteCpf, clienteCelular, situacaoCliente, a.getCaucao(),
                 situacaoContrato(p, contrato), contrato == null ? null : contrato.codigo(),
                 equipe && contrato != null ? contrato.hashFinal() : null);
     }

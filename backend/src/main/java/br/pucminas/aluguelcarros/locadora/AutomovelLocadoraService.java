@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.pucminas.aluguelcarros.contrato.ContratoService;
 import br.pucminas.aluguelcarros.exception.AcessoNegadoException;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
@@ -47,15 +48,18 @@ public class AutomovelLocadoraService {
     private final PedidoRepository pedidos;
     private final FotoAutomovelRepository fotos;
     private final MidiaService midia;
+    private final ContratoService contratos;
     private final Clock relogio;
 
     public AutomovelLocadoraService(AutomovelRepository automoveis, LocadoraRepository locadoras,
-            PedidoRepository pedidos, FotoAutomovelRepository fotos, MidiaService midia, Clock relogio) {
+            PedidoRepository pedidos, FotoAutomovelRepository fotos, MidiaService midia, ContratoService contratos,
+            Clock relogio) {
         this.automoveis = automoveis;
         this.locadoras = locadoras;
         this.pedidos = pedidos;
         this.fotos = fotos;
         this.midia = midia;
+        this.contratos = contratos;
         this.relogio = relogio;
     }
 
@@ -129,6 +133,7 @@ public class AutomovelLocadoraService {
                     EnumSet.of(StatusPedido.EM_ANALISE, StatusPedido.APROVADO))) {
                 pedido.setStatus(StatusPedido.CANCELADO);
                 pedido.setParecer("Carro retirado da frota");
+                contratos.aoCancelar(pedido);
             }
             return Optional.of(resposta(automoveis.save(carro), logado));
         }

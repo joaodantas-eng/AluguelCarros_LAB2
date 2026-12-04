@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.pucminas.aluguelcarros.contrato.ContratoService;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.StatusPedido;
@@ -26,11 +27,14 @@ public class PerfilClienteService {
 
     private final ClienteRepository clientes;
     private final PedidoRepository pedidos;
+    private final ContratoService contratos;
     private final PasswordEncoder encoder;
 
-    public PerfilClienteService(ClienteRepository clientes, PedidoRepository pedidos, PasswordEncoder encoder) {
+    public PerfilClienteService(ClienteRepository clientes, PedidoRepository pedidos, ContratoService contratos,
+            PasswordEncoder encoder) {
         this.clientes = clientes;
         this.pedidos = pedidos;
+        this.contratos = contratos;
         this.encoder = encoder;
     }
 
@@ -64,9 +68,9 @@ public class PerfilClienteService {
 
     /**
      * Exclui a conta. Recusa se houver pedido em análise, aprovado ou retirado.
-     * Os pedidos encerrados (cancelados, reprovados, devolvidos) são apagados junto,
-     * porque o pedido aponta para o cliente (chave estrangeira) e o sistema não guarda
-     * dados de quem saiu.
+     * Os pedidos encerrados (cancelados, reprovados, devolvidos) são apagados junto, porque o sistema
+     * não guarda dados de quem saiu. A exceção são os pedidos com contrato assinado: ficam sem o
+     * cliente, guardados até o fim do prazo de 5 anos (veja ContratoService.aoExcluirConta).
      */
     @Transactional
     public void excluir(UsuarioLogado usuario) {
@@ -74,7 +78,7 @@ public class PerfilClienteService {
         if (pedidos.existsByClienteIdAndStatusIn(cliente.getId(), EM_ANDAMENTO)) {
             throw new RegraNegocioException("Você tem um aluguel em andamento");
         }
-        pedidos.deleteAll(pedidos.findByClienteIdOrderByIdDesc(cliente.getId()));
+        contratos.aoExcluirConta(pedidos.findByClienteIdOrderByIdDesc(cliente.getId()));
         clientes.delete(cliente);
     }
 }

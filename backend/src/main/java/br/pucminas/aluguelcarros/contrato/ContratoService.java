@@ -11,13 +11,20 @@ import java.text.DecimalFormatSymbols;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -55,6 +62,14 @@ public class ContratoService {
             + "Baixe o contrato de novo e assine esse arquivo.";
     static final String CONFLITO = "Outra pessoa alterou este contrato agora. Atualize a página e tente de novo.";
     static final String SO_APROVADO = "O contrato só pode ser assinado em pedidos aprovados";
+    /** Prazo de guarda do contrato assinado (CDC), contado da devolução ou do cancelamento. */
+    static final Period GUARDA = Period.ofYears(5);
+    /** Contratos com as duas assinaturas (gov.br ou balcão): são os únicos guardados. */
+    private static final Set<SituacaoContrato> ASSINADOS =
+            EnumSet.of(SituacaoContrato.COMPLETO, SituacaoContrato.ASSINADO_BALCAO);
+    private static final Set<SituacaoContrato> INCOMPLETOS =
+            EnumSet.of(SituacaoContrato.AGUARDANDO_CLIENTE, SituacaoContrato.ASSINADO_CLIENTE);
+    private static final int TAMANHO_PAGINA_BUSCA = 20;
 
     private final ContratoRepository contratos;
     private final PedidoRepository pedidos;
@@ -243,6 +258,67 @@ public class ContratoService {
             throw new NaoEncontradoException("Contrato não encontrado");
         }
         return pdf;
+    }
+
+    // ---------- ciclo de vida: cancelamento, devolução e busca ----------
+
+    /**
+     * Pedido cancelado (pelo cliente, pela equipe ou ao desativar o carro). Contrato incompleto é apagado,
+     * porque os PDFs têm endereço, CNH e RG e não servem de prova; o assinado fica guardado 5 anos.
+     */
+    @Transactional
+    public void aoCancelar(PedidoAluguel pedido) {
+        contratos.apagarDosPedidos(Set.of(pedido.getId()), INCOMPLETOS);
+        contratos.guardarAte(pedido.getId(), ASSINADOS, LocalDate.now(relogio).plus(GUARDA));
+    }
+
+    /** Carro devolvido: o contrato assinado fica guardado 5 anos a partir do dia da devolução real. */
+    @Transactional
+    public void aoDevolver(PedidoAluguel pedido) {
+        contratos.guardarAte(pedido.getId(), ASSINADOS, pedido.getDevolucaoReal().toLocalDate().plus(GUARDA));
+    }
+
+    /**
+     * Exclusão da conta: os pedidos com contrato assinado ficam, sem o cliente, para a locadora achar numa
+     * disputa (o nome e o CPF já estão copiados no contrato). Os outros pedidos e os contratos deles são apagados.
+     */
+    @Transactional
+    public void aoExcluirConta(List<PedidoAluguel> doCliente) {
+        Map<Long, ResumoContrato> porPedido = contratos.resumosPorPedido(
+                doCliente.stream().map(PedidoAluguel::getId).toList());
+        List<PedidoAluguel> apagar = new ArrayList<>();
+        for (PedidoAluguel pedido : doCliente) {
+            ResumoContrato contrato = porPedido.get(pedido.getId());
+            if (contrato != null && ASSINADOS.contains(contrato.situacao())) {
+                pedido.setCliente(null);
+                // Contrato assinado antes de existir a data de guarda: conta da devolução real ou da prevista
+                LocalDateTime base = pedido.getDevolucaoReal() != null
+                        ? pedido.getDevolucaoReal() : pedido.getDevolucao();
+                contratos.guardarAteSeVazio(pedido.getId(), base.toLocalDate().plus(GUARDA));
+            } else {
+                apagar.add(pedido);
+            }
+        }
+        if (!apagar.isEmpty()) {
+            contratos.apagarTodosDosPedidos(apagar.stream().map(PedidoAluguel::getId).toList());
+            pedidos.deleteAll(apagar);
+        }
+    }
+
+    /**
+     * Contratos assinados da locadora. A busca casa com o número do pedido ou o CPF (exatos, só dígitos),
+     * com parte do nome ou com a placa, sem diferenciar maiúscula.
+     */
+    @Transactional(readOnly = true)
+    public Page<ContratoResumoResponse> buscar(UsuarioLogado equipe, String busca, int page) {
+        String termo = busca == null ? "" : busca.trim();
+        String digitos = termo.replaceAll("\\D", "");
+        Long pedidoId = termo.matches("\\d{1,18}") ? Long.valueOf(termo) : -1L;
+        String nome = "%" + termo.toLowerCase(Locale.ROOT)
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        String placa = termo.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
+        return contratos.buscar(equipe.locadoraId(), ASSINADOS, termo.isEmpty(), pedidoId, digitos, nome, placa,
+                PageRequest.of(Math.max(page, 0), TAMANHO_PAGINA_BUSCA));
     }
 
     // ---------- apoio das assinaturas ----------
