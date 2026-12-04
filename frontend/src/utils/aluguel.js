@@ -34,13 +34,16 @@ export function situacaoDoCadastro(situacao) {
 const PROXIMOS = ['EM_ANALISE', 'APROVADO', 'RETIRADO']
 
 // Divide os pedidos: "proximos" (em análise, aprovado, retirado) com a retirada mais próxima primeiro;
-// "anteriores" (devolvido, cancelado, reprovado) com o mais recente primeiro (maior número de pedido).
-// As datas são ISO (aaaa-mm-dd), então a comparação de texto ordena certo.
+// "anteriores" (devolvido, cancelado, reprovado) com a retirada mais recente primeiro, empate pelo maior id.
+// As datas são ISO, então a comparação de texto ordena certo; retirada nula conta como a menor data.
 export function separarAlugueis(pedidos) {
   const lista = pedidos || []
+  const data = (p) => p.retirada || ''
   const proximos = lista
     .filter((p) => PROXIMOS.includes(p.status))
-    .sort((a, b) => a.retirada.localeCompare(b.retirada) || a.id - b.id)
-  const anteriores = lista.filter((p) => !PROXIMOS.includes(p.status)).sort((a, b) => b.id - a.id)
+    .sort((a, b) => data(a).localeCompare(data(b)) || a.id - b.id)
+  const anteriores = lista
+    .filter((p) => !PROXIMOS.includes(p.status))
+    .sort((a, b) => data(b).localeCompare(data(a)) || b.id - a.id)
   return { proximos, anteriores }
 }

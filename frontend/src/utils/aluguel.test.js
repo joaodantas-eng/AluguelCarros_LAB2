@@ -62,6 +62,27 @@ describe('separarAlugueis', () => {
     expect(anteriores.map((x) => x.id)).toEqual([3, 2, 1])
   })
 
+  it('anteriores: ordena pela retirada decrescente, com desempate pelo id decrescente', () => {
+    const { anteriores } = separarAlugueis([
+      p(9, 'DEVOLVIDO', '2026-09-01', '2026-09-03'),
+      p(2, 'CANCELADO', '2026-11-10', '2026-11-12'),
+      p(5, 'REPROVADO', '2026-11-10', '2026-11-12'),
+      p(3, 'DEVOLVIDO', '2026-10-01', '2026-10-03'),
+    ])
+    expect(anteriores.map((x) => x.id)).toEqual([5, 2, 3, 9])
+  })
+
+  it('retirada nula não quebra e conta como a menor data', () => {
+    const r = separarAlugueis([
+      p(1, 'APROVADO', '2026-12-20', '2026-12-22'),
+      p(2, 'EM_ANALISE', null, null),
+      p(3, 'CANCELADO', '2026-11-10', '2026-11-12'),
+      p(4, 'REPROVADO', null, null),
+    ])
+    expect(r.proximos.map((x) => x.id)).toEqual([2, 1])
+    expect(r.anteriores.map((x) => x.id)).toEqual([3, 4])
+  })
+
   it('lista vazia ou ausente', () => {
     expect(separarAlugueis([])).toEqual({ proximos: [], anteriores: [] })
     expect(separarAlugueis(null)).toEqual({ proximos: [], anteriores: [] })

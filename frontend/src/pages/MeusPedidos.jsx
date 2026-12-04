@@ -244,13 +244,13 @@ function MeusPedidos({ sessao }) {
           )}
 
           {[
-            { titulo: 'Próximos', lista: proximos },
-            { titulo: 'Anteriores', lista: anteriores },
+            { id: 'proximos', titulo: 'Próximos', lista: proximos },
+            { id: 'anteriores', titulo: 'Anteriores', lista: anteriores },
           ].map(
-            ({ titulo, lista }) =>
+            ({ id, titulo, lista }) =>
               lista.length > 0 && (
-                <section key={titulo} className="ac-aluguel-secao" aria-labelledby={'alugueis-' + titulo}>
-                  <h2 id={'alugueis-' + titulo} className="ac-aluguel-secao-titulo">
+                <section key={id} className="ac-aluguel-secao" aria-labelledby={'alugueis-' + id}>
+                  <h2 id={'alugueis-' + id} className="ac-aluguel-secao-titulo">
                     {titulo}
                   </h2>
                   <ul className="ac-aluguel-lista">
