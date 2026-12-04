@@ -10,7 +10,8 @@ import { paraParametro, rotuloData, rotuloDia } from '../utils/datas'
 import { formatarPreco } from '../utils/formatar'
 import { documentosDoCarro, textoDisponibilidade } from '../utils/pedido'
 import { enderecoVitrine } from '../utils/vitrine'
-import { useDatasDaVitrine } from './contexto'
+import CaixaRegras from './CaixaRegras'
+import { useDatasDaVitrine, useLocadora } from './contexto'
 import GaleriaFotos from './GaleriaFotos'
 import { NaDoca } from './LayoutVitrine'
 import SeletorDatas from './SeletorDatas'
@@ -31,6 +32,7 @@ function PaginaCarro() {
   const { slug, id } = useParams()
   const navigate = useNavigate()
   const { retirada, devolucao, mudarDatas } = useDatasDaVitrine()
+  const { locadora } = useLocadora()
   const [seletorAberto, setSeletorAberto] = useState(false)
   const [carga, setCarga] = useState({ chave: null, carro: null, erro: null })
 
@@ -145,6 +147,8 @@ function PaginaCarro() {
               </ul>
             </>
           )}
+
+          <CaixaRegras regras={locadora?.regras} />
 
           {(documentos.length > 0 || temCaucao) && (
             <>

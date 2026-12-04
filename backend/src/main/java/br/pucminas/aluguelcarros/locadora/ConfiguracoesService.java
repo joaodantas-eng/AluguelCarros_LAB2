@@ -1,5 +1,7 @@
 package br.pucminas.aluguelcarros.locadora;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Arrays;
 import java.util.List;
 
@@ -49,7 +51,31 @@ public class ConfiguracoesService {
                 locadora.setModeloContrato(dados.modeloContrato());
             }
         }
+        if (dados.regras() != null) {
+            aplicarRegras(locadora, dados.regras());
+        }
         return ConfiguracoesResponse.de(locadoras.save(locadora));
+    }
+
+    // Grava as regras do aluguel; com km livre, limite e valor ficam nulos. Dinheiro com 2 casas (HALF_UP).
+    private static void aplicarRegras(Locadora locadora, RegrasRequest regras) {
+        boolean livre = regras.kmLivre();
+        if (!livre && regras.kmLimiteDia() == null) {
+            throw new RegraNegocioException("Informe o limite de km por dia");
+        }
+        if (!livre && regras.valorKmExcedente() == null) {
+            throw new RegraNegocioException("Informe o valor por km excedente");
+        }
+        locadora.setRegraCombustivel(regras.combustivel());
+        locadora.setKmLivre(livre);
+        locadora.setKmLimiteDia(livre ? null : regras.kmLimiteDia());
+        locadora.setValorKmExcedente(livre ? null : dinheiro(regras.valorKmExcedente()));
+        locadora.setFranquiaSeguro(dinheiro(regras.franquiaSeguro()));
+        locadora.setTaxaAtrasoHora(dinheiro(regras.taxaAtrasoHora()));
+    }
+
+    private static BigDecimal dinheiro(BigDecimal valor) {
+        return valor == null ? null : valor.setScale(2, RoundingMode.HALF_UP);
     }
 
     /** O contrato padrão do site, para o dono usar de ponto de partida. */

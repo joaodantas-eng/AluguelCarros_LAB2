@@ -66,7 +66,7 @@ f) transportar mais passageiros ou peso do que o limite do veículo.
 
 7. DO COMBUSTÍVEL E DA CONSERVAÇÃO
 
-7.1. O veículo é entregue com certo nível de combustível, registrado na retirada, e deve ser devolvido com o mesmo nível. Se voltar com menos, o(a) LOCATÁRIO(A) paga a diferença, pelo preço do combustível no dia, acrescida de eventual taxa de reabastecimento informada pela LOCADORA.
+7.1. O veículo é entregue com certo nível de combustível, registrado na retirada, e deve ser devolvido conforme a regra de combustível da cláusula 12.1. Se voltar com menos combustível do que essa regra exige, o(a) LOCATÁRIO(A) paga a diferença, pelo preço do combustível no dia, acrescida de eventual taxa de reabastecimento informada pela LOCADORA.
 
 7.2. O(A) LOCATÁRIO(A) deve usar o combustível indicado pelo fabricante, conferir óleo, água e calibragem dos pneus com regularidade e avisar a LOCADORA sobre qualquer luz de alerta no painel.
 
@@ -100,7 +100,7 @@ d) entregar à LOCADORA todos os documentos e informações do ocorrido.
 
 10. DO ATRASO NA DEVOLUÇÃO
 
-10.1. Se o veículo não for devolvido no prazo da cláusula 3, o tempo excedente será cobrado como diária adicional, pelo valor da diária deste contrato, a cada período iniciado de 24 horas.
+10.1. Se o veículo não for devolvido no prazo da cláusula 3, o tempo excedente será cobrado pela taxa por hora de atraso da cláusula 12.1, a cada hora iniciada. Se não houver essa taxa, o tempo excedente será cobrado como diária adicional, pelo valor da diária deste contrato, a cada período iniciado de 24 horas.
 
 10.2. O(A) LOCATÁRIO(A) que precisar de mais tempo deve pedir prorrogação à LOCADORA antes do fim do prazo. A prorrogação depende da disponibilidade do veículo e da concordância da LOCADORA.
 
@@ -119,7 +119,15 @@ c) descumprimento grave deste contrato pelo(a) LOCATÁRIO(A).
 
 12. DAS REGRAS DA LOCADORA
 
-As regras de aluguel a seguir fazem parte deste contrato. Em caso de conflito com as demais cláusulas, vale a regra mais favorável ao(à) LOCATÁRIO(A) consumidor(a), na forma da lei.
+12.1. Regras do aluguel combinadas no momento do pedido:
+- {regras.combustivel};
+- {regras.km};
+- {regras.franquia};
+- {regras.atraso}.
+
+12.2. O km rodado é conferido pelo painel do veículo na retirada e na devolução. A franquia do seguro, quando houver, é o valor máximo que o(a) LOCATÁRIO(A) paga por dano coberto, nos termos da cláusula 9.2.
+
+12.3. As demais regras de aluguel a seguir também fazem parte deste contrato. Em caso de conflito com as demais cláusulas, vale a regra mais favorável ao(à) LOCATÁRIO(A) consumidor(a), na forma da lei.
 
 {locadora.regras}
 

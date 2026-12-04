@@ -60,6 +60,8 @@ public class PedidoClienteService {
         PedidoAluguel pedido = new PedidoAluguel();
         disponibilidade.reservar(pedido, usuario.locadoraId(), dados.automovelId(), dados.retirada(), dados.devolucao());
         pedido.setLocadora(locadora);
+        // Retrato das regras do aluguel de agora: os extras e o contrato usam o que foi combinado no pedido
+        pedido.retratarRegrasDe(locadora);
         pedido.setCliente(cliente);
         pedido.setObservacao(dados.observacao());
         if (Aprovacao.saiAprovado(locadora.getModoAprovacao(), cliente.getSituacao(),

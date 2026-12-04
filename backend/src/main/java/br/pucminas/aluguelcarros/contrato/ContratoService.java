@@ -40,6 +40,7 @@ import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
+import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
 import br.pucminas.aluguelcarros.repository.LocadoraLogoRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
@@ -456,6 +457,8 @@ public class ContratoService {
         v.put("pedido.total", dinheiro(p.getValorTotal()));
         v.put("pedido.caucao", dinheiro(a.getCaucao()));
         v.put("pedido.itensIncluidos", a.getItensIncluidos() == null ? null : String.join(", ", a.getItensIncluidos()));
+        // As regras gravadas no pedido, e não as atuais da locadora
+        v.putAll(RegrasDoAluguel.doPedido(p).camposDoContrato());
         v.put("cliente.nome", c.getNome());
         v.put("cliente.cpf", cpf(c.getCpf()));
         v.put("cliente.endereco", endereco);

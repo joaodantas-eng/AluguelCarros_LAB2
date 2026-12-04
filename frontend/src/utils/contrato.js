@@ -68,6 +68,7 @@ export const CAMPOS_CONTRATO = [
   'carro.marca', 'carro.modelo', 'carro.ano', 'carro.cor', 'carro.placa', 'carro.numeroFrota',
   'pedido.numero', 'pedido.retirada', 'pedido.devolucao', 'pedido.diarias', 'pedido.valorDiaria',
   'pedido.total', 'pedido.caucao', 'pedido.itensIncluidos',
+  'regras.combustivel', 'regras.km', 'regras.franquia', 'regras.atraso',
   'cliente.nome', 'cliente.cpf', 'cliente.endereco', 'cliente.cnh', 'cliente.rg',
   'contrato.codigo', 'contrato.data',
 ]
@@ -92,6 +93,10 @@ export const EXEMPLO_PREVIA = {
   'pedido.total': 'R$ 450,00',
   'pedido.caucao': 'R$ 500,00',
   'pedido.itensIncluidos': 'Cadeirinha de bebê',
+  'regras.combustivel': 'Devolva com o mesmo nível de combustível',
+  'regras.km': 'Até 200 km por dia; acima disso, R$ 0,80 por km',
+  'regras.franquia': 'Franquia do seguro: R$ 2.000,00',
+  'regras.atraso': 'Atraso: R$ 25,00 por hora',
   'cliente.nome': 'Maria Exemplo',
   'cliente.cpf': '123.456.789-09',
   'cliente.endereco': 'Rua das Flores, 100, Centro, Belo Horizonte',

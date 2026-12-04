@@ -80,9 +80,35 @@ public class PedidoAluguel {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal valorTotal;
 
+    // Retrato das regras do aluguel da locadora no momento do pedido. Nulo quer dizer "sem regra"
+    // (pedidos antigos); sem limite de km quer dizer quilometragem livre.
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private RegraCombustivel regraCombustivel;
+
+    private Integer kmLimiteDia;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valorKmExcedente;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal franquiaSeguro;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal taxaAtrasoHora;
+
     // O cliente só pode cancelar enquanto o pedido está em análise
     public boolean podeSerAlteradoPeloCliente() {
         return status == StatusPedido.EM_ANALISE;
+    }
+
+    // Copia as regras atuais da locadora para o pedido (só na criação); com km livre, não guarda limite
+    public void retratarRegrasDe(Locadora l) {
+        regraCombustivel = l.getRegraCombustivel();
+        kmLimiteDia = l.isKmLivre() ? null : l.getKmLimiteDia();
+        valorKmExcedente = l.isKmLivre() ? null : l.getValorKmExcedente();
+        franquiaSeguro = l.getFranquiaSeguro();
+        taxaAtrasoHora = l.getTaxaAtrasoHora();
     }
 
     public Long getVersao() { return versao; }
@@ -131,4 +157,19 @@ public class PedidoAluguel {
 
     public BigDecimal getValorTotal() { return valorTotal; }
     public void setValorTotal(BigDecimal valorTotal) { this.valorTotal = valorTotal; }
+
+    public RegraCombustivel getRegraCombustivel() { return regraCombustivel; }
+    public void setRegraCombustivel(RegraCombustivel regraCombustivel) { this.regraCombustivel = regraCombustivel; }
+
+    public Integer getKmLimiteDia() { return kmLimiteDia; }
+    public void setKmLimiteDia(Integer kmLimiteDia) { this.kmLimiteDia = kmLimiteDia; }
+
+    public BigDecimal getValorKmExcedente() { return valorKmExcedente; }
+    public void setValorKmExcedente(BigDecimal valorKmExcedente) { this.valorKmExcedente = valorKmExcedente; }
+
+    public BigDecimal getFranquiaSeguro() { return franquiaSeguro; }
+    public void setFranquiaSeguro(BigDecimal franquiaSeguro) { this.franquiaSeguro = franquiaSeguro; }
+
+    public BigDecimal getTaxaAtrasoHora() { return taxaAtrasoHora; }
+    public void setTaxaAtrasoHora(BigDecimal taxaAtrasoHora) { this.taxaAtrasoHora = taxaAtrasoHora; }
 }

@@ -50,6 +50,19 @@ class ModeloContratoTest {
         assertThatCode(() -> ModeloContrato.validar(ModeloContrato.padrao())).doesNotThrowAnyException();
     }
 
+    // A mesma lista, na mesma ordem, fica em frontend/src/utils/contrato.js (CAMPOS_CONTRATO)
+    @Test
+    void camposSaoAListaInteiraNaOrdem() {
+        assertThat(ModeloContrato.CAMPOS).containsExactly(
+                "locadora.nome", "locadora.cnpj", "locadora.endereco", "locadora.regras",
+                "carro.marca", "carro.modelo", "carro.ano", "carro.cor", "carro.placa", "carro.numeroFrota",
+                "pedido.numero", "pedido.retirada", "pedido.devolucao", "pedido.diarias", "pedido.valorDiaria",
+                "pedido.total", "pedido.caucao", "pedido.itensIncluidos",
+                "regras.combustivel", "regras.km", "regras.franquia", "regras.atraso",
+                "cliente.nome", "cliente.cpf", "cliente.endereco", "cliente.cnh", "cliente.rg",
+                "contrato.codigo", "contrato.data");
+    }
+
     @Test
     void padraoTemTodosOsCampos() {
         String padrao = ModeloContrato.padrao();

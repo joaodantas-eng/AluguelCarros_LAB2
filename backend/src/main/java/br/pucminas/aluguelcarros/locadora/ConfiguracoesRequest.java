@@ -1,6 +1,7 @@
 package br.pucminas.aluguelcarros.locadora;
 
 import br.pucminas.aluguelcarros.model.ModoAprovacao;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -20,5 +21,7 @@ public record ConfiguracoesRequest(
         // Nulo quer dizer "não muda"
         Boolean exigirContrato,
         // Nulo quer dizer "não muda"; texto igual ao padrão volta a usar o padrão
-        String modeloContrato) {
+        String modeloContrato,
+        // Nulo quer dizer "não muda"; quando vem, as seis regras são gravadas como chegaram
+        @Valid RegrasRequest regras) {
 }

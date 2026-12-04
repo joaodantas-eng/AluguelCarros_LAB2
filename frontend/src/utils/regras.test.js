@@ -1,0 +1,97 @@
+import { describe, expect, test } from 'vitest'
+import { erroDasRegras, frasesDasRegras, regrasDoFormulario, regrasParaFormulario } from './regras'
+
+const completas = {
+  combustivel: 'MESMO_NIVEL',
+  kmLivre: false,
+  kmLimiteDia: 200,
+  valorKmExcedente: 0.8,
+  franquiaSeguro: 2000,
+  taxaAtrasoHora: 25,
+}
+
+describe('frasesDasRegras', () => {
+  test('as frases da decisão, na ordem', () => {
+    expect(frasesDasRegras(completas)).toEqual([
+      'Devolva com o mesmo nível de combustível',
+      'Até 200 km por dia; acima disso, R$ 0,80 por km',
+      'Franquia do seguro: R$ 2.000,00',
+      'Atraso: R$ 25,00 por hora',
+    ])
+  })
+
+  test('tanque cheio e km livre', () => {
+    expect(frasesDasRegras({ combustivel: 'TANQUE_CHEIO', kmLivre: true })).toEqual([
+      'Devolva com o tanque cheio',
+      'Quilometragem livre',
+    ])
+  })
+
+  test('regra sem valor não aparece', () => {
+    expect(frasesDasRegras({ combustivel: 'SEM_REGRA', kmLivre: true, franquiaSeguro: null, taxaAtrasoHora: null }))
+      .toEqual(['Quilometragem livre'])
+  })
+
+  test('zero ainda é valor', () => {
+    expect(frasesDasRegras({ combustivel: 'SEM_REGRA', kmLivre: true, franquiaSeguro: 0 })).toEqual([
+      'Quilometragem livre',
+      'Franquia do seguro: R$ 0,00',
+    ])
+  })
+
+  test('sem regras (resposta antiga), nada', () => {
+    expect(frasesDasRegras(null)).toEqual([])
+    expect(frasesDasRegras(undefined)).toEqual([])
+  })
+})
+
+describe('formulário das regras', () => {
+  test('regrasParaFormulario põe texto nos campos e o padrão quando falta', () => {
+    expect(regrasParaFormulario(completas)).toEqual({
+      combustivel: 'MESMO_NIVEL',
+      kmLivre: false,
+      kmLimiteDia: '200',
+      valorKmExcedente: '0.8',
+      franquiaSeguro: '2000',
+      taxaAtrasoHora: '25',
+    })
+    expect(regrasParaFormulario(null)).toEqual({
+      combustivel: 'MESMO_NIVEL',
+      kmLivre: true,
+      kmLimiteDia: '',
+      valorKmExcedente: '',
+      franquiaSeguro: '',
+      taxaAtrasoHora: '',
+    })
+  })
+
+  test('regrasDoFormulario manda números e nulo no vazio; km livre não manda limite', () => {
+    expect(regrasDoFormulario(regrasParaFormulario(completas))).toEqual(completas)
+    expect(
+      regrasDoFormulario({ combustivel: 'SEM_REGRA', kmLivre: true, kmLimiteDia: '300', valorKmExcedente: '1', franquiaSeguro: '', taxaAtrasoHora: ' ' }),
+    ).toEqual({
+      combustivel: 'SEM_REGRA',
+      kmLivre: true,
+      kmLimiteDia: null,
+      valorKmExcedente: null,
+      franquiaSeguro: null,
+      taxaAtrasoHora: null,
+    })
+  })
+
+  test('erroDasRegras: limite de 50 a 2000 e valores sem negativo', () => {
+    const base = regrasParaFormulario(completas)
+    expect(erroDasRegras(base)).toBeNull()
+    expect(erroDasRegras({ ...base, kmLimiteDia: '49' })).toBe('O limite de km por dia deve ficar entre 50 e 2000')
+    expect(erroDasRegras({ ...base, kmLimiteDia: '2001' })).toBe('O limite de km por dia deve ficar entre 50 e 2000')
+    expect(erroDasRegras({ ...base, kmLimiteDia: '50' })).toBeNull()
+    expect(erroDasRegras({ ...base, kmLimiteDia: '2000' })).toBeNull()
+    expect(erroDasRegras({ ...base, kmLimiteDia: '' })).toBe('Informe o limite de km por dia')
+    expect(erroDasRegras({ ...base, valorKmExcedente: '' })).toBe('Informe o valor por km excedente')
+    expect(erroDasRegras({ ...base, valorKmExcedente: '-1' })).toBe('O valor por km excedente não pode ser negativo')
+    expect(erroDasRegras({ ...base, franquiaSeguro: '-1' })).toBe('A franquia do seguro não pode ser negativa')
+    expect(erroDasRegras({ ...base, taxaAtrasoHora: '-0.5' })).toBe('A taxa por hora de atraso não pode ser negativa')
+    // Com km livre, o limite não importa
+    expect(erroDasRegras({ ...base, kmLivre: true, kmLimiteDia: '1' })).toBeNull()
+  })
+})

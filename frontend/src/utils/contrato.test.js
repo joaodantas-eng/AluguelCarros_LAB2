@@ -3,6 +3,7 @@ import {
   AVISO_CONFERIDO_POR_CODIGO,
   avisoConferenciaEquipe,
   CAMPOS_CONTRATO,
+  EXEMPLO_PREVIA,
   chaveContrato,
   conferirArquivoContrato,
   etapaDoContratoCliente,
@@ -155,6 +156,10 @@ describe('CAMPOS_CONTRATO', () => {
     'pedido.total',
     'pedido.caucao',
     'pedido.itensIncluidos',
+    'regras.combustivel',
+    'regras.km',
+    'regras.franquia',
+    'regras.atraso',
     'cliente.nome',
     'cliente.cpf',
     'cliente.endereco',
@@ -163,6 +168,12 @@ describe('CAMPOS_CONTRATO', () => {
     'contrato.codigo',
     'contrato.data',
     ])
+  })
+})
+
+describe('EXEMPLO_PREVIA', () => {
+  test('tem um valor de exemplo para cada campo', () => {
+    for (const campo of CAMPOS_CONTRATO) expect(EXEMPLO_PREVIA[campo], campo).toBeTruthy()
   })
 })
 

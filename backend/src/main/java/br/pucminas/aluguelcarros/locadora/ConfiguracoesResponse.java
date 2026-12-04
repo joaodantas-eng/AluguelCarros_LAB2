@@ -4,6 +4,7 @@ import br.pucminas.aluguelcarros.contrato.ModeloContrato;
 import br.pucminas.aluguelcarros.model.CorLocadora;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.ModoAprovacao;
+import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
 import br.pucminas.aluguelcarros.vitrine.LocadoraPublicaResponse;
 import br.pucminas.aluguelcarros.vitrine.TemaResponse;
 
@@ -14,7 +15,7 @@ import br.pucminas.aluguelcarros.vitrine.TemaResponse;
 public record ConfiguracoesResponse(String nome, String slug, String cnpj, String corPrincipal, String cor,
         TemaResponse tema, String logoUrl, String endereco, String telefone, String whatsapp,
         Integer intervaloEntreAlugueisDias, ModoAprovacao modoAprovacao, String regrasAluguel,
-        boolean exigirContrato, String modeloContrato, boolean modeloContratoPadrao) {
+        boolean exigirContrato, String modeloContrato, boolean modeloContratoPadrao, RegrasDoAluguel regras) {
 
     static ConfiguracoesResponse de(Locadora l) {
         CorLocadora cor = LocadoraPublicaResponse.corDe(l);
@@ -22,6 +23,6 @@ public record ConfiguracoesResponse(String nome, String slug, String cnpj, Strin
                 TemaResponse.de(cor), LocadoraPublicaResponse.logoUrlDe(l), l.getEndereco(), l.getTelefone(),
                 l.getWhatsapp(), l.getIntervaloEntreAlugueisDias(), l.getModoAprovacao(), l.getRegrasAluguel(),
                 l.isExigirContrato(), l.getModeloContrato() == null ? ModeloContrato.padrao() : l.getModeloContrato(),
-                l.getModeloContrato() == null);
+                l.getModeloContrato() == null, RegrasDoAluguel.daLocadora(l));
     }
 }

@@ -12,6 +12,7 @@ import { paraParametro } from '../utils/datas'
 import { formatarPreco } from '../utils/formatar'
 import { avisoDoPedido, documentosDoCarro, linhasDoResumo } from '../utils/pedido'
 import { enderecoVitrine } from '../utils/vitrine'
+import CaixaRegras from './CaixaRegras'
 import { useDatasDaVitrine, useLocadora } from './contexto'
 import DadosDoCliente from './DadosDoCliente'
 import RegrasAluguel from './RegrasAluguel'
@@ -166,6 +167,8 @@ function RevisarPedido({ sessao, setSessao }) {
             enderecoEntrar={enderecoEntrar}
             desabilitado={enviando}
           />
+
+          <CaixaRegras regras={locadora.regras} classeTitulo="ac-secao" className="ac-itens-calha" />
 
           <h2 className="ac-secao">Documentos pelo WhatsApp</h2>
           <div className="ac-calha">

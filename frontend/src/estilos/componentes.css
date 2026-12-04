@@ -1440,6 +1440,12 @@ a.ac-lista-item:hover {
   color: var(--ok);
 }
 
+/* Lista de itens com a mesma calha das seções (revisão do pedido) */
+.ac-itens-calha {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+
 .ac-nota {
   margin-top: 8px;
   font-size: 12px;

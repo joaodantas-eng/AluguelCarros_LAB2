@@ -44,6 +44,7 @@ import br.pucminas.aluguelcarros.model.DocumentoExigido;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.ModoAprovacao;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.RegraCombustivel;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
@@ -407,6 +408,47 @@ class PedidoClienteIT {
         mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
                 .content(pedidoComAceite(onix.getId(), PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO, true)))
             .andExpect(status().isCreated());
+    }
+
+    // Foco 2: o pedido guarda as regras do momento; mudar a regra da locadora depois não muda o pedido
+    @Test
+    void pedidoGuardaORetratoDasRegras() throws Exception {
+        locadoraA.setRegraCombustivel(RegraCombustivel.TANQUE_CHEIO);
+        locadoraA.setKmLivre(false);
+        locadoraA.setKmLimiteDia(200);
+        locadoraA.setValorKmExcedente(new BigDecimal("0.80"));
+        locadoraA.setFranquiaSeguro(new BigDecimal("2000.00"));
+        locadoraA.setTaxaAtrasoHora(new BigDecimal("25.00"));
+        locadoras.save(locadoraA);
+
+        Long id = criar(tokenAna, PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO);
+
+        Locadora mudada = locadoras.findById(locadoraA.getId()).orElseThrow();
+        mudada.setRegraCombustivel(RegraCombustivel.SEM_REGRA);
+        mudada.setKmLivre(true);
+        mudada.setKmLimiteDia(null);
+        mudada.setValorKmExcedente(null);
+        mudada.setFranquiaSeguro(new BigDecimal("9000.00"));
+        mudada.setTaxaAtrasoHora(null);
+        locadoras.save(mudada);
+
+        PedidoAluguel salvo = pedidos.findById(id).orElseThrow();
+        assertThat(salvo.getRegraCombustivel()).isEqualTo(RegraCombustivel.TANQUE_CHEIO);
+        assertThat(salvo.getKmLimiteDia()).isEqualTo(200);
+        assertThat(salvo.getValorKmExcedente()).isEqualByComparingTo("0.80");
+        assertThat(salvo.getFranquiaSeguro()).isEqualByComparingTo("2000.00");
+        assertThat(salvo.getTaxaAtrasoHora()).isEqualByComparingTo("25.00");
+    }
+
+    @Test
+    void pedidoDeLocadoraComKmLivreNaoGuardaLimite() throws Exception {
+        Long id = criar(tokenAna, PEDIDO_PADRAO_RETIRADA, PEDIDO_PADRAO_DEVOLUCAO);
+        PedidoAluguel salvo = pedidos.findById(id).orElseThrow();
+        assertThat(salvo.getRegraCombustivel()).isEqualTo(RegraCombustivel.MESMO_NIVEL);
+        assertThat(salvo.getKmLimiteDia()).isNull();
+        assertThat(salvo.getValorKmExcedente()).isNull();
+        assertThat(salvo.getFranquiaSeguro()).isNull();
+        assertThat(salvo.getTaxaAtrasoHora()).isNull();
     }
 
     @Test

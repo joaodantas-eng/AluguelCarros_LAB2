@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,7 @@ import br.pucminas.aluguelcarros.contrato.ModeloContrato;
 import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PapelFuncionario;
+import br.pucminas.aluguelcarros.model.RegraCombustivel;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 import br.pucminas.aluguelcarros.seguranca.TokenService;
@@ -209,6 +212,141 @@ class ConfiguracoesIT {
 
         mvc.perform(comToken(get("/api/locadora/configuracoes"), tokenDono))
             .andExpect(jsonPath("$.exigirContrato").value(false));
+    }
+
+    // ===================== REGRAS DO ALUGUEL =====================
+
+    private static String regras(String combustivel, boolean kmLivre, String limite, String valorKm, String franquia,
+            String atraso) {
+        return ", \"regras\":{\"combustivel\":\"" + combustivel + "\",\"kmLivre\":" + kmLivre
+                + ",\"kmLimiteDia\":" + limite + ",\"valorKmExcedente\":" + valorKm
+                + ",\"franquiaSeguro\":" + franquia + ",\"taxaAtrasoHora\":" + atraso + "}";
+    }
+
+    @Test
+    void regrasComecamNoPadrao() throws Exception {
+        mvc.perform(comToken(get("/api/locadora/configuracoes"), tokenDono))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.regras.combustivel").value("MESMO_NIVEL"))
+            .andExpect(jsonPath("$.regras.kmLivre").value(true))
+            .andExpect(jsonPath("$.regras.kmLimiteDia").value((Object) null))
+            .andExpect(jsonPath("$.regras.valorKmExcedente").value((Object) null))
+            .andExpect(jsonPath("$.regras.franquiaSeguro").value((Object) null))
+            .andExpect(jsonPath("$.regras.taxaAtrasoHora").value((Object) null));
+    }
+
+    @Test
+    void donoSalvaAsRegrasEAVitrineMostra() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, regras("TANQUE_CHEIO", false, "200", "0.80", "2000", "25"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.regras.combustivel").value("TANQUE_CHEIO"))
+            .andExpect(jsonPath("$.regras.kmLivre").value(false))
+            .andExpect(jsonPath("$.regras.kmLimiteDia").value(200))
+            .andExpect(jsonPath("$.regras.valorKmExcedente").value(0.80))
+            .andExpect(jsonPath("$.regras.franquiaSeguro").value(2000.00))
+            .andExpect(jsonPath("$.regras.taxaAtrasoHora").value(25.00));
+
+        mvc.perform(get("/api/l/config-teste"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.regras.combustivel").value("TANQUE_CHEIO"))
+            .andExpect(jsonPath("$.regras.kmLivre").value(false))
+            .andExpect(jsonPath("$.regras.kmLimiteDia").value(200))
+            .andExpect(jsonPath("$.regras.valorKmExcedente").value(0.80))
+            .andExpect(jsonPath("$.regras.franquiaSeguro").value(2000.00))
+            .andExpect(jsonPath("$.regras.taxaAtrasoHora").value(25.00));
+
+        Locadora salva = locadoras.findById(locadora.getId()).orElseThrow();
+        assertThat(salva.getValorKmExcedente()).isEqualByComparingTo("0.80");
+        assertThat(salva.getValorKmExcedente().scale()).isEqualTo(2);
+    }
+
+    @Test
+    void kmLivreApagaLimiteEValor() throws Exception {
+        locadora.setKmLivre(false);
+        locadora.setKmLimiteDia(300);
+        locadora.setValorKmExcedente(new BigDecimal("1.00"));
+        locadoras.save(locadora);
+
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, regras("SEM_REGRA", true, "300", "1.00", "null", "null"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.regras.combustivel").value("SEM_REGRA"))
+            .andExpect(jsonPath("$.regras.kmLivre").value(true))
+            .andExpect(jsonPath("$.regras.kmLimiteDia").value((Object) null))
+            .andExpect(jsonPath("$.regras.valorKmExcedente").value((Object) null));
+    }
+
+    @Test
+    void limiteDeKmFicaEntre50E2000() throws Exception {
+        for (String limite : new String[] {"49", "2001", "0", "-10"}) {
+            mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                    .content(configJson("AZUL", "POR_PEDIDO", null, regras("MESMO_NIVEL", false, limite, "0.80", "null", "null"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("regras.kmLimiteDia: O limite de km por dia deve ficar entre 50 e 2000"));
+        }
+        for (String limite : new String[] {"50", "2000"}) {
+            mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                    .content(configJson("AZUL", "POR_PEDIDO", null, regras("MESMO_NIVEL", false, limite, "0", "null", "null"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.regras.kmLimiteDia").value(Integer.parseInt(limite)));
+        }
+    }
+
+    @Test
+    void kmComLimitePedeLimiteEValor() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, regras("MESMO_NIVEL", false, "null", "0.80", "null", "null"))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Informe o limite de km por dia"));
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, regras("MESMO_NIVEL", false, "200", "null", "null", "null"))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Informe o valor por km excedente"));
+    }
+
+    @Test
+    void valoresDasRegrasNaoPodemSerNegativos() throws Exception {
+        String[][] casos = {
+            {regras("MESMO_NIVEL", false, "200", "-0.01", "null", "null"), "regras.valorKmExcedente: O valor por km excedente não pode ser negativo"},
+            {regras("MESMO_NIVEL", true, "null", "null", "-1", "null"), "regras.franquiaSeguro: A franquia do seguro não pode ser negativa"},
+            {regras("MESMO_NIVEL", true, "null", "null", "null", "-5"), "regras.taxaAtrasoHora: A taxa por hora de atraso não pode ser negativa"},
+        };
+        for (String[] caso : casos) {
+            mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("AZUL", "POR_PEDIDO", null, caso[0])))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value(caso[1]));
+        }
+        // Zero vale
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, regras("MESMO_NIVEL", true, "null", "null", "0", "0"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.regras.franquiaSeguro").value(0))
+            .andExpect(jsonPath("$.regras.taxaAtrasoHora").value(0));
+    }
+
+    @Test
+    void combustivelForaDaListaOuFaltandoDa400() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, ", \"regras\":{\"kmLivre\":true}")))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("regras.combustivel: Escolha a regra de combustível"));
+    }
+
+    @Test
+    void regrasNulasNaRequisicaoNaoMudamNada() throws Exception {
+        locadora.setRegraCombustivel(RegraCombustivel.TANQUE_CHEIO);
+        locadora.setKmLivre(false);
+        locadora.setKmLimiteDia(300);
+        locadora.setValorKmExcedente(new BigDecimal("1.00"));
+        locadora.setFranquiaSeguro(new BigDecimal("900.00"));
+        locadoras.save(locadora);
+
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("AZUL", "POR_PEDIDO", null)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.regras.combustivel").value("TANQUE_CHEIO"))
+            .andExpect(jsonPath("$.regras.kmLimiteDia").value(300))
+            .andExpect(jsonPath("$.regras.franquiaSeguro").value(900.00));
     }
 
     private static MockHttpServletRequestBuilder comToken(MockHttpServletRequestBuilder requisicao, String token) {

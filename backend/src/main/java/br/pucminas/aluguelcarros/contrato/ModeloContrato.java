@@ -19,6 +19,7 @@ public final class ModeloContrato {
             "carro.marca", "carro.modelo", "carro.ano", "carro.cor", "carro.placa", "carro.numeroFrota",
             "pedido.numero", "pedido.retirada", "pedido.devolucao", "pedido.diarias", "pedido.valorDiaria",
             "pedido.total", "pedido.caucao", "pedido.itensIncluidos",
+            "regras.combustivel", "regras.km", "regras.franquia", "regras.atraso",
             "cliente.nome", "cliente.cpf", "cliente.endereco", "cliente.cnh", "cliente.rg",
             "contrato.codigo", "contrato.data");
 

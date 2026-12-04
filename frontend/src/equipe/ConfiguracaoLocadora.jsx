@@ -7,6 +7,7 @@ import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
 import LogoLocadora from '../ui/LogoLocadora'
 import { reduzirImagem } from '../utils/reduzirImagem'
+import { erroDasRegras, OPCOES_COMBUSTIVEL, regrasDoFormulario, regrasParaFormulario } from '../utils/regras'
 import {
   CODIGOS_DE_MODO,
   contadorDeRegras,
@@ -51,6 +52,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
     exigirContrato: configuracoes.exigirContrato,
     modeloContrato: configuracoes.modeloContrato || '',
   })
+  const [regras, setRegras] = useState(() => regrasParaFormulario(configuracoes.regras))
   const [cores, setCores] = useState([])
   const [erroCores, setErroCores] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -75,18 +77,31 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
     setSalvo(false)
   }
 
+  function alterarRegra(campo, valor) {
+    setRegras((atual) => ({ ...atual, [campo]: valor }))
+    setSalvo(false)
+  }
+
   const corEscolhida = cores.find((c) => c.codigo === dados.cor)
 
   async function salvar(evento) {
     evento.preventDefault()
+    const erroRegras = erroDasRegras(regras)
+    if (erroRegras) {
+      setErro(erroRegras)
+      setSalvo(false)
+      return
+    }
     setSalvando(true)
     setErro('')
     try {
       const salvas = await salvarConfiguracoes({
         ...dados,
         intervaloEntreAlugueisDias: Number(dados.intervaloEntreAlugueisDias),
+        regras: regrasDoFormulario(regras),
       })
       atualizarConfiguracoes(salvas)
+      setRegras(regrasParaFormulario(salvas.regras))
       setSalvo(true)
     } catch (e) {
       setErro(e.message)
@@ -240,10 +255,92 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
         </section>
 
         <section>
-          <h2 className="ac-form-secao">Regras de aluguel</h2>
+          <h2 className="ac-form-secao">Regras do aluguel</h2>
+          <p className="ac-campo-dica">
+            O cliente vê estas regras na página do carro e antes de enviar o pedido. Cada pedido guarda as regras do
+            dia em que foi feito: mudar aqui não muda os pedidos que já existem.
+          </p>
+
+          <fieldset className="ac-modos">
+            <legend className="ac-campo-rotulo">Combustível na devolução</legend>
+            {OPCOES_COMBUSTIVEL.map((opcao) => (
+              <label className={'ac-modo' + (regras.combustivel === opcao.codigo ? ' ac-modo-escolhido' : '')} key={opcao.codigo}>
+                <input
+                  type="radio"
+                  name="regraCombustivel"
+                  value={opcao.codigo}
+                  checked={regras.combustivel === opcao.codigo}
+                  onChange={() => alterarRegra('combustivel', opcao.codigo)}
+                />
+                <span>{opcao.nome}</span>
+              </label>
+            ))}
+          </fieldset>
+
+          <fieldset className="ac-modos">
+            <legend className="ac-campo-rotulo">Quilometragem</legend>
+            <label className={'ac-modo' + (regras.kmLivre ? ' ac-modo-escolhido' : '')}>
+              <input type="radio" name="kmLivre" value="livre" checked={regras.kmLivre} onChange={() => alterarRegra('kmLivre', true)} />
+              <span>Livre</span>
+            </label>
+            <label className={'ac-modo' + (!regras.kmLivre ? ' ac-modo-escolhido' : '')}>
+              <input type="radio" name="kmLivre" value="limite" checked={!regras.kmLivre} onChange={() => alterarRegra('kmLivre', false)} />
+              <span>Com limite por dia</span>
+            </label>
+          </fieldset>
+          {!regras.kmLivre && (
+            <div className="ac-form-grade">
+              <Campo
+                rotulo="Limite por dia (km)"
+                type="number"
+                inputMode="numeric"
+                min="50"
+                max="2000"
+                step="1"
+                value={regras.kmLimiteDia}
+                onChange={(e) => alterarRegra('kmLimiteDia', e.target.value)}
+                dica="De 50 a 2000 km."
+                required
+              />
+              <Campo
+                rotulo="Valor por km excedente (R$)"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                value={regras.valorKmExcedente}
+                onChange={(e) => alterarRegra('valorKmExcedente', e.target.value)}
+                required
+              />
+            </div>
+          )}
+
+          <div className="ac-form-grade">
+            <Campo
+              rotulo="Franquia do seguro (R$)"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={regras.franquiaSeguro}
+              onChange={(e) => alterarRegra('franquiaSeguro', e.target.value)}
+              dica="Deixe em branco se não houver."
+            />
+            <Campo
+              rotulo="Taxa por hora de atraso (R$)"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={regras.taxaAtrasoHora}
+              onChange={(e) => alterarRegra('taxaAtrasoHora', e.target.value)}
+              dica="Deixe em branco se não houver."
+            />
+          </div>
+
           <Campo
             como="textarea"
-            rotulo="Regras que o cliente vê antes de pedir"
+            rotulo="Outras regras que o cliente vê antes de pedir"
             value={dados.regrasAluguel}
             onChange={(e) => alterar('regrasAluguel', e.target.value)}
             maxLength={MAXIMO_REGRAS}

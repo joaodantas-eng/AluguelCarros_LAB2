@@ -1,5 +1,6 @@
 package br.pucminas.aluguelcarros.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -75,6 +76,25 @@ public class Locadora {
     @Column(columnDefinition = "text")
     private String modeloContrato;
 
+    // Regras claras do aluguel (combustível, km, franquia e atraso); com km livre, limite e valor ficam nulos
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private RegraCombustivel regraCombustivel = RegraCombustivel.MESMO_NIVEL;
+
+    @Column(nullable = false)
+    private boolean kmLivre = true;
+
+    private Integer kmLimiteDia;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valorKmExcedente;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal franquiaSeguro;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal taxaAtrasoHora;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -122,4 +142,22 @@ public class Locadora {
 
     public String getModeloContrato() { return modeloContrato; }
     public void setModeloContrato(String modeloContrato) { this.modeloContrato = modeloContrato; }
+
+    public RegraCombustivel getRegraCombustivel() { return regraCombustivel; }
+    public void setRegraCombustivel(RegraCombustivel regraCombustivel) { this.regraCombustivel = regraCombustivel; }
+
+    public boolean isKmLivre() { return kmLivre; }
+    public void setKmLivre(boolean kmLivre) { this.kmLivre = kmLivre; }
+
+    public Integer getKmLimiteDia() { return kmLimiteDia; }
+    public void setKmLimiteDia(Integer kmLimiteDia) { this.kmLimiteDia = kmLimiteDia; }
+
+    public BigDecimal getValorKmExcedente() { return valorKmExcedente; }
+    public void setValorKmExcedente(BigDecimal valorKmExcedente) { this.valorKmExcedente = valorKmExcedente; }
+
+    public BigDecimal getFranquiaSeguro() { return franquiaSeguro; }
+    public void setFranquiaSeguro(BigDecimal franquiaSeguro) { this.franquiaSeguro = franquiaSeguro; }
+
+    public BigDecimal getTaxaAtrasoHora() { return taxaAtrasoHora; }
+    public void setTaxaAtrasoHora(BigDecimal taxaAtrasoHora) { this.taxaAtrasoHora = taxaAtrasoHora; }
 }

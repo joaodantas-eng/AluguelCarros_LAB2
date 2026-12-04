@@ -34,6 +34,7 @@ import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.DocumentoExigido;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.RegraCombustivel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
@@ -138,6 +139,39 @@ class ContratoClienteIT {
         assertThat(texto).contains("Ana Souza").contains("QWE1R23").contains("R$ 1.234,56")
                 .contains("123.456.789-00").contains("12345678901").contains("Savassi");
         assertThat(texto).contains("Rua das Palmeiras Azuis, 4321");
+    }
+
+    // O contrato usa as regras gravadas no pedido, e não as atuais da locadora
+    @Test
+    void contratoTrazAsRegrasDoPedido() throws Exception {
+        pedido.setRegraCombustivel(RegraCombustivel.MESMO_NIVEL);
+        pedido.setKmLimiteDia(200);
+        pedido.setValorKmExcedente(new BigDecimal("0.80"));
+        pedido.setFranquiaSeguro(new BigDecimal("2000.00"));
+        pedido.setTaxaAtrasoHora(new BigDecimal("25.00"));
+        pedidos.save(pedido);
+        locadora.setRegraCombustivel(RegraCombustivel.TANQUE_CHEIO);
+        locadora.setTaxaAtrasoHora(new BigDecimal("99.00"));
+        locadoras.save(locadora);
+
+        byte[] pdf = mvc.perform(gerar(pedido.getId(), tokenAna, ENDERECO, CNH, RG))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsByteArray();
+        String texto = texto(pdf);
+        assertThat(texto).contains("Devolva com o mesmo nível de combustível")
+                .contains("Até 200 km por dia; acima disso, R$ 0,80 por km")
+                .contains("Franquia do seguro: R$ 2.000,00")
+                .contains("Atraso: R$ 25,00 por hora")
+                .doesNotContain("tanque cheio").doesNotContain("R$ 99,00");
+    }
+
+    @Test
+    void contratoDePedidoAntigoDizQueNaoHaRegra() throws Exception {
+        String texto = texto(mvc.perform(gerar(pedido.getId(), tokenAna, ENDERECO, CNH, RG))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsByteArray());
+        assertThat(texto).contains("Sem regra de combustível").contains("Quilometragem livre")
+                .contains("Sem franquia do seguro").contains("Sem taxa por hora de atraso");
     }
 
     @Test
