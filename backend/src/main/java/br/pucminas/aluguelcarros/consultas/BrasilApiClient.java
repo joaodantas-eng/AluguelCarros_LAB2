@@ -4,6 +4,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,8 @@ import br.pucminas.aluguelcarros.exception.ServicoExternoIndisponivelException;
 @Component
 public class BrasilApiClient {
 
+    private static final Logger log = LoggerFactory.getLogger(BrasilApiClient.class);
+
     private final RestClient http;
     private final CacheExpiravel cache;
 
@@ -34,7 +38,7 @@ public class BrasilApiClient {
             throw new RegraNegocioException("CEP inválido");
         }
         return cache.obter("cep:" + cep, () -> {
-            Map<String, Object> d = buscar("/cep/v2/{cep}", cep, "CEP não encontrado");
+            Map<String, Object> d = buscar("CEP", "/cep/v2/{cep}", cep, "CEP não encontrado");
             return new EnderecoResponse(cep, texto(d.get("street")), texto(d.get("neighborhood")),
                     texto(d.get("city")), texto(d.get("state")));
         });
@@ -46,17 +50,19 @@ public class BrasilApiClient {
             throw new RegraNegocioException("CNPJ inválido");
         }
         return cache.obter("cnpj:" + cnpj, () -> {
-            Map<String, Object> d = buscar("/cnpj/v1/{cnpj}", cnpj, "CNPJ não encontrado");
+            Map<String, Object> d = buscar("CNPJ", "/cnpj/v1/{cnpj}", cnpj, "CNPJ não encontrado");
             return new EmpresaResponse(cnpj, texto(d.get("razao_social")), texto(d.get("nome_fantasia")),
                     endereco(d));
         });
     }
 
-    private Map<String, Object> buscar(String caminho, String valor, String mensagemNaoEncontrado) {
+    // servico: "CEP" ou "CNPJ", só para o log (o valor consultado nunca vai para o log)
+    private Map<String, Object> buscar(String servico, String caminho, String valor, String mensagemNaoEncontrado) {
         try {
             Map<String, Object> corpo = http.get().uri(caminho, valor).retrieve()
                     .body(new ParameterizedTypeReference<Map<String, Object>>() { });
             if (corpo == null) {
+                FalhaDeConsulta.registrar(log, servico, "corpo vazio");
                 throw new ServicoExternoIndisponivelException(null);
             }
             return corpo;
@@ -64,8 +70,10 @@ public class BrasilApiClient {
             if (e.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
                 throw new NaoEncontradoException(mensagemNaoEncontrado);
             }
+            FalhaDeConsulta.registrar(log, servico, e.getStatusCode().value());
             throw new ServicoExternoIndisponivelException(e);
         } catch (RestClientException e) {
+            FalhaDeConsulta.registrar(log, servico, e);
             throw new ServicoExternoIndisponivelException(e);
         }
     }

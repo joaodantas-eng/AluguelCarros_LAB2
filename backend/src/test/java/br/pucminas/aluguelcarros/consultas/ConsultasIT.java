@@ -16,6 +16,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -42,6 +45,7 @@ import br.pucminas.aluguelcarros.seguranca.TokenService;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@ExtendWith(OutputCaptureExtension.class)
 class ConsultasIT {
 
     /** Resposta pronta do servidor falso: status e corpo JSON por caminho. */
@@ -200,6 +204,27 @@ class ConsultasIT {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].nome").value("Uno"));
         assertThat(CHAMADAS.get("/fipe/cars/brands/77/models")).hasValue(2);
+    }
+
+    @Test
+    void falhasDasConsultasVaoParaOLogEmWarnSemDadoPessoal(CapturedOutput saida) throws Exception {
+        RESPOSTAS.put("/fipe/cars/brands/88/models", new Resposta(500, "{}"));
+        RESPOSTAS.put("/brasilapi/cep/v2/30130099", new Resposta(502, "{}"));
+        RESPOSTAS.put("/brasilapi/cnpj/v1/19131243000197", new Resposta(429, "{}"));
+
+        mvc.perform(comToken(get("/api/locadora/consultas/fipe/marcas/88/modelos"), tokenDono))
+            .andExpect(status().isServiceUnavailable());
+        mvc.perform(comToken(get("/api/locadora/consultas/cep/30130099"), tokenDono))
+            .andExpect(status().isServiceUnavailable());
+        mvc.perform(comToken(get("/api/locadora/consultas/cnpj/19131243000197"), tokenDono))
+            .andExpect(status().isServiceUnavailable());
+
+        assertThat(saida.getOut()).contains("WARN")
+                .contains("Consulta externa falhou: servico=FIPE status=500")
+                .contains("Consulta externa falhou: servico=CEP status=502")
+                .contains("Consulta externa falhou: servico=CNPJ status=429")
+                .doesNotContain("30130099")
+                .doesNotContain("19131243000197");
     }
 
     @Test

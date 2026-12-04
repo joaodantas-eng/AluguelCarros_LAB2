@@ -37,6 +37,7 @@ import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.regras.Cpf;
 import br.pucminas.aluguelcarros.regras.Ocupacao;
 import br.pucminas.aluguelcarros.regras.RegrasAluguel;
+import br.pucminas.aluguelcarros.regras.Senha;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
@@ -52,7 +53,6 @@ public class VitrineService {
             StatusPedido.EM_ANALISE, StatusPedido.APROVADO, StatusPedido.RETIRADO, StatusPedido.DEVOLVIDO);
 
     private static final int MAIS_ALUGADOS = 3;
-    private static final int SENHA_MINIMA = 6;
     private static final String CPF_REPETIDO = "Já existe uma conta com este CPF";
 
     private final LocadoraRepository locadoras;
@@ -193,9 +193,7 @@ public class VitrineService {
         if (celular.length() < 10 || celular.length() > 11) {
             throw new RegraNegocioException("Celular deve ter DDD e número (10 ou 11 dígitos)");
         }
-        if (dados.senha().length() < SENHA_MINIMA) {
-            throw new RegraNegocioException("A senha precisa ter pelo menos 6 caracteres");
-        }
+        Senha.conferirNova(dados.senha());
         if (clientes.existsByLocadoraIdAndCpf(locadora.getId(), cpf)) {
             throw new RegraNegocioException(CPF_REPETIDO);
         }

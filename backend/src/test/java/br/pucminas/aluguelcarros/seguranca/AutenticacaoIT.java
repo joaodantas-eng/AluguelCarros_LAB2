@@ -3,6 +3,7 @@ package br.pucminas.aluguelcarros.seguranca;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,7 +21,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.jayway.jsonpath.JsonPath;
 
 import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.Funcionario;
@@ -47,6 +52,7 @@ class AutenticacaoIT {
     @Autowired TokenService tokens;
     @Autowired RelogioDeTeste relogio;
     @Autowired JwtDecoder decoder;
+    @Autowired LimiteDeTentativas limite;
 
     Locadora locadoraA;
     Locadora locadoraB;
@@ -69,9 +75,15 @@ class AutenticacaoIT {
         donoA = funcionarios.save(donoA);
     }
 
+    @BeforeEach
+    void zerarTentativas() {
+        limite.limpar();
+    }
+
     @AfterEach
     void relogioNormal() {
         relogio.voltarAoNormal();
+        limite.limpar();
     }
 
     @Test
@@ -256,6 +268,218 @@ class AutenticacaoIT {
         assertThat(logado.locadoraId()).isEqualTo(locadoraA.getId());
         assertThat(logado.perfil()).isEqualTo("DONO");
         assertThat(logado.slug()).isEqualTo("locadora-a");
+    }
+
+    // ===================== LIMITE DE TENTATIVAS =====================
+
+    private static final String MUITAS_TENTATIVAS = "Muitas tentativas. Espere 15 minutos e tente de novo.";
+
+    @Test
+    void sextaTentativaErradaDa429() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.0.1"))
+                .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.0.1"))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(jsonPath("$.mensagem").value(MUITAS_TENTATIVAS));
+        // Bloqueada, a conta não entra nem com a senha certa
+        mvc.perform(doIp(loginDeCliente("12345678900", SENHA), "10.0.0.1"))
+            .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void bloqueioAcabaDepoisDeQuinzeMinutos() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.0.2"));
+        }
+        mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.0.2"))
+            .andExpect(status().isTooManyRequests());
+
+        relogio.deslocar(Duration.ofMinutes(15));
+
+        mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.0.2"))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(doIp(loginDeCliente("12345678900", SENHA), "10.0.0.2"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void tentativasDuranteOBloqueioNaoAumentamOPrazo() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.0.3"));
+        }
+        relogio.deslocar(Duration.ofMinutes(10));
+        mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.0.3"))
+            .andExpect(status().isTooManyRequests());
+
+        relogio.deslocar(Duration.ofMinutes(15));
+        mvc.perform(doIp(loginDeCliente("12345678900", SENHA), "10.0.0.3"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void contaBloqueadaValeParaQualquerIp() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.1." + i))
+                .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(doIp(loginDeCliente("12345678900", SENHA), "10.0.1.99"))
+            .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void ipBloqueadoValeParaQualquerConta() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(doIp(loginDeCliente("1234567890" + i, "errada"), "10.0.0.4"))
+                .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(doIp(loginDeCliente("12345678900", SENHA), "10.0.0.4"))
+            .andExpect(status().isTooManyRequests());
+        // De outro IP, a conta (que não errou) entra
+        mvc.perform(doIp(loginDeCliente("12345678900", SENHA), "10.0.0.5"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void loginCertoZeraOContadorDaConta() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.2.1"))
+                .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(doIp(loginDeCliente("12345678900", SENHA), "10.0.2.1"))
+            .andExpect(status().isOk());
+        // Sem zerar, a conta já estaria com 9 erros e bloqueada
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.2.2"))
+                .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.2.2"))
+            .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void equipeTambemTemLimitePorEmailEmQualquerCaixa() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            String email = i % 2 == 0 ? "alice@locadora-a.com" : "ALICE@Locadora-A.com";
+            mvc.perform(doIp(post("/api/equipe/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(loginEquipe(email, "errada")), "10.0.3." + i))
+                .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(doIp(post("/api/equipe/login").contentType(MediaType.APPLICATION_JSON)
+                .content(loginEquipe("alice@locadora-a.com", SENHA)), "10.0.3.9"))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(jsonPath("$.mensagem").value(MUITAS_TENTATIVAS));
+    }
+
+    // ===================== E-MAIL DA EQUIPE =====================
+
+    @Test
+    void equipeEntraComEmailEmMaiusculas() throws Exception {
+        Funcionario atendente = new Funcionario();
+        atendente.setNome("Equipe");
+        atendente.setEmail("equipe@estrela.com");
+        atendente.setPapel(PapelFuncionario.ATENDENTE);
+        atendente.setSenha(encoder.encode(SENHA));
+        atendente.setLocadora(locadoraA);
+        funcionarios.save(atendente);
+
+        mvc.perform(post("/api/equipe/login").contentType(MediaType.APPLICATION_JSON)
+                .content(loginEquipe("  Equipe@Estrela.com ", SENHA)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.perfil").value("ATENDENTE"));
+    }
+
+    // ===================== TROCA DE SENHA =====================
+
+    @Test
+    void tokenAntigoDa401DepoisDaTrocaDeSenhaEONovoVale() throws Exception {
+        // O token antigo é de 2 s atrás: o iat tem precisão de segundos
+        relogio.deslocar(Duration.ofSeconds(-2));
+        String antigo = tokens.gerar(clienteA);
+        relogio.voltarAoNormal();
+        mvc.perform(get("/api/cliente/perfil").header("Authorization", "Bearer " + antigo))
+            .andExpect(status().isOk());
+
+        MvcResult resultado = mvc.perform(put("/api/cliente/perfil").header("Authorization", "Bearer " + antigo)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaNova\":\"novaSenha1\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.token").isNotEmpty())
+            .andReturn();
+        String novo = JsonPath.read(resultado.getResponse().getContentAsString(), "$.token");
+
+        mvc.perform(get("/api/cliente/perfil").header("Authorization", "Bearer " + antigo))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.mensagem").isNotEmpty());
+        mvc.perform(get("/api/cliente/perfil").header("Authorization", "Bearer " + novo))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/l/locadora-a/login").contentType(MediaType.APPLICATION_JSON)
+                .content(loginCliente("12345678900", "novaSenha1")))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void alterarSoOsDadosNaoDerrubaOTokenNemDevolveOutro() throws Exception {
+        relogio.deslocar(Duration.ofSeconds(-2));
+        String token = tokens.gerar(clienteA);
+        relogio.voltarAoNormal();
+
+        mvc.perform(put("/api/cliente/perfil").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"Ana Maria\",\"celular\":\"31988887777\",\"senhaNova\":\"\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.token").doesNotExist());
+        mvc.perform(get("/api/cliente/perfil").header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk());
+    }
+
+    // ===================== SENHA DE ATÉ 72 BYTES =====================
+
+    private static final String SENHA_73_BYTES = "é".repeat(36) + "a"; // 37 caracteres, 73 bytes em UTF-8
+    private static final String SENHA_72_BYTES = "é".repeat(36);
+
+    @Test
+    void cadastroComSenhaDe73BytesDa400() throws Exception {
+        mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                .content(cadastro("52998224725", SENHA_73_BYTES)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A senha pode ter no máximo 72 caracteres"));
+        mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                .content(cadastro("52998224725", SENHA_72_BYTES)))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void trocaDeSenhaComSenhaDe73BytesDa400() throws Exception {
+        mvc.perform(put("/api/cliente/perfil").header("Authorization", "Bearer " + tokens.gerar(clienteA))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaNova\":\"" + SENHA_73_BYTES + "\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A senha pode ter no máximo 72 caracteres"));
+    }
+
+    @Test
+    void senhaDeMaisDe72CaracteresTambemDaAMesmaMensagem() throws Exception {
+        mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                .content(cadastro("52998224725", "a".repeat(80))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A senha pode ter no máximo 72 caracteres"));
+    }
+
+    private MockHttpServletRequestBuilder loginDeCliente(String cpf, String senha) {
+        return post("/api/l/locadora-a/login").contentType(MediaType.APPLICATION_JSON).content(loginCliente(cpf, senha));
+    }
+
+    private static MockHttpServletRequestBuilder doIp(MockHttpServletRequestBuilder requisicao, String ip) {
+        return requisicao.with(r -> {
+            r.setRemoteAddr(ip);
+            return r;
+        });
+    }
+
+    private static String cadastro(String cpf, String senha) {
+        return "{\"nome\":\"Carla\",\"cpf\":\"" + cpf + "\",\"celular\":\"31977776666\",\"senha\":\"" + senha + "\"}";
     }
 
     private static Locadora locadora(String nome, String slug, String cnpj) {

@@ -4,17 +4,22 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import br.pucminas.aluguelcarros.exception.ServicoExternoIndisponivelException;
 
 /** Consulta a tabela FIPE (parallelum, API v2) para carros, com cache por caminho. */
 @Component
 public class FipeClient {
+
+    private static final Logger log = LoggerFactory.getLogger(FipeClient.class);
 
     private final RestClient http;
     private final CacheExpiravel cache;
@@ -59,10 +64,15 @@ public class FipeClient {
         try {
             T corpo = http.get().uri(caminho, (Object[]) variaveis).retrieve().body(tipo);
             if (corpo == null) {
+                FalhaDeConsulta.registrar(log, "FIPE", "corpo vazio");
                 throw new ServicoExternoIndisponivelException(null);
             }
             return corpo;
+        } catch (RestClientResponseException e) {
+            FalhaDeConsulta.registrar(log, "FIPE", e.getStatusCode().value());
+            throw new ServicoExternoIndisponivelException(e);
         } catch (RestClientException e) {
+            FalhaDeConsulta.registrar(log, "FIPE", e);
             throw new ServicoExternoIndisponivelException(e);
         }
     }

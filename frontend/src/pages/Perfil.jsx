@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { atualizarPerfil, buscarPerfil, excluirConta, sair } from '../services/api'
+import { atualizarPerfil, buscarPerfil, excluirConta, sair, sessaoSalva } from '../services/api'
 import { useDatasDaVitrine, useLocadora } from '../vitrine/contexto'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -67,6 +67,8 @@ function Perfil({ setSessao }) {
     setOcupado(trocandoSenha ? 'senha' : 'dados')
     try {
       const atualizado = await atualizarPerfil({ nome, celular, senhaNova: trocandoSenha ? senhaNova : '' })
+      // Com a senha trocada, o api.js já guardou o token novo; o App passa a usar a sessão atualizada
+      if (atualizado.token) setSessao(sessaoSalva())
       setPerfil(atualizado)
       setNome(atualizado.nome)
       setCelular(formatarCelular(atualizado.celular))

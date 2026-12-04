@@ -210,8 +210,14 @@ export function buscarPerfil() {
   return requisicao('/cliente/perfil')
 }
 
-export function atualizarPerfil(dados) {
-  return requisicao('/cliente/perfil', 'PUT', dados)
+// Trocar a senha derruba os tokens antigos: a resposta traz um token novo, que passa a ser o da sessão
+export async function atualizarPerfil(dados) {
+  const perfil = await requisicao('/cliente/perfil', 'PUT', dados)
+  const sessao = sessaoSalva()
+  if (perfil && perfil.token && sessao) {
+    salvarSessao({ ...sessao, token: perfil.token })
+  }
+  return perfil
 }
 
 export function excluirConta() {

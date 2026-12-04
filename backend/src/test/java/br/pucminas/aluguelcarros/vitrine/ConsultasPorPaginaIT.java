@@ -135,6 +135,8 @@ class ConsultasPorPaginaIT {
     void listaDePedidosDaEquipeNaoCresceComOsPedidos() throws Exception {
         List<Automovel> carros = criarCarros(3);
         criarPedidos(carros, 3);
+        // A primeira leitura do token põe no cache a hora da troca de senha (ValidadorDeSessao); fora da medida
+        chamar(get("/api/locadora/pedidos").param("size", "50").header("Authorization", "Bearer " + tokenDono));
         long comTres = comandosDe(() -> chamar(get("/api/locadora/pedidos").param("size", "50")
                 .header("Authorization", "Bearer " + tokenDono)));
 

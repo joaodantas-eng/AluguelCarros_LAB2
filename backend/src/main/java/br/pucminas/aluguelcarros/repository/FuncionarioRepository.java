@@ -3,12 +3,16 @@ package br.pucminas.aluguelcarros.repository;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import br.pucminas.aluguelcarros.model.Funcionario;
 
 public interface FuncionarioRepository extends JpaRepository<Funcionario, Long> {
 
-    Optional<Funcionario> findByEmail(String email);
+    // O e-mail da equipe vale em qualquer caixa: compara em minúsculas (quem chama passa já em minúsculas)
+    @Query("select f from Funcionario f where lower(f.email) = :emailMinusculo")
+    Optional<Funcionario> buscarPorEmail(@Param("emailMinusculo") String emailMinusculo);
 
     Optional<Funcionario> findByIdAndLocadoraId(Long id, Long locadoraId);
 }

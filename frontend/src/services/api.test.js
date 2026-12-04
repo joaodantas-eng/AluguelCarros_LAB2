@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { sair } from './api'
+import { atualizarPerfil, sair, sessaoSalva } from './api'
 
 // Ambiente de teste sem navegador: um localStorage de mentira
 function falsoLocalStorage(inicial) {
@@ -39,5 +39,34 @@ describe('sair', () => {
   test('apaga a sessão e todas as chaves de contrato lembradas, e só elas', () => {
     sair()
     expect(Object.keys(localStorage)).toEqual(['outra'])
+  })
+})
+
+describe('atualizarPerfil', () => {
+  const SESSAO = { token: 'antigo', nome: 'Ana', perfil: 'CLIENTE', slug: 'estrela' }
+
+  function responder(corpo) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => corpo })),
+    )
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', falsoLocalStorage({ sessao: JSON.stringify(SESSAO) }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('depois da troca de senha guarda o token novo e mantém o resto da sessão', async () => {
+    responder({ nome: 'Ana', cpf: '1', celular: '2', situacao: 'APROVADO', token: 'novo' })
+    await atualizarPerfil({ nome: 'Ana', celular: '2', senhaNova: 'outra123' })
+    expect(sessaoSalva()).toEqual({ ...SESSAO, token: 'novo' })
+    expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer antigo')
+  })
+
+  test('sem troca de senha a sessão fica como estava', async () => {
+    responder({ nome: 'Ana', cpf: '1', celular: '2', situacao: 'APROVADO' })
+    await atualizarPerfil({ nome: 'Ana', celular: '2', senhaNova: '' })
+    expect(sessaoSalva()).toEqual(SESSAO)
   })
 })

@@ -8,5 +8,6 @@ public record CadastroClienteRequest(
         @NotBlank @Size(max = 255, message = "O nome pode ter no máximo 255 caracteres") String nome,
         @NotBlank String cpf,
         @NotBlank String celular,
-        @NotBlank @Size(max = 72, message = "A senha pode ter no máximo 72 caracteres") String senha) {
+        // O tamanho da senha (mínimo e máximo de 72 bytes) é conferido no serviço (regras/Senha)
+        @NotBlank String senha) {
 }

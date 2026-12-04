@@ -1,5 +1,7 @@
 package br.pucminas.aluguelcarros.cliente;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -11,9 +13,12 @@ import br.pucminas.aluguelcarros.contrato.ContratoService;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.StatusPedido;
+import br.pucminas.aluguelcarros.regras.Senha;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
+import br.pucminas.aluguelcarros.seguranca.TokenService;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
+import br.pucminas.aluguelcarros.seguranca.ValidadorDeSessao;
 
 /** Perfil do cliente logado: ver, alterar e excluir a conta. */
 @Service
@@ -23,19 +28,23 @@ public class PerfilClienteService {
     private static final Set<StatusPedido> EM_ANDAMENTO = EnumSet.of(
             StatusPedido.EM_ANALISE, StatusPedido.APROVADO, StatusPedido.RETIRADO);
 
-    private static final int SENHA_MINIMA = 6;
-
     private final ClienteRepository clientes;
     private final PedidoRepository pedidos;
     private final ContratoService contratos;
     private final PasswordEncoder encoder;
+    private final TokenService tokens;
+    private final ValidadorDeSessao sessoes;
+    private final Clock relogio;
 
     public PerfilClienteService(ClienteRepository clientes, PedidoRepository pedidos, ContratoService contratos,
-            PasswordEncoder encoder) {
+            PasswordEncoder encoder, TokenService tokens, ValidadorDeSessao sessoes, Clock relogio) {
         this.clientes = clientes;
         this.pedidos = pedidos;
         this.contratos = contratos;
         this.encoder = encoder;
+        this.tokens = tokens;
+        this.sessoes = sessoes;
+        this.relogio = relogio;
     }
 
     @Transactional(readOnly = true)
@@ -55,15 +64,20 @@ public class PerfilClienteService {
         }
         // Senha nova vazia ou ausente = mantém a atual
         String senhaNova = dados.senhaNova();
-        if (senhaNova != null && !senhaNova.isEmpty()) {
-            if (senhaNova.length() < SENHA_MINIMA) {
-                throw new RegraNegocioException("A senha precisa ter pelo menos 6 caracteres");
-            }
-            cliente.setSenha(encoder.encode(senhaNova));
+        boolean trocouSenha = senhaNova != null && !senhaNova.isEmpty();
+        if (trocouSenha) {
+            Senha.conferirNova(senhaNova);
         }
         cliente.setNome(dados.nome().trim());
         cliente.setCelular(celular);
-        return PerfilResponse.de(cliente);
+        if (!trocouSenha) {
+            return PerfilResponse.de(cliente);
+        }
+        // A troca derruba os tokens antigos (inclusive o desta requisição): a resposta leva um novo,
+        // gerado depois da hora da troca, para a pessoa continuar logada neste aparelho
+        cliente.trocarSenha(encoder.encode(senhaNova), LocalDateTime.now(relogio));
+        sessoes.senhaTrocada(cliente);
+        return PerfilResponse.de(cliente, tokens.gerar(cliente));
     }
 
     /**

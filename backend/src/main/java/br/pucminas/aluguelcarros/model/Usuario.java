@@ -1,5 +1,7 @@
 package br.pucminas.aluguelcarros.model;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -34,6 +36,10 @@ public abstract class Usuario {
     @Column(nullable = false)
     private String senha;
 
+    // Hora da última troca de senha (nulo = nunca trocou). Token emitido antes dela não vale.
+    @Column(name = "senha_alterada_em")
+    private LocalDateTime senhaAlteradaEm;
+
     // Todo usuário pertence a uma locadora
     @ManyToOne(optional = false)
     @JoinColumn(name = "locadora_id")
@@ -50,6 +56,14 @@ public abstract class Usuario {
 
     public String getSenha() { return senha; }
     public void setSenha(String senha) { this.senha = senha; }
+
+    public LocalDateTime getSenhaAlteradaEm() { return senhaAlteradaEm; }
+
+    /** Grava a senha nova (já criptografada) e a hora da troca, que derruba os tokens antigos. */
+    public void trocarSenha(String senhaCriptografada, LocalDateTime agora) {
+        this.senha = senhaCriptografada;
+        this.senhaAlteradaEm = agora;
+    }
 
     public Locadora getLocadora() { return locadora; }
     public void setLocadora(Locadora locadora) { this.locadora = locadora; }

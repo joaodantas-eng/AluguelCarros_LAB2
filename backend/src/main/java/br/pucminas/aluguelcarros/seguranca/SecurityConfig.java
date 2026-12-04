@@ -119,14 +119,16 @@ public class SecurityConfig {
         return NimbusJwtEncoder.withSecretKey(chaveJwt).algorithm(MacAlgorithm.HS256).build();
     }
 
-    // A validade (exp) é conferida pelo mesmo relógio que gera o token
+    // A validade (exp) é conferida pelo mesmo relógio que gera o token; depois, se a senha não foi
+    // trocada depois da emissão (ValidadorDeSessao)
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey chaveJwt, Clock relogio) {
+    public JwtDecoder jwtDecoder(SecretKey chaveJwt, Clock relogio, ValidadorDeSessao validadorDeSessao) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(chaveJwt).macAlgorithm(MacAlgorithm.HS256).build();
         JwtTimestampValidator validade = new JwtTimestampValidator(Duration.ZERO);
         validade.setClock(relogio);
         validade.setAllowEmptyExpiryClaim(false);
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validade, JwtTypeValidator.jwt()));
+        decoder.setJwtValidator(
+                new DelegatingOAuth2TokenValidator<>(validade, JwtTypeValidator.jwt(), validadorDeSessao));
         return decoder;
     }
 
