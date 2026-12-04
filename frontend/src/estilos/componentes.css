@@ -1943,6 +1943,37 @@ a.ac-lista-item:hover {
   text-decoration: none;
 }
 
+/* No celular o botão "Minha conta" fica só com o ícone (44 x 44); o texto continua para o leitor de tela */
+.ac-equipe-topo-rotulo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  .ac-equipe-topo {
+    gap: 8px;
+  }
+
+  .ac-equipe-topo-botao:has(.ac-equipe-topo-rotulo) {
+    width: 44px;
+    padding: 0;
+  }
+}
+
+@media (min-width: 600px) {
+  .ac-equipe-topo-rotulo {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
 .ac-equipe-topo-texto {
   flex: 1;
   min-width: 0;

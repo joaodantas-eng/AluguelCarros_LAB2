@@ -86,9 +86,9 @@ function LayoutEquipe({ sessao, setSessao }) {
           <b>{nome || 'Área da equipe'}</b>
           <span>{nome ? 'Área da equipe · ' + sessao.nome : sessao.nome}</span>
         </div>
-        <Botao como={Link} to="/equipe/conta" variante="fantasma" className="ac-equipe-topo-botao">
+        <Botao como={Link} to="/equipe/conta" aria-label="Minha conta" variante="fantasma" className="ac-equipe-topo-botao">
           <Icone nome="usuario" tamanho={18} />
-          Minha conta
+          <span className="ac-equipe-topo-rotulo">Minha conta</span>
         </Botao>
         <Botao variante="fantasma" className="ac-equipe-topo-botao" onClick={handleSair}>
           <Icone nome="sair" tamanho={18} />
