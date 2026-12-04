@@ -23,11 +23,18 @@ describe('navegacaoDaEquipe', () => {
       'Frota',
       'Equipe',
       'Locadora',
+      'Minha conta',
     ])
   })
 
-  it('o atendente não vê Equipe nem Locadora, mas vê Contratos', () => {
-    expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual(['Pedidos', 'Contratos', 'Clientes', 'Frota'])
+  it('o atendente não vê Equipe nem Locadora, mas vê Contratos e Minha conta', () => {
+    expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual([
+      'Pedidos',
+      'Contratos',
+      'Clientes',
+      'Frota',
+      'Minha conta',
+    ])
   })
 
   it('cada item aponta para a rota da equipe', () => {
@@ -38,6 +45,7 @@ describe('navegacaoDaEquipe', () => {
       '/equipe/frota',
       '/equipe/equipe',
       '/equipe/locadora',
+      '/equipe/conta',
     ])
   })
 })
@@ -74,7 +82,7 @@ describe('podeGerarSenhaProvisoria', () => {
     expect(podeGerarSenhaProvisoria({ papel: 'ATENDENTE', ativo: false })).toBe(true)
   })
 
-  it('nunca para o dono (ele troca a própria senha em Meu perfil)', () => {
+  it('nunca para o dono (ele troca a própria senha em Minha conta)', () => {
     expect(podeGerarSenhaProvisoria({ papel: 'DONO', ativo: true })).toBe(false)
   })
 })

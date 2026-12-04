@@ -11,9 +11,10 @@ const NAVEGACAO = [
   { rotulo: 'Frota', icone: 'chave', para: '/equipe/frota' },
   { rotulo: 'Equipe', icone: 'equipe', para: '/equipe/equipe', soDono: true },
   { rotulo: 'Locadora', icone: 'loja', para: '/equipe/locadora', soDono: true },
+  { rotulo: 'Minha conta', icone: 'usuario', para: '/equipe/conta' },
 ]
 
-// Itens da navegação da equipe: "Equipe" e "Locadora" só para o dono
+// Itens da navegação da equipe: "Equipe" e "Locadora" só para o dono; "Minha conta" para os dois
 export function navegacaoDaEquipe(perfil) {
   return NAVEGACAO.filter((item) => !item.soDono || perfil === 'DONO')
 }
@@ -96,7 +97,7 @@ export function acaoDoMembro(membro) {
   }
 }
 
-// O botão "Gerar senha provisória" da tela Equipe: só para atendente (o dono troca a própria senha em Meu perfil)
+// O botão "Gerar senha provisória" da tela Equipe: só para atendente (o dono troca a própria senha em Minha conta)
 export function podeGerarSenhaProvisoria(membro) {
   return membro.papel === 'ATENDENTE'
 }

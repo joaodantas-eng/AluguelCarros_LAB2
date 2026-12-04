@@ -383,7 +383,7 @@ class EquipeIT {
         String hashAntes = funcionarios.findById(donoA.getId()).orElseThrow().getSenha();
         mvc.perform(comToken(post(senhaDoMembro(donoA)), donoA))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.mensagem").value("Use Meu perfil para trocar a sua senha"));
+            .andExpect(jsonPath("$.mensagem").value("Use Minha conta para trocar a sua senha"));
         assertThat(funcionarios.findById(donoA.getId()).orElseThrow().getSenha()).isEqualTo(hashAntes);
     }
 

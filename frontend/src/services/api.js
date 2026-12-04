@@ -348,6 +348,24 @@ export function gerarSenhaProvisoriaDoAtendente(id) {
   return requisicao('/locadora/equipe/' + id + '/senha-provisoria', 'POST')
 }
 
+// ===================== EQUIPE: MINHA CONTA (dono e atendente) =====================
+
+// { nome, email, papel }
+export function minhaConta() {
+  return requisicao('/locadora/conta')
+}
+
+// dados: { senhaAtual, senhaNova }. A troca derruba os tokens antigos: a resposta traz o token novo,
+// que passa a ser o da sessão (a pessoa continua logada neste aparelho; as outras sessões caem).
+export async function trocarSenhaDaConta(dados) {
+  const resposta = await requisicao('/locadora/conta/senha', 'PUT', dados)
+  const sessao = sessaoSalva()
+  if (resposta && resposta.token && sessao) {
+    salvarSessao({ ...sessao, token: resposta.token })
+  }
+  return resposta
+}
+
 // ===================== EQUIPE: FROTA =====================
 
 export function automoveisDaLocadora(page = 0) {

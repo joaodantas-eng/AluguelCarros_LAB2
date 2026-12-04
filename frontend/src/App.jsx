@@ -22,6 +22,7 @@ import LayoutEquipe from './equipe/LayoutEquipe'
 import ConfiguracaoLocadora from './equipe/ConfiguracaoLocadora'
 import Contratos from './equipe/Contratos'
 import Equipe from './equipe/Equipe'
+import MinhaConta from './equipe/MinhaConta'
 
 // Página de revisão visual dos componentes: só existe em desenvolvimento (fica fora do build)
 const PaginaComponentes = import.meta.env.DEV ? lazy(() => import('./dev/PaginaComponentes')) : null
@@ -132,6 +133,7 @@ function App() {
         <Route path="contratos" element={<Contratos />} />
         <Route path="clientes" element={<Clientes />} />
         <Route path="frota" element={<Frota />} />
+        <Route path="conta" element={<MinhaConta setSessao={setSessao} />} />
         {/* Só o dono; o atendente que abrir estas rotas vai para os pedidos */}
         <Route path="equipe" element={<Equipe />} />
         <Route path="locadora" element={<ConfiguracaoLocadora />} />

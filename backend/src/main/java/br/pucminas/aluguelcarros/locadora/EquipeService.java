@@ -114,14 +114,14 @@ public class EquipeService {
     /**
      * Senha provisória para um atendente da própria locadora que esqueceu a dele: as mesmas regras da
      * do cliente (SenhaProvisoria, sai só na resposta, nunca em log) e derruba as sessões dele.
-     * O dono troca a própria senha em Meu perfil.
+     * O dono troca a própria senha em Minha conta.
      */
     @Transactional
     public SenhaProvisoriaResponse gerarSenhaProvisoria(Long locadoraId, Long funcionarioId) {
         Funcionario funcionario = funcionarios.findByIdAndLocadoraId(funcionarioId, locadoraId)
                 .orElseThrow(() -> new NaoEncontradoException("Pessoa da equipe não encontrada"));
         if (funcionario.getPapel() != PapelFuncionario.ATENDENTE) {
-            throw new RegraNegocioException("Use Meu perfil para trocar a sua senha");
+            throw new RegraNegocioException("Use Minha conta para trocar a sua senha");
         }
         String senha = SenhaProvisoria.gerar();
         funcionario.trocarPorSenhaProvisoria(encoder.encode(senha), LocalDateTime.now(relogio));
