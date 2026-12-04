@@ -17,12 +17,17 @@ Em aberto: nenhuma.
 
 ## Antes de produção
 
-- Limite de tentativas de login por IP e por conta (`/api/l/{slug}/login`, `/api/equipe/login`).
-- Senha acentuada com mais de 72 bytes dá erro 500. Correção: checar `getBytes(UTF_8).length > 72` antes do BCrypt, em `VitrineService` e `PerfilClienteService`.
-- O token continua válido depois de trocar a senha ou de excluir a conta.
-- O e-mail da equipe não é guardado em minúsculas. Normalizar no login e no cadastro de equipe.
+Resolvido nas melhorias rápidas (dezembro de 2026):
+
+- ~~Limite de tentativas de login por IP e por conta~~ Resolvido: 5 falhas em 15 minutos, com resposta 429.
+- ~~Senha acentuada com mais de 72 bytes dava erro 500~~ Resolvido: a senha é conferida em bytes e a mensagem é clara.
+- ~~O token continuava válido depois de trocar a senha~~ Resolvido: a troca de senha, a senha provisória e a desativação do atendente encerram as sessões antigas. A exclusão de conta já derrubava o token porque o usuário deixa de existir.
+- ~~O e-mail da equipe não era guardado em minúsculas~~ Resolvido: login e cadastro de equipe normalizam o e-mail.
+- ~~`FIPE_TOKEN` não estava documentado~~ Resolvido: está no `backend/.env.example` e no README.
+
+Ainda aberto:
+
 - As falhas da FIPE, do CEP e do CNPJ não são registradas no log, então não há rastro de cota estourada ou de queda.
-- `FIPE_TOKEN` não está documentado num `.env.example`.
 
 ## Antes da vitrine nova (etapa 2) — resolvido na etapa 2
 
@@ -85,7 +90,7 @@ Itens pequenos que as revisões da etapa 2 deixaram para depois. Nenhum é grave
 
 ### Área da equipe
 
-- O cartão de pedido mostra o CPF mascarado (`***.456.789-**`); na etapa 1 era inteiro. Perguntar ao dono se quer o CPF inteiro na retirada.
+- O cartão de pedido mostra o CPF mascarado (`***.456.789-**`); na etapa 1 era inteiro. Ver a pergunta ao dono em "Pendências das melhorias rápidas".
 - No cliente bloqueado, o botão "Aprovar" desbloqueia sem confirmar; "Desbloquear" seria mais claro. Bloqueado e Aguardando têm o mesmo tom de cor.
 - Se as configurações falham ao carregar, a caixa "Aprovar também o cliente" some sem aviso próximo.
 - O aviso de sucesso da lista de pedidos não some ao trocar o filtro.
@@ -148,3 +153,52 @@ Itens que as revisões do contrato de locação deixaram para depois. Cada um fo
 - O botão "Marcar retirada" tinha nome "Registrar retirada" no brief.
 - A prévia do texto (`<pre>`) não tem papel (`role`) para leitor de tela.
 - Não há teste de componente da tela Contratos nem do foco por teclado do envio de arquivo.
+
+## Pendências das melhorias rápidas
+
+Melhorias feitas em dezembro de 2026: limite de login, sessão que se encerra na troca de senha, equipe e senha provisória ("Esqueci minha senha"), aba com a marca da locadora, aluguéis próximos e anteriores, painel do dia, aviso de pedido novo, lembrete de retirada pelo WhatsApp, bloqueio do carro por datas e QR code da vitrine.
+
+Itens pequenos que as revisões deixaram para depois. Nenhum é grave. Conferidos contra o código antes de entrar aqui.
+
+### Perguntas para o dono (decisão do dono)
+
+- **Decisão do dono:** mostrar o botão "Lembrar pelo WhatsApp" também para pedido aprovado cuja retirada já passou? Hoje ele some depois do horário.
+- **Decisão do dono:** mostrar o CPF inteiro na lista de pedidos da equipe? Hoje aparece mascarado.
+- **Decisão do dono:** mostrar o aviso de documentos no perfil só nos modos "por cliente" e "misto"? Hoje aparece sempre que o cliente está aguardando aprovação, em qualquer modo.
+
+### Login e segurança
+
+- O teste dos logs não cobre os casos "sem resposta" e "corpo vazio".
+- Numa corrida rara, o fim de uma janela de 15 minutos pode devolver uma tentativa a mais (uma tentativa extra, sem risco).
+- O limite de login conta só na memória de uma instância; com mais de uma, cada uma conta separado.
+
+### Equipe
+
+- O atendente novo aparece no fim da lista, não em ordem.
+- Falta teste do cadastro de e-mail duplicado feito ao mesmo tempo por duas pessoas.
+- O nome do teste da migração V8_1 promete mais do que ele prova.
+
+### Aba e Meus aluguéis
+
+- Ao trocar de locadora pelo endereço, a aba pode mostrar a locadora anterior até a nova carregar.
+- Falta teste de `aplicarAba` e `restaurarAba`; o teste de `aba.test.js` nunca foi visto falhando.
+
+### Painel do dia e aviso de pedido novo
+
+- O resumo do dia pode chegar fora de ordem ou depois de a tela fechar, e Pedidos faz dois pedidos de resumo ao abrir.
+- "Esperando resposta" e o filtro "Em análise" aparecem marcados juntos.
+- A hora de "agora" fica congelada enquanto a tela está aberta.
+- O cálculo de início e fim do dia está escrito em dois lugares.
+- Não há teste da atualização a cada 60 segundos.
+
+### Bloqueio do carro
+
+- Um bloqueio no passado continua na lista da tela até recarregar.
+- Com corpo inválido, outra locadora recebe 400 em vez de 404.
+- Os testes de integração não cobrem os casos de borda.
+- Não há teste de componente da tela de bloqueios.
+- As funções `diaSeguinte` e `diaAnterior` são quase iguais.
+
+### QR code
+
+- Não há teste de componente do QR code; só as funções que montam o endereço e o PNG estão testadas.

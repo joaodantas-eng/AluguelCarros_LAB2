@@ -22,3 +22,6 @@ frontend/.env.local
 .impeccable/mocks/
 .impeccable/review/
 .impeccable/questions/
+
+# ===== Ferramentas de teste no navegador =====
+.playwright-mcp/

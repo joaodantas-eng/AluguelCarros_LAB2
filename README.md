@@ -86,6 +86,28 @@ O sistema é dividido em dois subsistemas: **gestão de pedidos e contratos** (b
 
 **Fotos e logo:** só JPEG, PNG ou WebP (conferidos pelos bytes do arquivo). Foto de carro até 5 MB, até 8 por carro; logo até 1 MB. O site nunca guarda documento pessoal.
 
+### 🚀 Melhorias rápidas (preparo para produção)
+
+**Segurança:**
+- **Limite de tentativas de login:** 5 falhas em 15 minutos bloqueiam por 15 minutos, contadas por conta (CPF + locadora, ou e-mail da equipe) e por IP. A 6ª tentativa recebe 429 com "Muitas tentativas. Espere 15 minutos e tente de novo.". O login certo zera o contador da conta. Os contadores ficam em memória, numa instância só.
+- **Sessão se encerra na troca de senha:** trocar a senha pelo perfil, gerar senha provisória ou desativar um atendente invalida os tokens emitidos antes (401). O token novo, emitido na própria troca, continua valendo.
+- **E-mail da equipe em minúsculas** e senha acentuada com mais de 72 bytes recusada com mensagem (antes dava erro 500).
+
+**Equipe e senhas:**
+- **Equipe** (só o dono): cadastrar atendente (nome, e-mail e senha inicial), desativar e reativar. O dono não pode ser desativado.
+- **Esqueci minha senha:** a tela de entrar do cliente abre o WhatsApp da locadora. A equipe gera uma **senha provisória** em Clientes (8 caracteres, aparece uma única vez, nunca vai para o log) e manda pelo WhatsApp.
+
+**Dia a dia da equipe:**
+- **Painel do dia** em Pedidos: retiradas hoje, devoluções hoje e pedidos esperando resposta; cada número filtra a lista.
+- **Aviso de pedido novo:** o menu "Pedidos" mostra quantos estão em análise (atualiza a cada 60 s) e o título da aba ganha o prefixo "(N) ".
+- **Lembrete de retirada:** pedido aprovado com retirada em até 2 dias ganha o botão "Lembrar pelo WhatsApp".
+- **Bloqueio do carro por datas** (dono e atendente), com motivo, por exemplo "Revisão". O carro bloqueado não aparece como livre nem aceita pedido nessas datas; um bloqueio não pode cobrir pedido em análise, aprovado ou retirado.
+- **QR code da vitrine** na tela Locadora (só o dono), com o botão "Baixar QR code (PNG)", gerado no navegador.
+
+**Vitrine e área do cliente:**
+- A aba do navegador mostra o nome e o logo da locadora (na equipe, "{locadora} · Equipe").
+- Meus pedidos separa "Próximos" e "Anteriores".
+
 ### 📑 Contrato de locação (etapa 3)
 
 O contrato é assinado pelo **gov.br**, sem custo para a locadora. O site gera o PDF e confere o que volta assinado.
@@ -182,7 +204,7 @@ Todas as versões dos diagramas estão em [`docs/diagramas`](docs/diagramas), ju
 
 ### 🔑 Variáveis de Ambiente (back-end)
 
-Crie o arquivo `backend/.env` (ele está no `.gitignore`). Os nomes das variáveis:
+Copie `backend/.env.example` para `backend/.env` (ele está no `.gitignore`) e preencha. Os nomes das variáveis:
 
 | Variável | Para que serve |
 |---|---|
@@ -190,7 +212,7 @@ Crie o arquivo `backend/.env` (ele está no `.gitignore`). Os nomes das variáve
 | `SUPABASE_DB_URL` | endereço JDBC do banco no Supabase (só quando usar o Supabase) |
 | `SUPABASE_DB_USER` | usuário do banco no Supabase |
 | `SUPABASE_DB_PASSWORD` | senha do banco no Supabase |
-| `FIPE_TOKEN` | token da API da FIPE (nomes e códigos dos carros) |
+| `FIPE_TOKEN` | token da API da FIPE (nomes e códigos dos carros); opcional, sem ele a consulta tem limite menor |
 
 > [!IMPORTANT]
 > O arquivo `.env` está no `.gitignore` e **não** deve ir para o GitHub.
@@ -198,7 +220,7 @@ Crie o arquivo `backend/.env` (ele está no `.gitignore`). Os nomes das variáve
 ### 🗄️ Banco de dados
 Hoje o projeto usa o **PostgreSQL local**, com o perfil `local` (veja "Banco local" abaixo). O **Supabase** fica para quando o produto for vendido; nesse caso basta preencher as variáveis `SUPABASE_DB_*` e subir sem o perfil `local`.
 
-As tabelas são criadas pelas migrações do Flyway em `backend/src/main/resources/db/migration` (V1 a V6). Os dados de exemplo (V900, em `db/dev`) só entram no perfil `dev`. Não é preciso criar tabelas à mão.
+As tabelas são criadas pelas migrações do Flyway em `backend/src/main/resources/db/migration` (V1 a V9). Os dados de exemplo (V900, em `db/dev`) só entram no perfil `dev`. Não é preciso criar tabelas à mão.
 
 ### 🧪 Dados de exemplo (perfil dev)
 
@@ -262,6 +284,8 @@ cd frontend
 API_PORT=8081 npm run dev
 ```
 
+O proxy do Vite usa `xfwd: true`, que manda o IP de quem usa o navegador no `X-Forwarded-For`. O back-end só confia nesse cabeçalho quando a conexão vem de loopback ou de rede privada (`server.forward-headers-strategy=native`); sem isso o limite de login por IP veria sempre o IP do proxy. **Em produção**, o proxy na frente do back-end também precisa mandar o `X-Forwarded-For`.
+
 ---
 
 ## 🔌 Rotas da API
@@ -299,6 +323,17 @@ API_PORT=8081 npm run dev
 | PATCH | `/api/locadora/pedidos/{id}/contrato/balcao` | equipe | Marcar o contrato como assinado no balcão |
 | GET | `/api/locadora/contratos?busca=&page=` | equipe | Buscar contratos assinados (nº do pedido, CPF, nome ou placa), 20 por página |
 | GET | `/api/locadora/configuracoes/contrato/padrao` | equipe | Texto do contrato padrão |
+| POST | `/api/l/{slug}/login` | público | Login do cliente; 429 depois de 5 falhas (ver limite de login) |
+| POST | `/api/equipe/login` | público | Login da equipe; mesmo limite |
+| GET | `/api/locadora/equipe` | dono | Listar a equipe da locadora |
+| POST | `/api/locadora/equipe` | dono | Cadastrar atendente (`nome`, `email`, `senha`) |
+| PATCH | `/api/locadora/equipe/{id}/ativo` | dono | Desativar ou reativar atendente (corpo: `ativo`); o dono não pode ser desativado |
+| POST | `/api/locadora/clientes/{id}/senha-provisoria` | equipe | Gerar a senha provisória do cliente (a senha sai só nesta resposta) |
+| GET | `/api/locadora/pedidos/resumo-do-dia` | equipe | Números do painel do dia (retiradas, devoluções e pedidos esperando resposta) |
+| GET | `/api/locadora/pedidos?status=&dia=retirada\|devolucao&page=` | equipe | Listar pedidos; `status` é uma lista separada por vírgula e `dia` (só os de hoje) vale no lugar dele |
+| GET | `/api/locadora/automoveis/{id}/bloqueios` | equipe | Listar os bloqueios do carro |
+| POST | `/api/locadora/automoveis/{id}/bloqueios` | equipe | Bloquear o carro entre duas datas (`inicio`, `fim`, `motivo`) |
+| DELETE | `/api/locadora/automoveis/{id}/bloqueios/{bloqueioId}` | equipe | Remover um bloqueio |
 
 ---
 

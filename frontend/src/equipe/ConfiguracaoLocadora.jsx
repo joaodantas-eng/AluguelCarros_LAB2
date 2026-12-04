@@ -18,6 +18,7 @@ import {
 import ContratoDaLocadora from './ContratoDaLocadora'
 import Confirmar from './Confirmar'
 import EscolhaDeCor from './EscolhaDeCor'
+import QrCodeVitrine from './QrCodeVitrine'
 
 // Prévia do topo da vitrine na cor escolhida (as variáveis valem só dentro da prévia, até salvar)
 function PreviaDoTopo({ nome, logoUrl, tema }) {
@@ -167,6 +168,8 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
           </Aviso>
         )}
       </section>
+
+      <QrCodeVitrine slug={configuracoes.slug} nome={dados.nome} />
 
       <form className="ac-form-carro" onSubmit={salvar}>
         <section>
