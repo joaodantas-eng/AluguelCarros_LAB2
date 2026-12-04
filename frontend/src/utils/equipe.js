@@ -8,10 +8,11 @@ const NAVEGACAO = [
   { rotulo: 'Contratos', icone: 'documento', para: '/equipe/contratos' },
   { rotulo: 'Clientes', icone: 'usuario', para: '/equipe/clientes' },
   { rotulo: 'Frota', icone: 'chave', para: '/equipe/frota' },
+  { rotulo: 'Equipe', icone: 'equipe', para: '/equipe/equipe', soDono: true },
   { rotulo: 'Locadora', icone: 'loja', para: '/equipe/locadora', soDono: true },
 ]
 
-// Itens da navegação da equipe: "Locadora" só para o dono
+// Itens da navegação da equipe: "Equipe" e "Locadora" só para o dono
 export function navegacaoDaEquipe(perfil) {
   return NAVEGACAO.filter((item) => !item.soDono || perfil === 'DONO')
 }
@@ -71,4 +72,25 @@ export function filtrarClientes(clientes, situacao) {
 
 export function textoBloqueio(nome) {
   return 'Bloquear ' + nome + '? Ele não vai conseguir fazer pedidos.'
+}
+
+// Botão de cada pessoa na tela Equipe, com o texto da confirmação. O dono não tem botão (não pode ser desativado).
+export function acaoDoMembro(membro) {
+  if (membro.papel === 'DONO') return null
+  if (membro.ativo) {
+    return {
+      rotulo: 'Desativar',
+      ativo: false,
+      perigo: true,
+      titulo: 'Desativar ' + membro.nome + '?',
+      texto: 'Ele sai do sistema na hora e não consegue mais entrar. Dá para reativar depois.',
+    }
+  }
+  return {
+    rotulo: 'Reativar',
+    ativo: true,
+    perigo: false,
+    titulo: 'Reativar ' + membro.nome + '?',
+    texto: 'Ele volta a entrar com o mesmo e-mail e a mesma senha.',
+  }
 }

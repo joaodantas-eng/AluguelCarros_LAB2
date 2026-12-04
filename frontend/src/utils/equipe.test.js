@@ -6,16 +6,24 @@ import {
   linhasDoPedido,
   mostrarAprovarCliente,
   navegacaoDaEquipe,
+  acaoDoMembro,
   situacaoDoCliente,
   textoBloqueio,
 } from './equipe'
 
 describe('navegacaoDaEquipe', () => {
-  it('o dono vê Pedidos, Contratos, Clientes, Frota e Locadora', () => {
-    expect(navegacaoDaEquipe('DONO').map((item) => item.rotulo)).toEqual(['Pedidos', 'Contratos', 'Clientes', 'Frota', 'Locadora'])
+  it('o dono vê Pedidos, Contratos, Clientes, Frota, Equipe e Locadora', () => {
+    expect(navegacaoDaEquipe('DONO').map((item) => item.rotulo)).toEqual([
+      'Pedidos',
+      'Contratos',
+      'Clientes',
+      'Frota',
+      'Equipe',
+      'Locadora',
+    ])
   })
 
-  it('o atendente não vê Locadora, mas vê Contratos', () => {
+  it('o atendente não vê Equipe nem Locadora, mas vê Contratos', () => {
     expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual(['Pedidos', 'Contratos', 'Clientes', 'Frota'])
   })
 
@@ -25,8 +33,35 @@ describe('navegacaoDaEquipe', () => {
       '/equipe/contratos',
       '/equipe/clientes',
       '/equipe/frota',
+      '/equipe/equipe',
       '/equipe/locadora',
     ])
+  })
+})
+
+describe('acaoDoMembro', () => {
+  it('o dono não tem botão', () => {
+    expect(acaoDoMembro({ papel: 'DONO', ativo: true })).toBeNull()
+  })
+
+  it('atendente ativo: Desativar, com confirmação que avisa que ele sai na hora', () => {
+    expect(acaoDoMembro({ nome: 'Beto', papel: 'ATENDENTE', ativo: true })).toEqual({
+      rotulo: 'Desativar',
+      ativo: false,
+      perigo: true,
+      titulo: 'Desativar Beto?',
+      texto: 'Ele sai do sistema na hora e não consegue mais entrar. Dá para reativar depois.',
+    })
+  })
+
+  it('atendente desativado: Reativar', () => {
+    expect(acaoDoMembro({ nome: 'Beto', papel: 'ATENDENTE', ativo: false })).toEqual({
+      rotulo: 'Reativar',
+      ativo: true,
+      perigo: false,
+      titulo: 'Reativar Beto?',
+      texto: 'Ele volta a entrar com o mesmo e-mail e a mesma senha.',
+    })
   })
 })
 

@@ -1,5 +1,6 @@
 import { rotuloData } from './datas'
 import { formatarCpf } from './formatar'
+import { primeiroNome } from './vitrine'
 
 // Número com DDD (10 ou 11 dígitos) ganha o 55 do Brasil; com país, fica como está
 export function linkWhatsApp(numero, texto) {
@@ -25,4 +26,17 @@ export function mensagemCadastro(perfil, locadora) {
     'Olá, ' + locadora.nome + '! Sou ' + perfil.nome + ' (CPF ' + formatarCpf(perfil.cpf) + ') e criei minha conta no site. ' +
     'Vou enviar minha CNH e os documentos para aprovar meu cadastro.'
   )
+}
+
+// Mensagem do botão "Mandar pelo WhatsApp" depois de gerar a senha provisória em Clientes
+export function mensagemSenhaProvisoria(cliente, locadora, senha) {
+  return (
+    'Olá, ' + primeiroNome(cliente.nome) + '! Sua senha provisória do site da ' + locadora.nome + ' é ' + senha +
+    '. Entre e troque em Meu perfil.'
+  )
+}
+
+// Mensagem do link "Esqueci minha senha" na tela de entrar: não leva CPF nem outro dado
+export function mensagemEsqueciSenha(locadora) {
+  return 'Olá, ' + locadora.nome + '! Esqueci minha senha do site. Pode me ajudar?'
 }

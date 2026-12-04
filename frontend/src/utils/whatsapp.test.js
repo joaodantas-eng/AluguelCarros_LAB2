@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { linkWhatsApp, mensagemCadastro, mensagemDocumentos } from './whatsapp'
+import { linkWhatsApp, mensagemCadastro, mensagemDocumentos, mensagemEsqueciSenha, mensagemSenhaProvisoria } from './whatsapp'
 
 describe('whatsapp', () => {
   test('acrescenta 55 em número brasileiro', () => {
@@ -51,6 +51,18 @@ describe('whatsapp', () => {
     expect(texto).toBe(
       'Olá, Locadora Estrela! Sou Ana Souza (CPF 714.602.380-01) e criei minha conta no site. ' +
         'Vou enviar minha CNH e os documentos para aprovar meu cadastro.',
+    )
+  })
+
+  test('mensagem da senha provisória, com o primeiro nome do cliente', () => {
+    expect(mensagemSenhaProvisoria({ nome: 'Ana Souza' }, { nome: 'Locadora Estrela' }, 'Ab3dEf7h')).toBe(
+      'Olá, Ana! Sua senha provisória do site da Locadora Estrela é Ab3dEf7h. Entre e troque em Meu perfil.',
+    )
+  })
+
+  test('mensagem de esqueci a senha, sem CPF nem outro dado', () => {
+    expect(mensagemEsqueciSenha({ nome: 'Locadora Estrela' })).toBe(
+      'Olá, Locadora Estrela! Esqueci minha senha do site. Pode me ajudar?',
     )
   })
 })

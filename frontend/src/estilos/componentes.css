@@ -2166,6 +2166,22 @@ a.ac-lista-item:hover {
   display: none;
 }
 
+/* Caixa da senha provisória: ocupa a linha inteira do cliente, embaixo de tudo */
+.ac-cliente-senha {
+  grid-column: 1 / -1;
+}
+
+.ac-senha-provisoria {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+
+.ac-cliente-senha-botao {
+  margin-top: 8px;
+}
+
 .ac-paginacao {
   display: flex;
   align-items: center;

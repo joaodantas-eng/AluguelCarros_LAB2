@@ -18,6 +18,10 @@ public class Funcionario extends Usuario {
     @Column(nullable = false)
     private PapelFuncionario papel;
 
+    // Desativado não entra (o dono desativa e reativa atendentes; o dono não pode ser desativado)
+    @Column(nullable = false)
+    private boolean ativo = true;
+
     // O perfil do funcionário é o seu papel: "DONO" ou "ATENDENTE"
     @Override
     public String getPerfil() {
@@ -29,4 +33,7 @@ public class Funcionario extends Usuario {
 
     public PapelFuncionario getPapel() { return papel; }
     public void setPapel(PapelFuncionario papel) { this.papel = papel; }
+
+    public boolean isAtivo() { return ativo; }
+    public void setAtivo(boolean ativo) { this.ativo = ativo; }
 }

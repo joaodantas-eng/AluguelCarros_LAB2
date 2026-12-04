@@ -8,6 +8,7 @@ import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { destinoDepoisDoLogin } from '../utils/volta'
+import { linkWhatsApp, mensagemEsqueciSenha } from '../utils/whatsapp'
 
 // Entrar do cliente (/l/:slug/entrar): CPF e senha. Depois do login vai para "volta" (se for um
 // caminho desta locadora) ou para a vitrine.
@@ -76,6 +77,20 @@ function Login({ sessao, setSessao }) {
           <Botao type="submit" bloco disabled={carregando}>
             {carregando ? 'Entrando…' : 'Entrar'}
           </Botao>
+
+          {/* Sem e-mail: a locadora gera uma senha provisória e manda pelo WhatsApp */}
+          {locadora.whatsapp && (
+            <p className="ac-formulario-rodape">
+              <a
+                className="ac-link"
+                href={linkWhatsApp(locadora.whatsapp, mensagemEsqueciSenha(locadora))}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Esqueci minha senha
+              </a>
+            </p>
+          )}
 
           <p className="ac-formulario-rodape">
             Ainda não tem conta?{' '}

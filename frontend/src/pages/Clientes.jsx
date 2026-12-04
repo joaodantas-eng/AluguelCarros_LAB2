@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { clientesDaLocadora, mudarSituacaoCliente } from '../services/api'
+import { clientesDaLocadora, gerarSenhaProvisoria, mudarSituacaoCliente } from '../services/api'
+import Confirmar from '../equipe/Confirmar'
 import Paginacao from '../equipe/Paginacao'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -10,7 +11,7 @@ import { filtrarClientes, situacaoDoCliente, textoBloqueio } from '../utils/equi
 import { formatarCelular } from '../utils/formatar'
 import { mascararCpf } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
-import { linkWhatsApp } from '../utils/whatsapp'
+import { linkWhatsApp, mensagemSenhaProvisoria } from '../utils/whatsapp'
 
 // valor da situação, texto do chip (o filtro é feito aqui, sobre a página carregada)
 const FILTROS = [
@@ -65,6 +66,9 @@ function Clientes() {
   const [filtro, setFiltro] = useState('')
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
   const [bloqueando, setBloqueando] = useState(null) // cliente com a confirmação aberta
+  const [gerandoSenha, setGerandoSenha] = useState(null) // cliente com a confirmação da senha provisória aberta
+  // Senhas provisórias geradas nesta visita ({ [clienteId]: senha }): só na memória da tela, somem ao sair dela
+  const [senhas, setSenhas] = useState({})
   const [ocupado, setOcupado] = useState(false)
 
   useEffect(() => {
@@ -96,6 +100,20 @@ function Clientes() {
     } finally {
       setOcupado(false)
       setBloqueando(null)
+    }
+  }
+
+  async function gerarSenha(cliente) {
+    setAviso(null)
+    setOcupado(true)
+    try {
+      const { senha } = await gerarSenhaProvisoria(cliente.id)
+      setSenhas((atual) => ({ ...atual, [cliente.id]: senha }))
+    } catch (e) {
+      setAviso({ tom: 'atencao', titulo: 'Não deu para gerar a senha provisória.', texto: e.message })
+    } finally {
+      setOcupado(false)
+      setGerandoSenha(null)
     }
   }
 
@@ -139,6 +157,7 @@ function Clientes() {
         {visiveis.map((cliente) => {
           const situacao = situacaoDoCliente(cliente.situacao)
           const recado = 'Olá, ' + primeiroNome(cliente.nome) + '! Aqui é da ' + nomeLocadora + '.'
+          const senha = senhas[cliente.id]
           return (
             <li className="ac-cliente" key={cliente.id}>
               <div className="ac-cliente-nome">
@@ -179,7 +198,42 @@ function Clientes() {
                     Bloquear
                   </Botao>
                 )}
+                <Botao
+                  variante="secundario"
+                  className="ac-botao-compacto"
+                  disabled={ocupado}
+                  onClick={() => setGerandoSenha(cliente)}
+                >
+                  Gerar senha provisória
+                </Botao>
               </div>
+              {senha && (
+                <Aviso
+                  icone="cadeado"
+                  className="ac-cliente-senha"
+                  role="status"
+                  titulo={
+                    <>
+                      Senha provisória: <span className="ac-senha-provisoria">{senha}</span>
+                    </>
+                  }
+                >
+                  <p>Ela aparece só agora. Mande para o cliente; ele entra com ela e troca em Meu perfil.</p>
+                  {cliente.celular && (
+                    <Botao
+                      como="a"
+                      variante="secundario"
+                      className="ac-botao-compacto ac-cliente-senha-botao"
+                      href={linkWhatsApp(cliente.celular, mensagemSenhaProvisoria(cliente, { nome: nomeLocadora }, senha))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Icone nome="whatsapp" tamanho={18} />
+                      Mandar pelo WhatsApp
+                    </Botao>
+                  )}
+                </Aviso>
+              )}
             </li>
           )
         })}
@@ -193,6 +247,19 @@ function Clientes() {
           ocupado={ocupado}
           aoConfirmar={() => mudarSituacao(bloqueando, 'BLOQUEADO')}
           aoFechar={() => setBloqueando(null)}
+        />
+      )}
+
+      {gerandoSenha && (
+        <Confirmar
+          titulo={'Gerar senha provisória para ' + gerandoSenha.nome + '?'}
+          texto="A senha atual deixa de valer e o cliente sai dos aparelhos em que estava logado. Depois, mande a nova pelo WhatsApp."
+          rotulo="Gerar senha"
+          rotuloOcupado="Gerando…"
+          perigo={false}
+          ocupado={ocupado}
+          aoConfirmar={() => gerarSenha(gerandoSenha)}
+          aoFechar={() => setGerandoSenha(null)}
         />
       )}
     </main>

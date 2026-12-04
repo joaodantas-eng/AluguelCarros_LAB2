@@ -77,8 +77,9 @@ public class AuthController {
         String email = dados.email().trim().toLowerCase(Locale.ROOT);
         String conta = LimiteDeTentativas.contaDaEquipe(email);
         limite.reservar(conta, requisicao.getRemoteAddr());
+        // Desativado recebe a mesma resposta de e-mail ou senha errados
         Optional<Funcionario> funcionario = funcionarios.buscarPorEmail(email)
-                .filter(f -> f.getLocadora().isAtiva());
+                .filter(f -> f.getLocadora().isAtiva() && f.isAtivo());
         return responder(conferirSenha(funcionario, dados.senha(), ERRO_EQUIPE, conta, requisicao.getRemoteAddr()));
     }
 

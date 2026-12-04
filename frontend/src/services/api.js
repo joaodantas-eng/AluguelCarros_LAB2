@@ -316,6 +316,27 @@ export function mudarSituacaoCliente(id, situacao) {
   return requisicao('/locadora/clientes/' + id + '/situacao', 'PATCH', { situacao })
 }
 
+// Gera a senha provisória do cliente (dono e atendente): { senha }. A senha só vem nesta resposta.
+export function gerarSenhaProvisoria(clienteId) {
+  return requisicao('/locadora/clientes/' + clienteId + '/senha-provisoria', 'POST')
+}
+
+// ===================== EQUIPE: PESSOAS (só o dono) =====================
+
+// [{ id, nome, email, papel, ativo }]
+export function membrosDaEquipe() {
+  return requisicao('/locadora/equipe')
+}
+
+// dados: { nome, email, senha } (a senha inicial do atendente)
+export function cadastrarAtendente(dados) {
+  return requisicao('/locadora/equipe', 'POST', dados)
+}
+
+export function mudarAtivoDaEquipe(id, ativo) {
+  return requisicao('/locadora/equipe/' + id + '/ativo', 'PATCH', { ativo })
+}
+
 // ===================== EQUIPE: FROTA =====================
 
 export function automoveisDaLocadora(page = 0) {

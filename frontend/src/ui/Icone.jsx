@@ -178,6 +178,17 @@ const ICONES = {
       </>
     ),
   },
+  // Duas pessoas: a equipe da locadora
+  equipe: {
+    caixa: 20,
+    desenho: (
+      <>
+        <circle cx="7.5" cy="7" r="3" />
+        <path d="M2 17c0-3 2.4-5 5.5-5s5.5 2 5.5 5" />
+        <path d="M12.5 4.2a3 3 0 010 5.6M14.5 12.3c2 .6 3.5 2.3 3.5 4.7" />
+      </>
+    ),
+  },
   sair: {
     caixa: 20,
     desenho: (

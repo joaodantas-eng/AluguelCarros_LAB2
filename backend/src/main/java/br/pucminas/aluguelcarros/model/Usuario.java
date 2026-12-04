@@ -65,6 +65,11 @@ public abstract class Usuario {
         this.senhaAlteradaEm = agora;
     }
 
+    /** Derruba os tokens já emitidos sem trocar a senha (ex.: atendente desativado). */
+    public void encerrarSessoes(LocalDateTime agora) {
+        this.senhaAlteradaEm = agora;
+    }
+
     public Locadora getLocadora() { return locadora; }
     public void setLocadora(Locadora locadora) { this.locadora = locadora; }
 }
