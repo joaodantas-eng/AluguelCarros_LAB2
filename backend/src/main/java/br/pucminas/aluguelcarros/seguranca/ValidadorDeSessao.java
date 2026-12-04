@@ -36,7 +36,7 @@ public class ValidadorDeSessao implements OAuth2TokenValidator<Jwt> {
     }
 
     private static final OAuth2Error SESSAO_ENCERRADA = new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN,
-            "Sessão encerrada pela troca de senha", null);
+            "Sessão inválida ou encerrada", null);
 
     private final UsuarioRepository usuarios;
     private final Clock relogio;

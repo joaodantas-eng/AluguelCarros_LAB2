@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.stereotype.Component;
 
@@ -14,8 +15,12 @@ import br.pucminas.aluguelcarros.exception.MuitasTentativasException;
  * Limite de tentativas de login: 5 falhas em 15 minutos bloqueiam por 15 minutos, contadas por conta
  * (CPF + slug, ou e-mail) e por IP. Login certo zera o contador da conta.
  *
- * O bloqueio começa na 5ª falha e acaba 15 minutos depois. Tentar de novo durante o bloqueio não
- * aumenta o prazo: quem erra de propósito a senha de outra pessoa não a trava para sempre.
+ * Cada tentativa é reservada ANTES de conferir a senha, numa operação atômica (compute) que soma e
+ * confere o limite de uma vez: uma rajada de requisições em paralelo não passa inteira antes de o
+ * bloqueio começar. A reserva já conta como falha; o login certo a devolve.
+ *
+ * O bloqueio começa na 5ª tentativa reservada e acaba 15 minutos depois. Tentar de novo durante o
+ * bloqueio não aumenta o prazo: quem erra de propósito a senha de outra pessoa não a trava para sempre.
  *
  * Os contadores ficam em memória, numa instância só (basta por enquanto; com mais de uma instância
  * cada uma contaria separado).
@@ -26,18 +31,20 @@ public class LimiteDeTentativas {
     static final int MAXIMO_DE_FALHAS = 5;
     static final Duration JANELA = Duration.ofMinutes(15);
 
-    // Quantas falhas desde a primeira da janela e até quando a chave está bloqueada (null = não está)
+    // Tentativas contadas desde a primeira da janela e até quando a chave está bloqueada (null = não está)
     private record Contagem(int falhas, Instant inicio, Instant bloqueadaAte) {
     }
 
-    // Acima disso, cada falha registrada também limpa as entradas vencidas (evita crescer sem fim)
-    private static final int LIMPAR_ACIMA_DE = 10_000;
+    // As entradas vencidas saem do mapa no máximo uma vez por minuto
+    private static final Duration INTERVALO_DE_LIMPEZA = Duration.ofMinutes(1);
 
     private final Clock relogio;
     private final Map<String, Contagem> contagens = new ConcurrentHashMap<>();
+    private final AtomicReference<Instant> proximaLimpeza;
 
     public LimiteDeTentativas(Clock relogio) {
         this.relogio = relogio;
+        this.proximaLimpeza = new AtomicReference<>(relogio.instant().plus(INTERVALO_DE_LIMPEZA));
     }
 
     public static String contaDeCliente(String slug, String cpf) {
@@ -48,26 +55,27 @@ public class LimiteDeTentativas {
         return "equipe:" + emailMinusculo;
     }
 
-    /** Lança 429 se a conta ou o IP estiver bloqueado. Chamado antes de conferir a senha. */
-    public void conferir(String conta, String ip) {
+    /**
+     * Reserva uma tentativa para a conta e para o IP, antes de conferir a senha. Lança 429 se um dos
+     * dois já está bloqueado. A reserva conta como falha até o login dar certo (registrarSucesso).
+     */
+    public void reservar(String conta, String ip) {
         Instant agora = relogio.instant();
-        if (bloqueada(chaveDeConta(conta), agora) || bloqueada(chaveDeIp(ip), agora)) {
+        limparVencidas(agora);
+        String chaveDaConta = chaveDeConta(conta);
+        if (!somar(chaveDaConta, agora)) {
+            throw new MuitasTentativasException();
+        }
+        if (!somar(chaveDeIp(ip), agora)) {
+            devolver(chaveDaConta);
             throw new MuitasTentativasException();
         }
     }
 
-    public void registrarFalha(String conta, String ip) {
-        Instant agora = relogio.instant();
-        somarFalha(chaveDeConta(conta), agora);
-        somarFalha(chaveDeIp(ip), agora);
-        if (contagens.size() > LIMPAR_ACIMA_DE) {
-            contagens.values().removeIf(c -> vencida(c, agora));
-        }
-    }
-
-    /** Login certo: a conta volta a ter 5 tentativas (o contador do IP continua). */
-    public void registrarSucesso(String conta) {
+    /** Login certo: a conta volta a ter 5 tentativas e a reserva do IP é devolvida. */
+    public void registrarSucesso(String conta, String ip) {
         contagens.remove(chaveDeConta(conta));
+        devolver(chaveDeIp(ip));
     }
 
     // Só para os testes, que compartilham a mesma instância
@@ -75,26 +83,44 @@ public class LimiteDeTentativas {
         contagens.clear();
     }
 
-    private boolean bloqueada(String chave, Instant agora) {
-        Contagem c = contagens.get(chave);
-        return c != null && c.bloqueadaAte() != null && agora.isBefore(c.bloqueadaAte());
-    }
-
-    private void somarFalha(String chave, Instant agora) {
+    // Soma uma tentativa de forma atômica; devolve false (sem somar) se a chave está bloqueada
+    private boolean somar(String chave, Instant agora) {
+        boolean[] aceita = { false };
         contagens.compute(chave, (k, atual) -> {
             if (atual == null || vencida(atual, agora)) {
                 atual = new Contagem(0, agora, null);
             }
             if (atual.bloqueadaAte() != null) {
-                return atual; // já bloqueada: não estende o prazo
+                return atual; // já bloqueada: recusa e não estende o prazo
             }
+            aceita[0] = true;
             int falhas = atual.falhas() + 1;
             Instant bloqueadaAte = falhas >= MAXIMO_DE_FALHAS ? agora.plus(JANELA) : null;
             return new Contagem(falhas, atual.inicio(), bloqueadaAte);
         });
+        return aceita[0];
     }
 
-    // Vencida: o bloqueio acabou, ou (sem bloqueio) a primeira falha já saiu da janela de 15 minutos
+    // Desfaz uma reserva (login certo ou IP recusado); se a contagem cai abaixo do limite, desbloqueia
+    private void devolver(String chave) {
+        contagens.computeIfPresent(chave, (k, atual) -> {
+            int falhas = atual.falhas() - 1;
+            if (falhas <= 0) {
+                return null;
+            }
+            return new Contagem(falhas, atual.inicio(), falhas >= MAXIMO_DE_FALHAS ? atual.bloqueadaAte() : null);
+        });
+    }
+
+    private void limparVencidas(Instant agora) {
+        Instant prevista = proximaLimpeza.get();
+        if (agora.isBefore(prevista) || !proximaLimpeza.compareAndSet(prevista, agora.plus(INTERVALO_DE_LIMPEZA))) {
+            return;
+        }
+        contagens.values().removeIf(c -> vencida(c, agora));
+    }
+
+    // Vencida: o bloqueio acabou, ou (sem bloqueio) a primeira tentativa já saiu da janela de 15 minutos
     private static boolean vencida(Contagem c, Instant agora) {
         if (c.bloqueadaAte() != null) {
             return !agora.isBefore(c.bloqueadaAte());

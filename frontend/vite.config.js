@@ -11,7 +11,9 @@ export default defineConfig({
     // vira o endereço IPv6 (::1) e a conexão com o Spring falha.
     proxy: {
       // API_PORT troca a porta do back-end quando a 8080 está ocupada por outro projeto.
-      '/api': `http://127.0.0.1:${process.env.API_PORT ?? 8080}`,
+      // xfwd: manda o X-Forwarded-For com o IP de quem usa o navegador; sem ele, o back-end veria
+      // todo login vindo de 127.0.0.1 e o limite de tentativas por IP valeria para todo mundo.
+      '/api': { target: `http://127.0.0.1:${process.env.API_PORT ?? 8080}`, xfwd: true },
     },
   },
 })

@@ -8,6 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -339,6 +345,40 @@ class AutenticacaoIT {
         // De outro IP, a conta (que não errou) entra
         mvc.perform(doIp(loginDeCliente("12345678900", SENHA), "10.0.0.5"))
             .andExpect(status().isOk());
+    }
+
+    @Test
+    void rajadaEmParaleloNaoPassaDoLimite() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            mvc.perform(doIp(loginDeCliente("12345678900", "errada"), "10.0.4." + i))
+                .andExpect(status().isUnauthorized());
+        }
+        // 10 logins errados ao mesmo tempo, cada um de um IP: só a 5ª tentativa da conta chega ao BCrypt
+        ExecutorService threads = Executors.newFixedThreadPool(10);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            String ip = "10.0.5." + i;
+            respostas.add(threads.submit(() -> {
+                largada.await();
+                return mvc.perform(doIp(loginDeCliente("12345678900", "errada"), ip))
+                        .andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        int naoAutorizados = 0;
+        int bloqueados = 0;
+        for (Future<Integer> resposta : respostas) {
+            int status = resposta.get();
+            if (status == 401) {
+                naoAutorizados++;
+            } else if (status == 429) {
+                bloqueados++;
+            }
+        }
+        threads.shutdown();
+        assertThat(naoAutorizados).isLessThanOrEqualTo(1);
+        assertThat(naoAutorizados + bloqueados).isEqualTo(10);
     }
 
     @Test

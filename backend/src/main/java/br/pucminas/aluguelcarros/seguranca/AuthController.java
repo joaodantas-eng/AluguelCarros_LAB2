@@ -27,8 +27,10 @@ import jakarta.validation.Valid;
  * Login do cliente (CPF, na vitrine da locadora) e da equipe (e-mail). Devolve o token JWT.
  * Os dois passam pelo limite de tentativas (LimiteDeTentativas), por conta e por IP.
  *
- * O IP é o da conexão (getRemoteAddr). O cabeçalho X-Forwarded-For não é usado: sem um proxy
- * configurado na frente, qualquer um poderia mandá-lo com um IP inventado e fugir do limite.
+ * O IP vem de getRemoteAddr. Com server.forward-headers-strategy=native, o Tomcat troca o IP da conexão
+ * pelo do X-Forwarded-For só quando a conexão vem de um proxy interno (loopback ou rede privada); de
+ * fora, o cabeçalho é ignorado e não dá para inventar um IP. Em produção o proxy na frente do
+ * back-end precisa mandar o X-Forwarded-For; sem isso, todos os logins contam como o IP do proxy.
  */
 @RestController
 public class AuthController {
@@ -64,7 +66,7 @@ public class AuthController {
             HttpServletRequest requisicao) {
         String cpf = Cpf.normalizar(dados.cpf());
         String conta = LimiteDeTentativas.contaDeCliente(slug, cpf);
-        limite.conferir(conta, requisicao.getRemoteAddr());
+        limite.reservar(conta, requisicao.getRemoteAddr());
         Optional<Cliente> cliente = locadoras.findBySlugAndAtivaTrue(slug)
                 .flatMap(locadora -> clientes.findByLocadoraIdAndCpf(locadora.getId(), cpf));
         return responder(conferirSenha(cliente, dados.senha(), ERRO_CLIENTE, conta, requisicao.getRemoteAddr()));
@@ -74,7 +76,7 @@ public class AuthController {
     public TokenResponse loginEquipe(@Valid @RequestBody LoginEquipeRequest dados, HttpServletRequest requisicao) {
         String email = dados.email().trim().toLowerCase(Locale.ROOT);
         String conta = LimiteDeTentativas.contaDaEquipe(email);
-        limite.conferir(conta, requisicao.getRemoteAddr());
+        limite.reservar(conta, requisicao.getRemoteAddr());
         Optional<Funcionario> funcionario = funcionarios.buscarPorEmail(email)
                 .filter(f -> f.getLocadora().isAtiva());
         return responder(conferirSenha(funcionario, dados.senha(), ERRO_EQUIPE, conta, requisicao.getRemoteAddr()));
@@ -84,10 +86,10 @@ public class AuthController {
             String ip) {
         boolean senhaConfere = encoder.matches(senha, usuario.map(Usuario::getSenha).orElse(senhaFicticia));
         if (usuario.isEmpty() || !senhaConfere) {
-            limite.registrarFalha(conta, ip);
+            // A tentativa já foi contada como falha em limite.reservar
             throw new CredenciaisInvalidasException(erro);
         }
-        limite.registrarSucesso(conta);
+        limite.registrarSucesso(conta, ip);
         return usuario.get();
     }
 
