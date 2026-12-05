@@ -3063,6 +3063,11 @@ a.ac-lista-item:hover {
 
 /* Impressão: só a folha do comprovante, sem barras, abas nem botões */
 @media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
   .ac-nao-imprimir,
   .ac-doca,
   .ac-topo {
@@ -3074,6 +3079,21 @@ a.ac-lista-item:hover {
   .ac-com-abas {
     background: #ffffff !important;
     padding: 0 !important;
+  }
+
+  .ac {
+    min-height: 0 !important;
+  }
+
+  .ac-coluna {
+    max-width: none !important;
+    width: auto !important;
+    margin: 0 !important;
+  }
+
+  .ac-calha {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
 
   .ac-comprovante-fundo {

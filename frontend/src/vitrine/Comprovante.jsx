@@ -7,8 +7,7 @@ import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { statusDoAluguel } from '../utils/aluguel'
 import { rotuloDia } from '../utils/datas'
-import { comprovanteDisponivel, linhasDoComprovante } from '../utils/pagamento'
-import { frasesDasRegras } from '../utils/regras'
+import { avisoSemComprovante, comprovanteDisponivel, frasesDoComprovante, linhasDoComprovante } from '../utils/pagamento'
 import { enderecoVitrine } from '../utils/vitrine'
 import { useDatasDaVitrine, useLocadora } from './contexto'
 
@@ -47,7 +46,7 @@ function Comprovante({ sessao }) {
       <main className="ac-com-abas">
         <div className="ac-coluna ac-calha" style={{ paddingTop: 48 }}>
           <Aviso tom="atencao" icone="alerta" titulo="Este pedido ainda não tem comprovante.">
-            {carga.erro || 'O comprovante fica pronto quando a locadora aprova o pedido.'}
+            {carga.erro || avisoSemComprovante(pedido)}
             <div className="ac-aviso-acao">
               <Botao variante="secundario" como={Link} to={alugueis}>
                 Ver meus aluguéis
@@ -59,7 +58,7 @@ function Comprovante({ sessao }) {
     )
   }
 
-  const regras = frasesDasRegras(pedido.regras)
+  const regras = frasesDoComprovante(pedido.regras)
   const status = statusDoAluguel(pedido.status)
   const valor = linhasDoComprovante(pedido)
 

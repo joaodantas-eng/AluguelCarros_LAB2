@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { comprovanteDisponivel, linhasDoComprovante, situacaoDoPagamento, acaoDePagamento, textoDoPagamento } from './pagamento'
+import { avisoSemComprovante, frasesDoComprovante } from './pagamento'
 import { chavePixDaConfiguracao, pagamentoDoFormulario } from './pagamento'
 
 const nbsp = (v) => (Array.isArray(v) ? v.map(nbsp) : typeof v === 'string' ? v.replaceAll(' ', ' ') : v)
@@ -51,6 +52,12 @@ describe('acaoDePagamento (equipe)', () => {
 
   test('pago oferece desfazer', () => {
     const acao = acaoDePagamento({ ...aprovado, situacaoPagamento: 'PAGO' })
+    expect(acao.pago).toBe(false)
+    expect(acao.botao).toBe('Desfazer pagamento')
+  })
+
+  test('pedido cancelado que está pago ainda mostra desfazer', () => {
+    const acao = acaoDePagamento({ ...aprovado, status: 'CANCELADO', situacaoPagamento: 'PAGO' })
     expect(acao.pago).toBe(false)
     expect(acao.botao).toBe('Desfazer pagamento')
   })
@@ -113,5 +120,23 @@ describe('chave Pix nas configurações', () => {
     expect(pagamentoDoFormulario('  a@b.com ')).toEqual({ chavePix: 'a@b.com' })
     expect(pagamentoDoFormulario('   ')).toEqual({ chavePix: null })
     expect(pagamentoDoFormulario('')).toEqual({ chavePix: null })
+  })
+})
+
+describe('aviso sem comprovante e regras de pedido antigo', () => {
+  test('textos de reprovado, cancelado e em análise', () => {
+    expect(avisoSemComprovante({ status: 'REPROVADO' })).toBe('Este pedido foi reprovado. Não há comprovante de aluguel.')
+    expect(avisoSemComprovante({ status: 'CANCELADO' })).toBe('Este pedido foi cancelado. Não há comprovante de aluguel.')
+    expect(avisoSemComprovante({ status: 'EM_ANALISE' })).toBe('O comprovante fica pronto quando a locadora aprova o pedido.')
+  })
+
+  test('sem regras gravadas não há frases (nem "Quilometragem livre")', () => {
+    expect(frasesDoComprovante(null)).toEqual([])
+    expect(frasesDoComprovante({ combustivel: null, kmLivre: true, kmLimiteDia: null, valorKmExcedente: null, franquiaSeguro: null, taxaAtrasoHora: null })).toEqual([])
+  })
+
+  test('com alguma regra gravada, mostra as frases', () => {
+    const frases = frasesDoComprovante({ combustivel: 'MESMO_NIVEL', kmLivre: true, kmLimiteDia: null, valorKmExcedente: null, franquiaSeguro: null, taxaAtrasoHora: null })
+    expect(frases).toEqual(['Devolva com o mesmo nível de combustível', 'Quilometragem livre'])
   })
 })

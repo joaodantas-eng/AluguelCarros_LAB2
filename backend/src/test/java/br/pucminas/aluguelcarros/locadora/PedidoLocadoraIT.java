@@ -181,6 +181,48 @@ class PedidoLocadoraIT {
     }
 
     @Test
+    void marcarComoPagoSoComPedidoAprovadoRetiradoOuDevolvido() throws Exception {
+        int dia = 10;
+        for (StatusPedido invalido : List.of(StatusPedido.EM_ANALISE, StatusPedido.REPROVADO, StatusPedido.CANCELADO)) {
+            Long id = pedido(onix, ana, invalido, "2026-12-" + dia + "T09:00", "2026-12-" + (dia + 1) + "T09:00").getId();
+            dia += 2;
+            mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento"), tokenAtendente).content("{\"pago\":true}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("Só dá para marcar como pago um pedido aprovado, retirado ou devolvido"));
+            assertThat(pedidos.findById(id).orElseThrow().getSituacaoPagamento())
+                .isEqualTo(br.pucminas.aluguelcarros.model.SituacaoPagamento.A_COMBINAR);
+        }
+        for (StatusPedido valido : List.of(StatusPedido.APROVADO, StatusPedido.RETIRADO, StatusPedido.DEVOLVIDO)) {
+            Long id = pedido(onix, ana, valido, "2026-12-" + dia + "T09:00", "2026-12-" + (dia + 1) + "T09:00").getId();
+            dia += 2;
+            mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento"), tokenAtendente).content("{\"pago\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situacaoPagamento").value("PAGO"));
+        }
+    }
+
+    @Test
+    void pedidoPagoECanceladoConsegueDesfazerOPagamento() throws Exception {
+        PedidoAluguel p = pedido(onix, ana, StatusPedido.APROVADO, "2026-12-12T09:00", "2026-12-14T09:00");
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + p.getId() + "/pagamento"), tokenAtendente).content("{\"pago\":true}"))
+            .andExpect(status().isOk());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + p.getId() + "/cancelar"), tokenAtendente))
+            .andExpect(status().isOk());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + p.getId() + "/pagamento"), tokenAtendente).content("{\"pago\":false}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("CANCELADO"))
+            .andExpect(jsonPath("$.situacaoPagamento").value("A_COMBINAR"));
+    }
+
+    @Test
+    void atendenteDeOutraLocadoraRecebe404NoPagamento() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.APROVADO, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+        String tokenAtendenteB = tokens.gerar(funcionario(locadoraB, "atendente@ped-loc-b.com", PapelFuncionario.ATENDENTE));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento"), tokenAtendenteB).content("{\"pago\":true}"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
     void chavePixSoVaiParaOClienteComPedidoAprovadoENaoPago() throws Exception {
         locadoraA.setChavePix("pix@estrela.com");
         locadoraA = locadoras.save(locadoraA);

@@ -1,6 +1,7 @@
 // Pagamento do pedido e comprovante (sem React, para testar). O site só registra a situação.
 import { rotuloDia } from './datas'
 import { linhasDoPedido } from './equipe'
+import { frasesDasRegras } from './regras'
 
 // Pedido que já foi aprovado: é a partir daí que existe pagamento e comprovante
 const COM_PAGAMENTO = ['APROVADO', 'RETIRADO', 'DEVOLVIDO']
@@ -25,7 +26,8 @@ export function textoDoPagamento(pedido) {
 // O botão da equipe no cartão: marcar como pago ou desfazer, com o texto da confirmação.
 // "pago" é o valor que vai no PATCH. Nulo quando o pedido ainda não foi aprovado.
 export function acaoDePagamento(pedido) {
-  if (!COM_PAGAMENTO.includes(pedido.status)) return null
+  // Pedido pago e depois cancelado (ou reprovado) ainda pode ter o pagamento desfeito; marcar como pago, não
+  if (!COM_PAGAMENTO.includes(pedido.status) && !estaPago(pedido)) return null
   if (estaPago(pedido)) {
     return {
       pago: false,
@@ -47,6 +49,28 @@ export function acaoDePagamento(pedido) {
 // O comprovante só faz sentido para um pedido aprovado, retirado ou devolvido
 export function comprovanteDisponivel(pedido) {
   return COM_PAGAMENTO.includes(pedido.status)
+}
+
+// O aviso quando não há comprovante: reprovado e cancelado têm texto próprio
+export function avisoSemComprovante(pedido) {
+  if (pedido && pedido.status === 'REPROVADO') return 'Este pedido foi reprovado. Não há comprovante de aluguel.'
+  if (pedido && pedido.status === 'CANCELADO') return 'Este pedido foi cancelado. Não há comprovante de aluguel.'
+  return 'O comprovante fica pronto quando a locadora aprova o pedido.'
+}
+
+// Pedido antigo não tem regras gravadas (nulo, ou tudo nulo): não se afirma nada sobre elas
+export function regrasGravadas(regras) {
+  if (!regras) return null
+  const algum = ['combustivel', 'kmLimiteDia', 'valorKmExcedente', 'franquiaSeguro', 'taxaAtrasoHora'].some(
+    (campo) => regras[campo] !== null && regras[campo] !== undefined,
+  )
+  return algum ? regras : null
+}
+
+// As frases do comprovante; vazio quando o pedido não tem regras gravadas
+export function frasesDoComprovante(regras) {
+  const gravadas = regrasGravadas(regras)
+  return gravadas ? frasesDasRegras(gravadas) : []
 }
 
 // Linhas do comprovante: as do cartão da equipe (datas, diárias, desconto com a faixa, total e caução) e o pagamento

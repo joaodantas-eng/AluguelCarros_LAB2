@@ -160,6 +160,10 @@ public class PedidoLocadoraService {
     @Transactional
     public PedidoResponse registrarPagamento(UsuarioLogado logado, Long id, boolean pago) {
         PedidoAluguel pedido = doPedido(logado, id);
+        // Desfazer vale em qualquer status (um pedido pago e depois cancelado precisa poder voltar a "a combinar")
+        if (pago && !EnumSet.of(StatusPedido.APROVADO, StatusPedido.RETIRADO, StatusPedido.DEVOLVIDO).contains(pedido.getStatus())) {
+            throw new RegraNegocioException("Só dá para marcar como pago um pedido aprovado, retirado ou devolvido");
+        }
         if (pago && pedido.getSituacaoPagamento() != SituacaoPagamento.PAGO) {
             pedido.setSituacaoPagamento(SituacaoPagamento.PAGO);
             pedido.setPagoEm(LocalDateTime.now(relogio).truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
