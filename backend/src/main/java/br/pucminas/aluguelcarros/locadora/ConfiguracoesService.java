@@ -58,6 +58,10 @@ public class ConfiguracoesService {
             locadora.setDescontoSemanaPct(semZero(dados.descontos().descontoSemanaPct()));
             locadora.setDescontoMesPct(semZero(dados.descontos().descontoMesPct()));
         }
+        if (dados.pagamento() != null) {
+            String chave = dados.pagamento().chavePix();
+            locadora.setChavePix(chave == null || chave.isBlank() ? null : chave.trim());
+        }
         return ConfiguracoesResponse.de(locadoras.save(locadora));
     }
 

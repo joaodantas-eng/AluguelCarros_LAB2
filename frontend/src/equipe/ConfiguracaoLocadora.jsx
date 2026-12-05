@@ -6,6 +6,7 @@ import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
 import LogoLocadora from '../ui/LogoLocadora'
+import { chavePixDaConfiguracao, pagamentoDoFormulario } from '../utils/pagamento'
 import { reduzirImagem } from '../utils/reduzirImagem'
 import {
   descontosDoFormulario,
@@ -62,6 +63,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
   })
   const [regras, setRegras] = useState(() => regrasParaFormulario(configuracoes.regras))
   const [descontos, setDescontos] = useState(() => descontosParaFormulario(configuracoes))
+  const [chavePix, setChavePix] = useState(() => chavePixDaConfiguracao(configuracoes))
   const [cores, setCores] = useState([])
   const [erroCores, setErroCores] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -114,10 +116,12 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
         intervaloEntreAlugueisDias: Number(dados.intervaloEntreAlugueisDias),
         regras: regrasDoFormulario(regras),
         descontos: descontosDoFormulario(descontos),
+        pagamento: pagamentoDoFormulario(chavePix),
       })
       atualizarConfiguracoes(salvas)
       setRegras(regrasParaFormulario(salvas.regras))
       setDescontos(descontosParaFormulario(salvas))
+      setChavePix(chavePixDaConfiguracao(salvas))
       setSalvo(true)
     } catch (e) {
       setErro(e.message)
@@ -395,6 +399,25 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
               dica="Deixe em branco se não houver."
             />
           </div>
+        </section>
+
+        <section>
+          <h2 className="ac-form-secao">Chave Pix</h2>
+          <p className="ac-campo-dica">
+            Opcional. O cliente vê a chave, com o botão de copiar, quando o pedido está aprovado e ainda não foi pago.
+            O site não processa pagamento: você marca o pedido como pago na tela Pedidos. Deixe em branco para não mostrar chave.
+          </p>
+          <Campo
+            rotulo="Chave Pix"
+            value={chavePix}
+            onChange={(e) => {
+              setChavePix(e.target.value)
+              setSalvo(false)
+            }}
+            maxLength={120}
+            autoComplete="off"
+            dica="CPF, CNPJ, e-mail, celular ou chave aleatória. Até 120 caracteres."
+          />
         </section>
 
         <ContratoDaLocadora exigir={dados.exigirContrato} modelo={dados.modeloContrato} aoMudar={alterar} />

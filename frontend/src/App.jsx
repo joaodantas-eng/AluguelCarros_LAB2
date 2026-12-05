@@ -18,6 +18,7 @@ import PaginaCarro from './vitrine/PaginaCarro'
 import RevisarPedido from './vitrine/RevisarPedido'
 import PedidoEnviado from './vitrine/PedidoEnviado'
 import AssinarContrato from './vitrine/AssinarContrato'
+import Comprovante from './vitrine/Comprovante'
 import LayoutEquipe from './equipe/LayoutEquipe'
 import ConfiguracaoLocadora from './equipe/ConfiguracaoLocadora'
 import Contratos from './equipe/Contratos'
@@ -103,6 +104,14 @@ function App() {
           element={
             <PaginaDoCliente sessao={sessao} setSessao={setSessao}>
               <AssinarContrato sessao={sessao} />
+            </PaginaDoCliente>
+          }
+        />
+        <Route
+          path="pedido/:pedidoId/comprovante"
+          element={
+            <PaginaDoCliente sessao={sessao} setSessao={setSessao}>
+              <Comprovante sessao={sessao} />
             </PaginaDoCliente>
           }
         />

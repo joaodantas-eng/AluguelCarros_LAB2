@@ -12,12 +12,15 @@ import br.pucminas.aluguelcarros.model.Categoria;
 import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
+import br.pucminas.aluguelcarros.model.SituacaoPagamento;
 import br.pucminas.aluguelcarros.model.StatusPedido;
+import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
 
 /**
  * Pedido como o front mostra. Os campos do cliente (nome, CPF, celular e situação) vão nulos
  * para o próprio cliente e preenchidos só para a equipe da locadora. O hash do contrato final
- * e o aviso de que o arquivo do cliente só conferiu pelo código também só vão para a equipe.
+ * e o aviso de que o arquivo do cliente só conferiu pelo código também só vão para a equipe. A chave Pix
+ * é o contrário: só vai para o cliente. As regras são as gravadas no pedido, para o comprovante.
  */
 public record PedidoResponse(Long id, Long automovelId, String automovelDescricao, Integer numeroFrota,
         Categoria categoria, LocalDateTime retirada, LocalDateTime devolucao, LocalDateTime devolucaoReal,
@@ -26,7 +29,8 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
         String observacao, String parecer, LocalDateTime criadoEm, String clienteNome, String clienteCpf,
         String clienteCelular, SituacaoCliente situacaoCliente, BigDecimal caucao,
         SituacaoContrato situacaoContrato, String codigoContrato, String hashContrato,
-        boolean contratoConferidoPorCodigo) {
+        boolean contratoConferidoPorCodigo, SituacaoPagamento situacaoPagamento, LocalDateTime pagoEm,
+        String chavePix, RegrasDoAluguel regras) {
 
     // Status em que o contrato faz parte do pedido
     private static final Set<StatusPedido> COM_CONTRATO =
@@ -73,6 +77,18 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
                 p.getCriadoEm(), clienteNome, clienteCpf, clienteCelular, situacaoCliente, a.getCaucao(),
                 situacaoContrato(p, contrato), contrato == null ? null : contrato.codigo(),
                 equipe && contrato != null ? contrato.hashFinal() : null,
-                equipe && contrato != null && contrato.conferidoPorCodigo());
+                equipe && contrato != null && contrato.conferidoPorCodigo(),
+                p.getSituacaoPagamento(), p.getPagoEm(), equipe ? null : chavePixPara(p),
+                RegrasDoAluguel.doPedido(p));
+    }
+
+    // A chave Pix só vai para o cliente, com o pedido aprovado e ainda não pago, e só se a locadora cadastrou uma
+    private static String chavePixPara(PedidoAluguel p) {
+        String chave = p.getLocadora().getChavePix();
+        if (p.getStatus() != StatusPedido.APROVADO || p.getSituacaoPagamento() == SituacaoPagamento.PAGO
+                || chave == null || chave.isBlank()) {
+            return null;
+        }
+        return chave;
     }
 }

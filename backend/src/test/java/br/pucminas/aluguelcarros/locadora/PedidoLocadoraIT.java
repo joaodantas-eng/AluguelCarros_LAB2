@@ -1,6 +1,7 @@
 package br.pucminas.aluguelcarros.locadora;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -135,6 +136,101 @@ class PedidoLocadoraIT {
             .andExpect(jsonPath("$.status").value("DEVOLVIDO"))
             .andExpect(jsonPath("$.devolucaoReal").value("2026-11-27T08:30:00"));
         assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.DEVOLVIDO);
+    }
+
+    // ===================== PAGAMENTO E CHAVE PIX =====================
+
+    @Test
+    void equipeMarcaEDesmarcaOPagamento() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.APROVADO, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+
+        mvc.perform(comToken(get("/api/locadora/pedidos"), tokenAtendente))
+            .andExpect(jsonPath("$.content[0].situacaoPagamento").value("A_COMBINAR"))
+            .andExpect(jsonPath("$.content[0].pagoEm").value((Object) null));
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento"), tokenAtendente).content("{\"pago\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.situacaoPagamento").value("PAGO"))
+            .andExpect(jsonPath("$.pagoEm").value(startsWith("2026-11-24T10:00")));
+        assertThat(pedidos.findById(id).orElseThrow().getPagoEm()).isBetween(AGORA, AGORA.plusMinutes(1));
+
+        // Marcar de novo não muda o dia em que foi pago
+        definirAgora(LocalDateTime.parse("2026-11-25T10:00"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento"), tokenAtendente).content("{\"pago\":true}"))
+            .andExpect(jsonPath("$.pagoEm").value(startsWith("2026-11-24T10:00")));
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento"), tokenAtendente).content("{\"pago\":false}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.situacaoPagamento").value("A_COMBINAR"))
+            .andExpect(jsonPath("$.pagoEm").value((Object) null));
+        assertThat(pedidos.findById(id).orElseThrow().getPagoEm()).isNull();
+    }
+
+    @Test
+    void pagamentoExigePagoEPedidoDaPropriaLocadora() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.APROVADO, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento"), tokenAtendente).content("{}"))
+            .andExpect(status().isBadRequest());
+
+        // O dono de outra locadora não enxerga o pedido
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento"), tokenDonoB).content("{\"pago\":true}"))
+            .andExpect(status().isNotFound());
+        assertThat(pedidos.findById(id).orElseThrow().getSituacaoPagamento())
+            .isEqualTo(br.pucminas.aluguelcarros.model.SituacaoPagamento.A_COMBINAR);
+    }
+
+    @Test
+    void chavePixSoVaiParaOClienteComPedidoAprovadoENaoPago() throws Exception {
+        locadoraA.setChavePix("pix@estrela.com");
+        locadoraA = locadoras.save(locadoraA);
+        Long aprovado = pedido(onix, ana, StatusPedido.APROVADO, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+        Long emAnalise = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-20T09:00", "2026-12-22T09:00").getId();
+        String tokenAna = tokens.gerar(ana);
+
+        // Cliente: a chave só vem no aprovado e não pago
+        assertThat(chavePixDoCliente(tokenAna, aprovado)).isEqualTo("pix@estrela.com");
+        assertThat(chavePixDoCliente(tokenAna, emAnalise)).isNull();
+
+        // A equipe nunca recebe a chave na lista de pedidos
+        mvc.perform(comToken(get("/api/locadora/pedidos"), tokenAtendente))
+            .andExpect(jsonPath("$.content[0].chavePix").value((Object) null))
+            .andExpect(jsonPath("$.content[1].chavePix").value((Object) null));
+
+        // Depois de pago, a chave some para o cliente
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + aprovado + "/pagamento"), tokenAtendente).content("{\"pago\":true}"))
+            .andExpect(jsonPath("$.chavePix").value((Object) null));
+        assertThat(chavePixDoCliente(tokenAna, aprovado)).isNull();
+
+        // Sem chave cadastrada, nada aparece
+        locadoraA.setChavePix(null);
+        locadoraA = locadoras.save(locadoraA);
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + aprovado + "/pagamento"), tokenAtendente).content("{\"pago\":false}"));
+        assertThat(chavePixDoCliente(tokenAna, aprovado)).isNull();
+    }
+
+    // O campo chavePix do pedido, na lista que o cliente recebe (nulo quando não vai)
+    private String chavePixDoCliente(String token, Long pedidoId) throws Exception {
+        String corpo = mvc.perform(comToken(get("/api/cliente/pedidos"), token)).andReturn().getResponse().getContentAsString();
+        for (tools.jackson.databind.JsonNode no : new tools.jackson.databind.ObjectMapper().readTree(corpo)) {
+            if (no.get("id").asLong() == pedidoId) {
+                return no.get("chavePix").isNull() ? null : no.get("chavePix").asString();
+            }
+        }
+        throw new AssertionError("Pedido " + pedidoId + " fora da lista");
+    }
+
+    @Test
+    void pedidoTrazAsRegrasGravadasParaOComprovante() throws Exception {
+        PedidoAluguel p = pedido(onix, ana, StatusPedido.APROVADO, "2026-12-12T09:00", "2026-12-14T09:00");
+        p.setKmLimiteDia(200);
+        p.setValorKmExcedente(new BigDecimal("0.80"));
+        p.setFranquiaSeguro(new BigDecimal("2000.00"));
+        pedidos.save(p);
+        mvc.perform(comToken(get("/api/cliente/pedidos"), tokens.gerar(ana)))
+            .andExpect(jsonPath("$[0].regras.kmLimiteDia").value(200))
+            .andExpect(jsonPath("$[0].regras.kmLivre").value(false))
+            .andExpect(jsonPath("$[0].regras.franquiaSeguro").value(2000.00));
     }
 
     @Test

@@ -309,6 +309,11 @@ export function marcarDevolucao(id, devolucaoReal) {
   return requisicao('/locadora/pedidos/' + id + '/devolucao', 'PATCH', { devolucaoReal })
 }
 
+// Marca (pago = true) ou desfaz (false) o pagamento do pedido; o site só registra a situação
+export function marcarPagamento(id, pago) {
+  return requisicao('/locadora/pedidos/' + id + '/pagamento', 'PATCH', { pago })
+}
+
 export function cancelarPedidoAprovado(id) {
   return requisicao('/locadora/pedidos/' + id + '/cancelar', 'PATCH')
 }

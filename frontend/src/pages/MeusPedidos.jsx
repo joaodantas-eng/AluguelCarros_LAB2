@@ -7,8 +7,10 @@ import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import { BarraInterna } from '../ui/TopoLocadora'
+import CaixaPix from '../vitrine/CaixaPix'
 import { acoesDoAluguel, separarAlugueis, statusDoAluguel } from '../utils/aluguel'
 import { baixarArquivo, etapaDoContratoCliente } from '../utils/contrato'
+import { comprovanteDisponivel, situacaoDoPagamento, textoDoPagamento } from '../utils/pagamento'
 import { linhasDoValor } from '../utils/pedido'
 import { rotuloData } from '../utils/datas'
 import { formatarPreco } from '../utils/formatar'
@@ -34,7 +36,7 @@ function nomeDoCarro(pedido) {
 }
 
 // Cartão de um aluguel: número da frota, carro, datas, total e status (ícone e texto), mais as ações.
-function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesistir, aoCancelar, ocupado, aoAssinar, aoBaixar }) {
+function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedirCancelar, aoDesistir, aoCancelar, ocupado, aoAssinar, aoBaixar }) {
   const status = statusDoAluguel(pedido.status)
   const acoes = acoesDoAluguel(pedido.status)
   // Pedido antigo já retirado ou devolvido, sem contrato, não mostra nada sobre contrato
@@ -46,6 +48,7 @@ function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesist
   // A conta das diárias e, com desconto, a linha do desconto e o total à parte
   const valor = linhasDoValor(pedido)
   const comDesconto = valor.length > 1
+  const pagamento = situacaoDoPagamento(pedido)
 
   return (
     <li className="ac-aluguel">
@@ -83,6 +86,15 @@ function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesist
         )}
       </dl>
 
+      {pagamento && (
+        <p className={'ac-aluguel-status ac-aluguel-status-' + pagamento.tom + ' ac-pagamento-etiqueta'}>
+          <Icone nome={pagamento.icone} tamanho={16} />
+          {textoDoPagamento(pedido)}
+        </p>
+      )}
+
+      {pedido.chavePix && <CaixaPix chave={pedido.chavePix} />}
+
       {pedido.parecer && (pedido.status === 'CANCELADO' || pedido.status === 'REPROVADO') && (
         <p className="ac-aluguel-parecer">
           <b>Recado da locadora</b>
@@ -106,6 +118,15 @@ function CartaoAluguel({ pedido, locadora, cancelando, aoPedirCancelar, aoDesist
               {contrato.acao}
             </Botao>
           )}
+        </div>
+      )}
+
+      {comprovanteDisponivel(pedido) && (
+        <div className="ac-aluguel-acoes">
+          <Botao variante="secundario" bloco onClick={aoVerComprovante}>
+            <Icone nome="documento" tamanho={18} />
+            Ver comprovante
+          </Botao>
         </div>
       )}
 
@@ -278,6 +299,7 @@ function MeusPedidos({ sessao }) {
                         aoCancelar={() => cancelar(pedido)}
                         aoAssinar={() => navigate(enderecoVitrine(base + '/pedido/' + pedido.id + '/contrato', retirada, devolucao))}
                         aoBaixar={() => baixarContrato(pedido)}
+                        aoVerComprovante={() => navigate(enderecoVitrine(base + '/pedido/' + pedido.id + '/comprovante', retirada, devolucao))}
                       />
                     ))}
                   </ul>

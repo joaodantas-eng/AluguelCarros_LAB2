@@ -333,6 +333,50 @@ class ConfiguracoesIT {
             .andExpect(jsonPath("$.mensagem").value("regras.combustivel: Escolha a regra de combustível"));
     }
 
+    // ===================== CHAVE PIX =====================
+
+    private static String pagamento(String chave) {
+        return ", \"pagamento\":{\"chavePix\":" + chave + "}";
+    }
+
+    @Test
+    void chavePixComecaVaziaEODonoPoeETira() throws Exception {
+        mvc.perform(comToken(get("/api/locadora/configuracoes"), tokenDono))
+            .andExpect(jsonPath("$.chavePix").value((Object) null));
+
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, pagamento("\"  pix@config.com \""))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.chavePix").value("pix@config.com"));
+
+        // Sem o objeto, nada muda
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("AZUL", "POR_PEDIDO", null)))
+            .andExpect(jsonPath("$.chavePix").value("pix@config.com"));
+
+        // Com o objeto, nulo ou vazio tira a chave
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, pagamento("null"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.chavePix").value((Object) null));
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, pagamento("\"x\""))));
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, pagamento("\"   \""))))
+            .andExpect(jsonPath("$.chavePix").value((Object) null));
+        assertThat(locadoras.findById(locadora.getId()).orElseThrow().getChavePix()).isNull();
+    }
+
+    @Test
+    void chavePixTemNoMaximo120Caracteres() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, pagamento("\"" + "a".repeat(121) + "\""))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("pagamento.chavePix: A chave Pix pode ter no máximo 120 caracteres"));
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, pagamento("\"" + "a".repeat(120) + "\""))))
+            .andExpect(status().isOk());
+    }
+
     // ===================== DESCONTO POR PERÍODO =====================
 
     private static String descontos(String semana, String mes) {

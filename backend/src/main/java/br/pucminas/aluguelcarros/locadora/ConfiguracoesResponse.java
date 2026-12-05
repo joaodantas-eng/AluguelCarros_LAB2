@@ -16,7 +16,7 @@ public record ConfiguracoesResponse(String nome, String slug, String cnpj, Strin
         TemaResponse tema, String logoUrl, String endereco, String telefone, String whatsapp,
         Integer intervaloEntreAlugueisDias, ModoAprovacao modoAprovacao, String regrasAluguel,
         boolean exigirContrato, String modeloContrato, boolean modeloContratoPadrao, RegrasDoAluguel regras,
-        Integer descontoSemanaPct, Integer descontoMesPct) {
+        Integer descontoSemanaPct, Integer descontoMesPct, String chavePix) {
 
     static ConfiguracoesResponse de(Locadora l) {
         CorLocadora cor = LocadoraPublicaResponse.corDe(l);
@@ -25,6 +25,6 @@ public record ConfiguracoesResponse(String nome, String slug, String cnpj, Strin
                 l.getWhatsapp(), l.getIntervaloEntreAlugueisDias(), l.getModoAprovacao(), l.getRegrasAluguel(),
                 l.isExigirContrato(), l.getModeloContrato() == null ? ModeloContrato.padrao() : l.getModeloContrato(),
                 l.getModeloContrato() == null, RegrasDoAluguel.daLocadora(l),
-                l.getDescontoSemanaPct(), l.getDescontoMesPct());
+                l.getDescontoSemanaPct(), l.getDescontoMesPct(), l.getChavePix());
     }
 }

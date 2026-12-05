@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { pedidosDaLocadora, avaliarPedido, marcarRetirada, marcarDevolucao, cancelarPedidoAprovado } from '../services/api'
+import { pedidosDaLocadora, avaliarPedido, marcarRetirada, marcarDevolucao, cancelarPedidoAprovado, marcarPagamento } from '../services/api'
 import DetalhesPedido from '../components/DetalhesPedido'
 import Paginacao from '../equipe/Paginacao'
 import Aviso from '../ui/Aviso'
@@ -10,6 +10,7 @@ import Chip, { Chips } from '../ui/Chip'
 import ContratoDoPedido from '../equipe/ContratoDoPedido'
 import { retiradaLiberada } from '../utils/contrato'
 import { rotuloData } from '../utils/datas'
+import { acaoDePagamento } from '../utils/pagamento'
 import { acoesDoPedido, corpoDaAvaliacao, mostraLembrete, mostrarAprovarCliente } from '../utils/equipe'
 import { linkWhatsApp, mensagemLembrete } from '../utils/whatsapp'
 import Icone from '../ui/Icone'
@@ -145,7 +146,7 @@ function PedidosAgente() {
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
   const [ocupado, setOcupado] = useState(false)
 
-  // Qual ação está aberta: { id: 3, tipo: 'avaliar' | 'devolver' | 'retirada' | 'cancelar' }
+  // Qual ação está aberta: { id: 3, tipo: 'avaliar' | 'devolver' | 'retirada' | 'pagamento' | 'cancelar' }
   const [acao, setAcao] = useState(null)
   const [erroAcao, setErroAcao] = useState('') // erro da ação aberta, mostrado no próprio cartão
 
@@ -253,6 +254,7 @@ function PedidosAgente() {
         {pedidos.map((pedido) => {
           const aberta = acao && acao.id === pedido.id ? acao.tipo : null
           const acoes = acoesDoPedido(pedido.status)
+          const pagamento = acaoDePagamento(pedido)
           const fechar = () => {
             setAcao(null)
             setErroAcao('')
@@ -289,6 +291,14 @@ function PedidosAgente() {
                   >
                     <Icone nome="whatsapp" tamanho={18} />
                     Lembrar pelo WhatsApp
+                  </Botao>
+                </div>
+              )}
+
+              {!aberta && pagamento && (
+                <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
+                  <Botao variante="secundario" className="ac-botao-compacto" onClick={() => abrir('pagamento')}>
+                    {pagamento.botao}
                   </Botao>
                 </div>
               )}
@@ -355,6 +365,19 @@ function PedidosAgente() {
                     botao="Sim, marcar retirada"
                     ocupado={ocupado}
                     aoConfirmar={() => executar(() => marcarRetirada(pedido.id), 'Retirada registrada.')}
+                    aoVoltar={fechar}
+                  />
+                </div>
+              )}
+
+              {aberta === 'pagamento' && pagamento && (
+                <div className="ac-equipe-caixa">
+                  <Confirmar
+                    titulo={pagamento.titulo}
+                    texto={pagamento.texto}
+                    botao={pagamento.botao}
+                    ocupado={ocupado}
+                    aoConfirmar={() => executar(() => marcarPagamento(pedido.id, pagamento.pago), pagamento.sucesso)}
                     aoVoltar={fechar}
                   />
                 </div>

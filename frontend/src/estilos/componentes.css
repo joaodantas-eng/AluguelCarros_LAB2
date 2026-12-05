@@ -2938,3 +2938,152 @@ a.ac-lista-item:hover {
     flex: 0 0 280px;
   }
 }
+
+/* ===================== PAGAMENTO, PIX E COMPROVANTE ===================== */
+
+/* Etiqueta "Pago" / "Pagamento a combinar" no cartão do pedido */
+.ac-pagamento-etiqueta {
+  margin-top: 8px;
+}
+
+/* Caixa Pix do cartão do cliente */
+.ac-pix {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--brand-soft);
+}
+
+.ac-pix-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ac-pix-chave {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.ac-pix-aviso {
+  margin-top: 10px;
+}
+
+/* Comprovante: uma folha branca na tela, a página inteira na impressão */
+.ac-comprovante-fundo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+}
+
+.ac-comprovante {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.ac-comprovante-locadora {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ac-comprovante-topo p {
+  color: var(--ink-2);
+}
+
+.ac-comprovante-topo .ac-comprovante-locadora {
+  color: var(--ink);
+}
+
+.ac-comprovante-titulo {
+  margin: 10px 0 4px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ac-comprovante-situacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ac-comprovante-secao {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+}
+
+.ac-comprovante-linhas {
+  margin-top: 8px;
+}
+
+.ac-comprovante-linhas dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ac-comprovante-regras {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+  line-height: 22px;
+}
+
+.ac-comprovante-rodape {
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* Impressão: só a folha do comprovante, sem barras, abas nem botões */
+@media print {
+  .ac-nao-imprimir,
+  .ac-doca,
+  .ac-topo {
+    display: none !important;
+  }
+
+  .ac,
+  .ac-comprovante-pagina,
+  .ac-com-abas {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  .ac-comprovante-fundo {
+    padding: 0;
+  }
+
+  .ac-comprovante {
+    border: 0;
+    padding: 0;
+    font-size: 12pt;
+    break-inside: avoid;
+  }
+}

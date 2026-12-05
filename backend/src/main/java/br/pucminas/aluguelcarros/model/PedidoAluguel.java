@@ -107,6 +107,13 @@ public class PedidoAluguel {
     @Column(precision = 10, scale = 2)
     private BigDecimal taxaAtrasoHora;
 
+    // O site só registra o pagamento; "pago" guarda o momento em que a equipe marcou
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private SituacaoPagamento situacaoPagamento = SituacaoPagamento.A_COMBINAR;
+
+    private LocalDateTime pagoEm;
+
     // O cliente só pode cancelar enquanto o pedido está em análise
     public boolean podeSerAlteradoPeloCliente() {
         return status == StatusPedido.EM_ANALISE;
@@ -176,6 +183,12 @@ public class PedidoAluguel {
 
     public Integer getFaixaDescontoDias() { return faixaDescontoDias; }
     public void setFaixaDescontoDias(Integer faixaDescontoDias) { this.faixaDescontoDias = faixaDescontoDias; }
+
+    public SituacaoPagamento getSituacaoPagamento() { return situacaoPagamento; }
+    public void setSituacaoPagamento(SituacaoPagamento situacaoPagamento) { this.situacaoPagamento = situacaoPagamento; }
+
+    public LocalDateTime getPagoEm() { return pagoEm; }
+    public void setPagoEm(LocalDateTime pagoEm) { this.pagoEm = pagoEm; }
 
     public RegraCombustivel getRegraCombustivel() { return regraCombustivel; }
     public void setRegraCombustivel(RegraCombustivel regraCombustivel) { this.regraCombustivel = regraCombustivel; }

@@ -25,6 +25,7 @@ import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
+import br.pucminas.aluguelcarros.model.SituacaoPagamento;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
@@ -152,6 +153,20 @@ public class PedidoLocadoraService {
         pedido.setDevolucaoReal(real);
         pedido.setStatus(StatusPedido.DEVOLVIDO);
         contratoService.aoDevolver(pedido);
+        return resposta(pedido);
+    }
+
+    // Marca ou desmarca o pagamento. Marcar de novo não muda o momento em que foi pago.
+    @Transactional
+    public PedidoResponse registrarPagamento(UsuarioLogado logado, Long id, boolean pago) {
+        PedidoAluguel pedido = doPedido(logado, id);
+        if (pago && pedido.getSituacaoPagamento() != SituacaoPagamento.PAGO) {
+            pedido.setSituacaoPagamento(SituacaoPagamento.PAGO);
+            pedido.setPagoEm(LocalDateTime.now(relogio).truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+        } else if (!pago) {
+            pedido.setSituacaoPagamento(SituacaoPagamento.A_COMBINAR);
+            pedido.setPagoEm(null);
+        }
         return resposta(pedido);
     }
 

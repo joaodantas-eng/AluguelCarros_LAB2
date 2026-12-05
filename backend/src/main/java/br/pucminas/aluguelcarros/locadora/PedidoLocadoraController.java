@@ -58,6 +58,12 @@ public class PedidoLocadoraController {
         return service.registrarDevolucao(UsuarioLogado.de(jwt), id, dados);
     }
 
+    @PatchMapping("/{id}/pagamento")
+    public PedidoResponse registrarPagamento(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+            @Valid @RequestBody PagamentoPedidoRequest dados) {
+        return service.registrarPagamento(UsuarioLogado.de(jwt), id, dados.pago());
+    }
+
     @PatchMapping("/{id}/cancelar")
     public PedidoResponse cancelar(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return service.cancelar(UsuarioLogado.de(jwt), id);

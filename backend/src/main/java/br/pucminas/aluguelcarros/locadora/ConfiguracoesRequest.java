@@ -25,5 +25,7 @@ public record ConfiguracoesRequest(
         // Nulo quer dizer "não muda"; quando vem, as seis regras são gravadas como chegaram
         @Valid RegrasRequest regras,
         // Nulo quer dizer "não muda"; quando vem, os dois descontos são gravados como chegaram (nulo = sem desconto)
-        @Valid DescontosRequest descontos) {
+        @Valid DescontosRequest descontos,
+        // Nulo quer dizer "não muda"; quando vem, a chave Pix é gravada como chegou (nula ou em branco = sem chave)
+        @Valid PagamentoRequest pagamento) {
 }

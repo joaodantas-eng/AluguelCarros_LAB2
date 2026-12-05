@@ -100,6 +100,10 @@ public class Locadora {
 
     private Integer descontoMesPct;
 
+    // Chave Pix mostrada ao cliente com pedido aprovado e não pago; nula = sem chave
+    @Column(length = 120)
+    private String chavePix;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -171,4 +175,7 @@ public class Locadora {
 
     public Integer getDescontoMesPct() { return descontoMesPct; }
     public void setDescontoMesPct(Integer descontoMesPct) { this.descontoMesPct = descontoMesPct; }
+
+    public String getChavePix() { return chavePix; }
+    public void setChavePix(String chavePix) { this.chavePix = chavePix; }
 }
