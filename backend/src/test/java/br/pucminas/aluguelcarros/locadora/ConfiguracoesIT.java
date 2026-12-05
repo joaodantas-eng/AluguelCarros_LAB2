@@ -283,7 +283,7 @@ class ConfiguracoesIT {
             mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
                     .content(configJson("AZUL", "POR_PEDIDO", null, regras("MESMO_NIVEL", false, limite, "0.80", "null", "null"))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.mensagem").value("regras.kmLimiteDia: O limite de km por dia deve ficar entre 50 e 2000"));
+                .andExpect(jsonPath("$.mensagem").value("O limite de km por dia deve ficar entre 50 e 2000"));
         }
         for (String limite : new String[] {"50", "2000"}) {
             mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
@@ -308,9 +308,9 @@ class ConfiguracoesIT {
     @Test
     void valoresDasRegrasNaoPodemSerNegativos() throws Exception {
         String[][] casos = {
-            {regras("MESMO_NIVEL", false, "200", "-0.01", "null", "null"), "regras.valorKmExcedente: O valor por km excedente não pode ser negativo"},
-            {regras("MESMO_NIVEL", true, "null", "null", "-1", "null"), "regras.franquiaSeguro: A franquia do seguro não pode ser negativa"},
-            {regras("MESMO_NIVEL", true, "null", "null", "null", "-5"), "regras.taxaAtrasoHora: A taxa por hora de atraso não pode ser negativa"},
+            {regras("MESMO_NIVEL", false, "200", "-0.01", "null", "null"), "O valor por km excedente não pode ser negativo"},
+            {regras("MESMO_NIVEL", true, "null", "null", "-1", "null"), "A franquia do seguro não pode ser negativa"},
+            {regras("MESMO_NIVEL", true, "null", "null", "null", "-5"), "A taxa por hora de atraso não pode ser negativa"},
         };
         for (String[] caso : casos) {
             mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("AZUL", "POR_PEDIDO", null, caso[0])))
@@ -325,12 +325,29 @@ class ConfiguracoesIT {
             .andExpect(jsonPath("$.regras.taxaAtrasoHora").value(0));
     }
 
+    // Mensagem de campo aninhado sai sem o caminho técnico ("regras.franquiaSeguro: ") e diz o limite certo
+    @Test
+    void valorGrandeDemaisDa400ComMensagemDoTamanho() throws Exception {
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, regras("MESMO_NIVEL", true, "null", "null", "123456789", "null"))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A franquia do seguro pode ir até R$ 99.999.999,99, com no máximo 2 casas decimais"));
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, regras("MESMO_NIVEL", true, "null", "null", "null", "1.005"))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A taxa por hora de atraso pode ir até R$ 99.999.999,99, com no máximo 2 casas decimais"));
+        mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                .content(configJson("AZUL", "POR_PEDIDO", null, regras("MESMO_NIVEL", false, "200", "123456789", "null", "null"))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("O valor por km excedente pode ir até R$ 99.999.999,99, com no máximo 2 casas decimais"));
+    }
+
     @Test
     void combustivelForaDaListaOuFaltandoDa400() throws Exception {
         mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
                 .content(configJson("AZUL", "POR_PEDIDO", null, ", \"regras\":{\"kmLivre\":true}")))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.mensagem").value("regras.combustivel: Escolha a regra de combustível"));
+            .andExpect(jsonPath("$.mensagem").value("Escolha a regra de combustível"));
     }
 
     // ===================== CHAVE PIX =====================
@@ -371,7 +388,7 @@ class ConfiguracoesIT {
         mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
                 .content(configJson("AZUL", "POR_PEDIDO", null, pagamento("\"" + "a".repeat(121) + "\""))))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.mensagem").value("pagamento.chavePix: A chave Pix pode ter no máximo 120 caracteres"));
+            .andExpect(jsonPath("$.mensagem").value("A chave Pix pode ter no máximo 120 caracteres"));
         mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
                 .content(configJson("AZUL", "POR_PEDIDO", null, pagamento("\"" + "a".repeat(120) + "\""))))
             .andExpect(status().isOk());
@@ -414,9 +431,9 @@ class ConfiguracoesIT {
     @Test
     void descontoFicaEntre0E50() throws Exception {
         String[][] casos = {
-            {descontos("51", "null"), "descontos.descontoSemanaPct: O desconto deve ficar entre 0 e 50%"},
-            {descontos("-1", "null"), "descontos.descontoSemanaPct: O desconto deve ficar entre 0 e 50%"},
-            {descontos("null", "51"), "descontos.descontoMesPct: O desconto deve ficar entre 0 e 50%"},
+            {descontos("51", "null"), "O desconto deve ficar entre 0 e 50%"},
+            {descontos("-1", "null"), "O desconto deve ficar entre 0 e 50%"},
+            {descontos("null", "51"), "O desconto deve ficar entre 0 e 50%"},
         };
         for (String[] caso : casos) {
             mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono).content(configJson("AZUL", "POR_PEDIDO", null, caso[0])))

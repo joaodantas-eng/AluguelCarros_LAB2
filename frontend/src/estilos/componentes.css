@@ -2274,6 +2274,35 @@ a.ac-lista-item:hover {
   margin-top: 12px;
 }
 
+/* Prévia da devolução: km rodado e extras antes de confirmar */
+.ac-previa-devolucao {
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+}
+
+.ac-previa-devolucao .ac-campo-erro {
+  margin: 0;
+}
+
+.ac-previa-linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ac-previa-linhas li:last-child {
+  font-weight: 600;
+}
+
+.ac-aviso .ac-previa-linhas {
+  margin-top: 6px;
+}
+
 /* Cliente dentro do cartão do pedido */
 .ac-pedido-cliente {
   margin-top: 10px;

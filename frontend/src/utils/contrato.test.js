@@ -153,6 +153,8 @@ describe('CAMPOS_CONTRATO', () => {
     'pedido.devolucao',
     'pedido.diarias',
     'pedido.valorDiaria',
+    'pedido.subtotal',
+    'pedido.desconto',
     'pedido.total',
     'pedido.caucao',
     'pedido.itensIncluidos',

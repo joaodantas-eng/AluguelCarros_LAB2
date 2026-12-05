@@ -12,6 +12,7 @@ import {
   podeGerarSenhaProvisoria,
   situacaoDoCliente,
   textoBloqueio,
+  podeCorrigirDevolucao,
 } from './equipe'
 
 describe('navegacaoDaEquipe', () => {
@@ -245,5 +246,13 @@ describe('tituloDaEquipe', () => {
 
   it('sem nome da locadora, o prefixo vai sobre AlugaCar', () => {
     expect(tituloDaEquipe('', 2)).toBe('(2) AlugaCar')
+  })
+})
+
+describe('podeCorrigirDevolucao', () => {
+  it('só o dono, e só em pedido devolvido', () => {
+    expect(podeCorrigirDevolucao({ status: 'DEVOLVIDO' }, 'DONO')).toBe(true)
+    expect(podeCorrigirDevolucao({ status: 'DEVOLVIDO' }, 'ATENDENTE')).toBe(false)
+    expect(podeCorrigirDevolucao({ status: 'RETIRADO' }, 'DONO')).toBe(false)
   })
 })

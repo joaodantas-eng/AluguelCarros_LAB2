@@ -6,6 +6,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -15,7 +16,10 @@ import br.pucminas.aluguelcarros.dto.PedidoResponse;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
 import jakarta.validation.Valid;
 
-/** Pedidos da locadora (dono e atendente): listar, avaliar, retirada, devolução e cancelamento. */
+/**
+ * Pedidos da locadora (dono e atendente): listar, avaliar, retirada, devolução (com prévia; só o dono corrige uma
+ * devolução já registrada), pagamento do aluguel e dos extras, e cancelamento.
+ */
 @RestController
 @RequestMapping("/api/locadora/pedidos")
 public class PedidoLocadoraController {
@@ -59,6 +63,19 @@ public class PedidoLocadoraController {
     public PedidoResponse registrarDevolucao(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
             @Valid @RequestBody DevolucaoRequest dados) {
         return service.registrarDevolucao(UsuarioLogado.de(jwt), id, dados);
+    }
+
+    // Mesmo cálculo da devolução, sem gravar nada: a equipe vê o km rodado e os extras antes de confirmar
+    @PostMapping("/{id}/devolucao/previa")
+    public PreviaDevolucaoResponse previaDaDevolucao(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+            @Valid @RequestBody DevolucaoRequest dados) {
+        return service.previaDaDevolucao(UsuarioLogado.de(jwt), id, dados);
+    }
+
+    @PatchMapping("/{id}/pagamento-extras")
+    public PedidoResponse registrarPagamentoDosExtras(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+            @Valid @RequestBody PagamentoPedidoRequest dados) {
+        return service.registrarPagamentoDosExtras(UsuarioLogado.de(jwt), id, dados.pago());
     }
 
     @PatchMapping("/{id}/pagamento")

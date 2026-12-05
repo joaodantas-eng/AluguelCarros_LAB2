@@ -1,12 +1,15 @@
 // Pagamento do pedido e comprovante (sem React, para testar). O site só registra a situação.
 import { rotuloDia } from './datas'
 import { linhasDoPedido } from './equipe'
-import { frasesDasRegras } from './regras'
+import { dinheiro, frasesDasRegras } from './regras'
 
 // Pedido que já foi aprovado: é a partir daí que existe pagamento e comprovante
 const COM_PAGAMENTO = ['APROVADO', 'RETIRADO', 'DEVOLVIDO']
 
 const estaPago = (pedido) => pedido.situacaoPagamento === 'PAGO'
+
+// Extras da devolução (km excedente e atraso): o pagamento deles é separado do pagamento do aluguel
+const temExtras = (pedido) => Number(pedido.valorExtras) > 0
 
 // Etiqueta do cartão ({ texto, icone, tom }), ou null enquanto o pedido não foi aprovado.
 // Todo estado tem ícone e texto, nunca só cor.
@@ -16,11 +19,53 @@ export function situacaoDoPagamento(pedido) {
   return { texto: 'Pagamento a combinar', icone: 'dinheiro', tom: 'espera' }
 }
 
-// "Pago em 5 dez" (ou só "Pago") e "Pagamento a combinar"
+// "Pago em 5 dez" (ou só "Pago") e "Pagamento a combinar". Com extras, deixa claro que é o do aluguel
+// ("Aluguel pago em 5 dez", "Aluguel a combinar"); os extras têm a etiqueta deles (situacaoDosExtras).
 export function textoDoPagamento(pedido) {
+  const dia = estaPago(pedido) ? rotuloDia(pedido.pagoEm) : null
+  if (temExtras(pedido)) {
+    if (!estaPago(pedido)) return 'Aluguel a combinar'
+    return dia ? 'Aluguel pago em ' + dia : 'Aluguel pago'
+  }
   if (!estaPago(pedido)) return 'Pagamento a combinar'
-  const dia = rotuloDia(pedido.pagoEm)
   return dia ? 'Pago em ' + dia : 'Pago'
+}
+
+// Etiqueta dos extras ({ texto, icone, tom }): "Extras de R$ 81,00 a combinar" ou "Extras pagos"; null sem extras
+export function situacaoDosExtras(pedido) {
+  if (!temExtras(pedido)) return null
+  if (pedido.extrasPagos) return { texto: 'Extras pagos', icone: 'check', tom: 'ok' }
+  return { texto: 'Extras de ' + dinheiro(pedido.valorExtras) + ' a combinar', icone: 'dinheiro', tom: 'espera' }
+}
+
+// O botão da equipe para os extras, como acaoDePagamento; null sem extras
+export function acaoDosExtras(pedido) {
+  if (!temExtras(pedido)) return null
+  const valor = dinheiro(pedido.valorExtras)
+  if (pedido.extrasPagos) {
+    return {
+      pago: false,
+      botao: 'Desfazer pagamento dos extras',
+      titulo: 'Desfazer o pagamento dos extras do pedido nº ' + pedido.id + '?',
+      texto: 'Os extras de ' + valor + ' voltam a ficar "a combinar".',
+      sucesso: 'Pagamento dos extras desfeito.',
+    }
+  }
+  return {
+    pago: true,
+    botao: 'Marcar extras como pagos',
+    titulo: 'Marcar os extras de ' + valor + ' do pedido nº ' + pedido.id + ' como pagos?',
+    texto: 'O site só registra a situação. O cliente passa a ver os extras como pagos.',
+    sucesso: 'Extras marcados como pagos.',
+  }
+}
+
+// Título da caixa Pix: com o aluguel já pago e extras em aberto, a chave é para os extras
+export function tituloDoPix(pedido) {
+  if (pedido.status === 'DEVOLVIDO' && temExtras(pedido) && !pedido.extrasPagos && estaPago(pedido)) {
+    return 'Pague os extras de ' + dinheiro(pedido.valorExtras) + ' pelo Pix'
+  }
+  return 'Pague pelo Pix'
 }
 
 // O botão da equipe no cartão: marcar como pago ou desfazer, com o texto da confirmação.
@@ -73,9 +118,13 @@ export function frasesDoComprovante(regras) {
   return gravadas ? frasesDasRegras(gravadas) : []
 }
 
-// Linhas do comprovante: as do cartão da equipe (datas, diárias, desconto com a faixa, total e caução) e o pagamento
+// Linhas do comprovante: as do cartão da equipe (datas, diárias, desconto com a faixa, total e caução), o pagamento
+// e, com extras, a situação deles
 export function linhasDoComprovante(pedido) {
-  return [...linhasDoPedido(pedido), ['Pagamento', textoDoPagamento(pedido)]]
+  const linhas = [...linhasDoPedido(pedido), ['Pagamento', textoDoPagamento(pedido)]]
+  const extras = situacaoDosExtras(pedido)
+  if (extras) linhas.push(['Extras', extras.texto])
+  return linhas
 }
 
 // Da resposta das configurações para o campo da chave Pix (texto)

@@ -454,6 +454,10 @@ public class ContratoService {
         v.put("pedido.devolucao", p.getDevolucao().format(DATA_HORA));
         v.put("pedido.diarias", p.getQuantidadeDiarias().toString());
         v.put("pedido.valorDiaria", dinheiro(p.getValorDiaria()));
+        // Subtotal (diárias × diária) e desconto, para a conta fechar no papel: subtotal − desconto = total
+        v.put("pedido.subtotal", dinheiro(p.getValorDesconto() == null ? p.getValorTotal()
+                : p.getValorTotal().add(p.getValorDesconto())));
+        v.put("pedido.desconto", textoDoDesconto(p));
         v.put("pedido.total", dinheiro(p.getValorTotal()));
         v.put("pedido.caucao", dinheiro(a.getCaucao()));
         v.put("pedido.itensIncluidos", a.getItensIncluidos() == null ? null : String.join(", ", a.getItensIncluidos()));
@@ -467,6 +471,15 @@ public class ContratoService {
         v.put("contrato.codigo", codigo);
         v.put("contrato.data", hoje.format(DATA));
         return v;
+    }
+
+    // "Desconto de 10% (7 diárias ou mais): R$ 90,30" (a mesma frase do front) ou "Sem desconto"
+    static String textoDoDesconto(PedidoAluguel p) {
+        if (p.getDescontoPct() <= 0 || p.getValorDesconto() == null || p.getValorDesconto().signum() <= 0) {
+            return "Sem desconto";
+        }
+        String faixa = p.getFaixaDescontoDias() == null ? "" : " (" + p.getFaixaDescontoDias() + " diárias ou mais)";
+        return "Desconto de " + p.getDescontoPct() + "%" + faixa + ": " + dinheiro(p.getValorDesconto());
     }
 
     private static String dinheiro(BigDecimal valor) {

@@ -72,4 +72,22 @@ class TratadorDeErrosTest {
         assertThat(resposta.getBody()).containsEntry("mensagem",
                 "Outra pessoa alterou este contrato agora. Atualize a página e tente de novo.");
     }
+
+    // Campo aninhado ("regras.franquiaSeguro") mostra só a frase; campo de primeiro nível continua com o nome
+    @Test
+    void validacaoDeCampoAninhadoSaiSemOCaminhoTecnico() throws Exception {
+        var aninhado = erroDeValidacao("regras.franquiaSeguro", "A franquia do seguro não pode ser negativa");
+        assertThat(tratador.validacao(aninhado).getBody()).containsEntry("mensagem", "A franquia do seguro não pode ser negativa");
+        var simples = erroDeValidacao("placa", "A placa pode ter no máximo 10 caracteres");
+        assertThat(tratador.validacao(simples).getBody()).containsEntry("mensagem", "placa: A placa pode ter no máximo 10 caracteres");
+    }
+
+    private static org.springframework.web.bind.MethodArgumentNotValidException erroDeValidacao(String campo, String mensagem)
+            throws Exception {
+        var resultado = new org.springframework.validation.BeanPropertyBindingResult(new Object(), "dados");
+        resultado.addError(new org.springframework.validation.FieldError("dados", campo, mensagem));
+        var parametro = new org.springframework.core.MethodParameter(
+                TratadorDeErrosTest.class.getDeclaredMethod("erroDeValidacao", String.class, String.class), 0);
+        return new org.springframework.web.bind.MethodArgumentNotValidException(parametro, resultado);
+    }
 }

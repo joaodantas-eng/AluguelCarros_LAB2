@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { comprovanteDisponivel, linhasDoComprovante, situacaoDoPagamento, acaoDePagamento, textoDoPagamento } from './pagamento'
 import { avisoSemComprovante, frasesDoComprovante } from './pagamento'
 import { chavePixDaConfiguracao, pagamentoDoFormulario } from './pagamento'
+import { acaoDosExtras, situacaoDosExtras, tituloDoPix } from './pagamento'
 
 const nbsp = (v) => (Array.isArray(v) ? v.map(nbsp) : typeof v === 'string' ? v.replaceAll(' ', ' ') : v)
 
@@ -138,5 +139,49 @@ describe('aviso sem comprovante e regras de pedido antigo', () => {
   test('com alguma regra gravada, mostra as frases', () => {
     const frases = frasesDoComprovante({ combustivel: 'MESMO_NIVEL', kmLivre: true, kmLimiteDia: null, valorKmExcedente: null, franquiaSeguro: null, taxaAtrasoHora: null })
     expect(frases).toEqual(['Devolva com o mesmo nível de combustível', 'Quilometragem livre'])
+  })
+})
+
+describe('extras pagos à parte', () => {
+  const comExtras = { ...aprovado, status: 'DEVOLVIDO', situacaoPagamento: 'PAGO', pagoEm: '2026-12-05T10:00:00', valorExtras: 81, extrasPagos: false }
+
+  test('extras em aberto aparecem como "a combinar", com o valor', () => {
+    expect(nbsp(situacaoDosExtras(comExtras))).toEqual({ texto: 'Extras de R$ 81,00 a combinar', icone: 'dinheiro', tom: 'espera' })
+    expect(situacaoDosExtras({ ...comExtras, extrasPagos: true })).toEqual({ texto: 'Extras pagos', icone: 'check', tom: 'ok' })
+  })
+
+  test('sem extras, nada sobre extras', () => {
+    expect(situacaoDosExtras({ ...comExtras, valorExtras: 0 })).toBeNull()
+    expect(situacaoDosExtras(aprovado)).toBeNull()
+    expect(acaoDosExtras({ ...comExtras, valorExtras: 0 })).toBeNull()
+  })
+
+  test('com extras, o pagamento do aluguel diz que é do aluguel', () => {
+    expect(textoDoPagamento(comExtras)).toBe('Aluguel pago em 5 dez')
+    expect(textoDoPagamento({ ...comExtras, situacaoPagamento: 'A_COMBINAR', pagoEm: null })).toBe('Aluguel a combinar')
+  })
+
+  test('a equipe marca e desfaz o pagamento dos extras', () => {
+    const marcar = acaoDosExtras(comExtras)
+    expect(marcar.pago).toBe(true)
+    expect(marcar.botao).toBe('Marcar extras como pagos')
+    expect(nbsp(marcar.titulo)).toBe('Marcar os extras de R$ 81,00 do pedido nº 7 como pagos?')
+    const desfazer = acaoDosExtras({ ...comExtras, extrasPagos: true })
+    expect(desfazer.pago).toBe(false)
+    expect(desfazer.botao).toBe('Desfazer pagamento dos extras')
+  })
+
+  test('a caixa Pix diz que é para os extras quando o aluguel já foi pago', () => {
+    expect(nbsp(tituloDoPix(comExtras))).toBe('Pague os extras de R$ 81,00 pelo Pix')
+    expect(tituloDoPix(aprovado)).toBe('Pague pelo Pix')
+    expect(tituloDoPix({ ...comExtras, situacaoPagamento: 'A_COMBINAR' })).toBe('Pague pelo Pix')
+  })
+
+  test('o comprovante mostra a situação dos extras', () => {
+    const linhas = nbsp(linhasDoComprovante(comExtras))
+    expect(linhas.at(-2)).toEqual(['Pagamento', 'Aluguel pago em 5 dez'])
+    expect(linhas.at(-1)).toEqual(['Extras', 'Extras de R$ 81,00 a combinar'])
+    expect(nbsp(linhasDoComprovante({ ...comExtras, extrasPagos: true })).at(-1)).toEqual(['Extras', 'Extras pagos'])
+    expect(linhasDoComprovante(aprovado).at(-1)[0]).toBe('Pagamento')
   })
 })

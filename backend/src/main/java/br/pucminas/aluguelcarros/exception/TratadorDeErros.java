@@ -64,9 +64,11 @@ public class TratadorDeErros {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> validacao(MethodArgumentNotValidException e) {
         String mensagem = "Dados inválidos";
-        if (e.getBindingResult().getFieldError() != null) {
-            mensagem = e.getBindingResult().getFieldError().getField() + ": "
-                    + e.getBindingResult().getFieldError().getDefaultMessage();
+        var erro = e.getBindingResult().getFieldError();
+        if (erro != null) {
+            // Campo aninhado ("regras.franquiaSeguro"): o caminho é técnico e a frase já diz tudo
+            mensagem = erro.getField().contains(".") ? erro.getDefaultMessage()
+                    : erro.getField() + ": " + erro.getDefaultMessage();
         }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("mensagem", mensagem));
     }

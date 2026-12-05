@@ -119,3 +119,24 @@ describe('descontos por período', () => {
     expect(erroDosDescontos({ semana: '7.5', mes: '' })).toBe('O desconto deve ficar entre 0 e 50%')
   })
 })
+
+describe('tamanho dos valores das regras', () => {
+  const base = { combustivel: 'MESMO_NIVEL', kmLivre: true, kmLimiteDia: '', valorKmExcedente: '', franquiaSeguro: '', taxaAtrasoHora: '' }
+
+  test('valor acima de R$ 99.999.999,99 ou com mais de 2 casas é barrado antes de enviar', () => {
+    expect(erroDasRegras({ ...base, franquiaSeguro: '123456789' })).toBe(
+      'A franquia do seguro pode ir até R$ 99.999.999,99, com no máximo 2 casas decimais',
+    )
+    expect(erroDasRegras({ ...base, taxaAtrasoHora: '1.005' })).toBe(
+      'A taxa por hora de atraso pode ir até R$ 99.999.999,99, com no máximo 2 casas decimais',
+    )
+    expect(erroDasRegras({ ...base, kmLivre: false, kmLimiteDia: '200', valorKmExcedente: '100000000' })).toBe(
+      'O valor por km excedente pode ir até R$ 99.999.999,99, com no máximo 2 casas decimais',
+    )
+  })
+
+  test('o maior valor e 2 casas passam', () => {
+    expect(erroDasRegras({ ...base, franquiaSeguro: '99999999.99', taxaAtrasoHora: '0.29' })).toBeNull()
+    expect(erroDasRegras({ ...base, kmLivre: false, kmLimiteDia: '200', valorKmExcedente: '0.8' })).toBeNull()
+  })
+})

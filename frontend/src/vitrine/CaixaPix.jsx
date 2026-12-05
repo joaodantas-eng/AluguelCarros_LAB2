@@ -4,7 +4,8 @@ import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 
 // "Pague pelo Pix" com a chave da locadora e o botão "Copiar chave". O site não processa o pagamento.
-function CaixaPix({ chave }) {
+// titulo muda quando a chave é para os extras da devolução ("Pague os extras de R$ 81,00 pelo Pix").
+function CaixaPix({ chave, titulo = 'Pague pelo Pix' }) {
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', texto }
 
   async function copiar() {
@@ -21,7 +22,7 @@ function CaixaPix({ chave }) {
     <div className="ac-pix">
       <p className="ac-pix-titulo">
         <Icone nome="dinheiro" tamanho={16} />
-        Pague pelo Pix
+        {titulo}
       </p>
       <p className="ac-pix-chave">{chave}</p>
       <Botao variante="secundario" bloco onClick={copiar}>

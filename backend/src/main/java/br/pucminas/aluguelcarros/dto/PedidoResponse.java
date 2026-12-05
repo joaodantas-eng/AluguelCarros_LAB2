@@ -23,7 +23,8 @@ import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
  * para o próprio cliente e preenchidos só para a equipe da locadora. O hash do contrato final
  * e o aviso de que o arquivo do cliente só conferiu pelo código também só vão para a equipe. A chave Pix
  * é o contrário: só vai para o cliente. As regras são as gravadas no pedido, para o comprovante. Os extras
- * (km excedente e atraso) foram calculados e gravados na devolução; totalGeral = valorTotal + valorExtras.
+ * (km excedente e atraso) foram calculados e gravados na devolução; totalGeral = valorTotal + valorExtras. O
+ * pagamento dos extras (extrasPagos) é separado do pagamento do aluguel (situacaoPagamento).
  */
 public record PedidoResponse(Long id, Long automovelId, String automovelDescricao, Integer numeroFrota,
         Categoria categoria, LocalDateTime retirada, LocalDateTime devolucao, LocalDateTime devolucaoReal,
@@ -36,7 +37,7 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
         String chavePix, RegrasDoAluguel regras, Integer kmRetirada, Integer kmDevolucao,
         NivelCombustivel combustivelRetirada, NivelCombustivel combustivelDevolucao, Integer kmExcedente,
         BigDecimal valorKmExtra, Integer horasAtraso, BigDecimal valorAtraso, BigDecimal valorExtras,
-        BigDecimal totalGeral, boolean combustivelAbaixoDoCombinado) {
+        BigDecimal totalGeral, boolean combustivelAbaixoDoCombinado, boolean extrasPagos) {
 
     // Status em que o contrato faz parte do pedido
     private static final Set<StatusPedido> COM_CONTRATO =
@@ -89,16 +90,23 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
                 p.getCombustivelDevolucao(), p.getKmExcedente(), p.getValorKmExtra(), p.getHorasAtraso(),
                 p.getValorAtraso(), p.getValorExtras(), p.getValorTotal().add(p.getValorExtras()),
                 Extras.combustivelAbaixo(p.getRegraCombustivel(), p.getCombustivelRetirada(),
-                        p.getCombustivelDevolucao()));
+                        p.getCombustivelDevolucao()),
+                p.isExtrasPagos());
     }
 
-    // A chave Pix só vai para o cliente, com o pedido aprovado e ainda não pago, e só se a locadora cadastrou uma
+    /**
+     * A chave Pix só vai para o cliente, e só se a locadora cadastrou uma: com o pedido aprovado e ainda não pago,
+     * ou devolvido com extras que ainda não foram pagos.
+     */
     private static String chavePixPara(PedidoAluguel p) {
         String chave = p.getLocadora().getChavePix();
-        if (p.getStatus() != StatusPedido.APROVADO || p.getSituacaoPagamento() == SituacaoPagamento.PAGO
-                || chave == null || chave.isBlank()) {
+        if (chave == null || chave.isBlank()) {
             return null;
         }
-        return chave;
+        boolean aluguelEmAberto = p.getStatus() == StatusPedido.APROVADO
+                && p.getSituacaoPagamento() != SituacaoPagamento.PAGO;
+        boolean extrasEmAberto = p.getStatus() == StatusPedido.DEVOLVIDO && p.getValorExtras().signum() > 0
+                && !p.isExtrasPagos();
+        return aluguelEmAberto || extrasEmAberto ? chave : null;
     }
 }

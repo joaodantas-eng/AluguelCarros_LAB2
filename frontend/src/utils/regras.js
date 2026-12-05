@@ -79,6 +79,13 @@ export function regrasDoFormulario(campos) {
   }
 }
 
+// Até R$ 99.999.999,99 e com no máximo 2 casas (o @Digits do back-end)
+const MAIOR_VALOR = 99999999.99
+function foraDoTamanho(texto, valor) {
+  return valor !== null && (valor > MAIOR_VALOR || /\.\d{3,}/.test(String(texto).trim()))
+}
+const mensagemDoTamanho = (nome) => nome + ' pode ir até R$ 99.999.999,99, com no máximo 2 casas decimais'
+
 // Mesmas regras e mensagens do back-end; null quando está tudo certo
 export function erroDasRegras(campos) {
   const r = regrasDoFormulario(campos)
@@ -89,9 +96,12 @@ export function erroDasRegras(campos) {
     }
     if (r.valorKmExcedente === null) return 'Informe o valor por km excedente'
     if (!(r.valorKmExcedente >= 0)) return 'O valor por km excedente não pode ser negativo'
+    if (foraDoTamanho(campos.valorKmExcedente, r.valorKmExcedente)) return mensagemDoTamanho('O valor por km excedente')
   }
   if (r.franquiaSeguro !== null && !(r.franquiaSeguro >= 0)) return 'A franquia do seguro não pode ser negativa'
+  if (foraDoTamanho(campos.franquiaSeguro, r.franquiaSeguro)) return mensagemDoTamanho('A franquia do seguro')
   if (r.taxaAtrasoHora !== null && !(r.taxaAtrasoHora >= 0)) return 'A taxa por hora de atraso não pode ser negativa'
+  if (foraDoTamanho(campos.taxaAtrasoHora, r.taxaAtrasoHora)) return mensagemDoTamanho('A taxa por hora de atraso')
   return null
 }
 

@@ -143,6 +143,10 @@ public class PedidoAluguel {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal valorExtras = BigDecimal.ZERO.setScale(2);
 
+    // O pagamento dos extras é separado do pagamento do aluguel (só importa com valorExtras > 0)
+    @Column(nullable = false)
+    private boolean extrasPagos;
+
     // O cliente só pode cancelar enquanto o pedido está em análise
     public boolean podeSerAlteradoPeloCliente() {
         return status == StatusPedido.EM_ANALISE;
@@ -251,6 +255,9 @@ public class PedidoAluguel {
     public BigDecimal getValorKmExtra() { return valorKmExtra; }
     public BigDecimal getValorAtraso() { return valorAtraso; }
     public BigDecimal getValorExtras() { return valorExtras; }
+
+    public boolean isExtrasPagos() { return extrasPagos; }
+    public void setExtrasPagos(boolean extrasPagos) { this.extrasPagos = extrasPagos; }
 
     // Grava os extras calculados na devolução
     public void aplicarExtras(Extras extras) {

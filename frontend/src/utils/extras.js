@@ -98,3 +98,37 @@ export function textoDaDevolucao(pedido) {
   if (aviso) partes.push(aviso)
   return partes.length ? partes.join('. ') + '.' : undefined
 }
+
+// ===================== PRÉVIA E CORREÇÃO DA DEVOLUÇÃO =====================
+
+// Corpo da prévia (o mesmo da devolução), ou null enquanto falta a data ou o km está errado
+export function corpoDaPrevia(devolucaoReal, km, combustivel, kmRetirada) {
+  if (!devolucaoReal || erroDoKm(km, kmRetirada)) return null
+  return corpoDaDevolucao(devolucaoReal, km, combustivel)
+}
+
+// As linhas da prévia que a equipe vê antes de confirmar: "Km rodado: 520 km", os extras e o total deles
+export function linhasDaPrevia(previa) {
+  const linhas = []
+  if (temValor(previa.kmRodado)) linhas.push('Km rodado: ' + km(previa.kmRodado))
+  if (previa.kmExcedente > 0) linhas.push('Km excedente: ' + km(previa.kmExcedente) + ' = ' + dinheiro(previa.valorKmExtra))
+  if (previa.horasAtraso > 0) linhas.push('Atraso: ' + previa.horasAtraso + ' h = ' + dinheiro(previa.valorAtraso))
+  linhas.push(Number(previa.valorExtras) > 0 ? 'Total dos extras: ' + dinheiro(previa.valorExtras) : 'Sem extras')
+  return linhas
+}
+
+// A segunda confirmação quando há extras; null sem extras (a devolução sai no primeiro toque)
+export function perguntaDosExtras(previa) {
+  if (!previa || !(Number(previa.valorExtras) > 0)) return null
+  return 'Confirmar a devolução com ' + dinheiro(previa.valorExtras) + ' de extras?'
+}
+
+// Os campos da caixa: na correção (só o dono), o que foi gravado; na devolução, vazios (a data vem de fora)
+export function camposDaDevolucao(pedido, corrigindo) {
+  if (!corrigindo) return { quando: '', km: '', combustivel: '' }
+  return {
+    quando: String(pedido.devolucaoReal || '').slice(0, 16),
+    km: temValor(pedido.kmDevolucao) ? String(pedido.kmDevolucao) : '',
+    combustivel: pedido.combustivelDevolucao || '',
+  }
+}

@@ -288,6 +288,190 @@ class PedidoLocadoraIT {
             .andExpect(jsonPath("$.combustivelAbaixoDoCombinado").value(false));
     }
 
+    // ===================== PRÉVIA E CORREÇÃO DA DEVOLUÇÃO =====================
+
+    // Pedido de pedidoComRegrasGravadas já retirado com 10.000 km, e o relógio em 26/11 12h
+    private Long pedidoRetiradoComKm() throws Exception {
+        Long id = pedidoComRegrasGravadas();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente)
+                .content("{\"km\":10000,\"combustivel\":\"METADE\"}"))
+            .andExpect(status().isOk());
+        definirAgora(LocalDateTime.parse("2026-11-26T12:00"));
+        return id;
+    }
+
+    private String tokenDonoA() {
+        return tokens.gerar(funcionario(locadoraA, "dono@ped-loc-a.com", PapelFuncionario.DONO));
+    }
+
+    @Test
+    void previaDaDevolucaoCalculaOsExtrasENaoGravaNada() throws Exception {
+        Long id = pedidoRetiradoComKm();
+        mvc.perform(comToken(post("/api/locadora/pedidos/" + id + "/devolucao/previa"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\",\"km\":10520,\"combustivel\":\"UM_QUARTO\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.kmRodado").value(520))
+            .andExpect(jsonPath("$.kmExcedente").value(120))
+            .andExpect(jsonPath("$.valorKmExtra").value(96.00))
+            .andExpect(jsonPath("$.horasAtraso").value(3))
+            .andExpect(jsonPath("$.valorAtraso").value(75.00))
+            .andExpect(jsonPath("$.valorExtras").value(171.00))
+            .andExpect(jsonPath("$.totalGeral").value(609.00));
+
+        PedidoAluguel depois = pedidos.findById(id).orElseThrow();
+        assertThat(depois.getStatus()).isEqualTo(StatusPedido.RETIRADO);
+        assertThat(depois.getKmDevolucao()).isNull();
+        assertThat(depois.getCombustivelDevolucao()).isNull();
+        assertThat(depois.getDevolucaoReal()).isNull();
+        assertThat(depois.getKmExcedente()).isNull();
+        assertThat(depois.getValorExtras()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void previaSemKmNaoTemKmRodadoEValidaComoADevolucao() throws Exception {
+        Long id = pedidoRetiradoComKm();
+        mvc.perform(comToken(post("/api/locadora/pedidos/" + id + "/devolucao/previa"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T08:30\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.kmRodado").doesNotExist())
+            .andExpect(jsonPath("$.kmExcedente").doesNotExist())
+            .andExpect(jsonPath("$.horasAtraso").value(0))
+            .andExpect(jsonPath("$.valorExtras").value(0));
+        mvc.perform(comToken(post("/api/locadora/pedidos/" + id + "/devolucao/previa"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\",\"km\":9999}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("O km da devolução não pode ser menor que o da retirada"));
+        mvc.perform(comToken(post("/api/locadora/pedidos/" + id + "/devolucao/previa"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T13:00\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A devolução não pode ser no futuro"));
+    }
+
+    @Test
+    void donoCorrigeADevolucaoEOsExtrasSaoRecalculados() throws Exception {
+        Long id = pedidoRetiradoComKm();
+        // Digitou 101.200 em vez de 10.120: 90.800 km excedentes
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\",\"km\":101200,\"combustivel\":\"METADE\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.kmExcedente").value(90800))
+            .andExpect(jsonPath("$.valorExtras").value(72715.00));
+
+        String tokenDono = tokenDonoA();
+        // A prévia da correção também vale para o dono
+        mvc.perform(comToken(post("/api/locadora/pedidos/" + id + "/devolucao/previa"), tokenDono)
+                .content("{\"devolucaoReal\":\"2026-11-26T09:00\",\"km\":10120,\"combustivel\":\"METADE\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.kmRodado").value(120))
+            .andExpect(jsonPath("$.valorExtras").value(0));
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenDono)
+                .content("{\"devolucaoReal\":\"2026-11-26T09:00\",\"km\":10120,\"combustivel\":\"METADE\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("DEVOLVIDO"))
+            .andExpect(jsonPath("$.kmDevolucao").value(10120))
+            .andExpect(jsonPath("$.kmExcedente").value(0))
+            .andExpect(jsonPath("$.horasAtraso").value(0))
+            .andExpect(jsonPath("$.valorExtras").value(0))
+            .andExpect(jsonPath("$.totalGeral").value(438.00));
+
+        PedidoAluguel corrigido = pedidos.findById(id).orElseThrow();
+        assertThat(corrigido.getStatus()).isEqualTo(StatusPedido.DEVOLVIDO);
+        assertThat(corrigido.getKmDevolucao()).isEqualTo(10120);
+        assertThat(corrigido.getDevolucaoReal()).isEqualTo(LocalDateTime.parse("2026-11-26T09:00"));
+        assertThat(corrigido.getValorExtras()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void atendenteNaoCorrigeUmaDevolucaoJaRegistrada() throws Exception {
+        Long id = pedidoRetiradoComKm();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\",\"km\":10520}"))
+            .andExpect(status().isOk());
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T09:00\",\"km\":10120}"))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.mensagem").value("Só o dono pode corrigir uma devolução já registrada"));
+        mvc.perform(comToken(post("/api/locadora/pedidos/" + id + "/devolucao/previa"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T09:00\",\"km\":10120}"))
+            .andExpect(status().isForbidden());
+
+        PedidoAluguel igual = pedidos.findById(id).orElseThrow();
+        assertThat(igual.getKmDevolucao()).isEqualTo(10520);
+        assertThat(igual.getValorExtras()).isEqualByComparingTo("171.00");
+    }
+
+    @Test
+    void outraLocadoraRecebe404NaPreviaENaCorrecao() throws Exception {
+        Long id = pedidoRetiradoComKm();
+        tokenDonoB = tokens.gerar(funcionarios.buscarPorEmail("dono@ped-loc-b.com").orElseThrow());
+        mvc.perform(comToken(post("/api/locadora/pedidos/" + id + "/devolucao/previa"), tokenDonoB)
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\",\"km\":10520}"))
+            .andExpect(status().isNotFound());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\",\"km\":10520}"))
+            .andExpect(status().isOk());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenDonoB)
+                .content("{\"devolucaoReal\":\"2026-11-26T09:00\",\"km\":10120}"))
+            .andExpect(status().isNotFound());
+        assertThat(pedidos.findById(id).orElseThrow().getKmDevolucao()).isEqualTo(10520);
+    }
+
+    // ===================== PAGAMENTO DOS EXTRAS =====================
+
+    @Test
+    void extrasSaoPagosAParteECorrecaoComOutroValorVoltaAACombinar() throws Exception {
+        locadoraA.setChavePix("pix@estrela.com");
+        Long id = pedidoRetiradoComKm();
+        locadoraA = locadoras.save(locadoraA);
+        String tokenAna = tokens.gerar(ana);
+
+        // O aluguel foi pago antes; sem extras ainda, a rota dos extras recusa
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento"), tokenAtendente).content("{\"pago\":true}"))
+            .andExpect(status().isOk());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento-extras"), tokenAtendente).content("{\"pago\":true}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Este pedido não tem extras para pagar"));
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\",\"km\":10520}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.situacaoPagamento").value("PAGO"))
+            .andExpect(jsonPath("$.extrasPagos").value(false));
+
+        // Aluguel pago, extras em aberto: o cliente volta a ver a chave Pix
+        assertThat(chavePixDoCliente(tokenAna, id)).isEqualTo("pix@estrela.com");
+
+        String tokenAtendenteB = tokens.gerar(funcionario(locadoraB, "atendente@ped-loc-b.com", PapelFuncionario.ATENDENTE));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento-extras"), tokenAtendenteB).content("{\"pago\":true}"))
+            .andExpect(status().isNotFound());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento-extras"), tokenAtendente).content("{}"))
+            .andExpect(status().isBadRequest());
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento-extras"), tokenAtendente).content("{\"pago\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.extrasPagos").value(true))
+            .andExpect(jsonPath("$.situacaoPagamento").value("PAGO"));
+        assertThat(pedidos.findById(id).orElseThrow().isExtrasPagos()).isTrue();
+        assertThat(chavePixDoCliente(tokenAna, id)).isNull();
+
+        // O dono corrige o km e os extras mudam: o pagamento dos extras volta a "a combinar"
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenDonoA())
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\",\"km\":10420}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.valorExtras").value(91.00))
+            .andExpect(jsonPath("$.extrasPagos").value(false));
+        assertThat(chavePixDoCliente(tokenAna, id)).isEqualTo("pix@estrela.com");
+
+        // Desfazer também vale
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento-extras"), tokenAtendente).content("{\"pago\":true}"))
+            .andExpect(jsonPath("$.extrasPagos").value(true));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/pagamento-extras"), tokenAtendente).content("{\"pago\":false}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.extrasPagos").value(false));
+    }
+
     // ===================== PAGAMENTO E CHAVE PIX =====================
 
     @Test

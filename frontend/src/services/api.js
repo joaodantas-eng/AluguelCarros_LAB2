@@ -306,9 +306,21 @@ export function marcarRetirada(id, dados) {
   return requisicao('/locadora/pedidos/' + id + '/retirada', 'PATCH', dados)
 }
 
-// dados: { devolucaoReal, km, combustivel }; km e combustível são opcionais
+// dados: { devolucaoReal, km, combustivel }; km e combustível são opcionais. Num pedido já devolvido, só o dono
+// pode mandar de novo (corrige os dados e recalcula os extras)
 export function marcarDevolucao(id, dados) {
   return requisicao('/locadora/pedidos/' + id + '/devolucao', 'PATCH', dados)
+}
+
+// O mesmo cálculo da devolução, sem gravar: { kmRodado, kmExcedente, valorKmExtra, horasAtraso, valorAtraso,
+// valorExtras, totalGeral }. Também serve para a correção do dono num pedido já devolvido.
+export function previaDaDevolucao(id, dados) {
+  return requisicao('/locadora/pedidos/' + id + '/devolucao/previa', 'POST', dados)
+}
+
+// Marca (pago = true) ou desfaz (false) o pagamento dos extras da devolução, separado do aluguel
+export function marcarPagamentoDosExtras(id, pago) {
+  return requisicao('/locadora/pedidos/' + id + '/pagamento-extras', 'PATCH', { pago })
 }
 
 // Marca (pago = true) ou desfaz (false) o pagamento do pedido; o site só registra a situação

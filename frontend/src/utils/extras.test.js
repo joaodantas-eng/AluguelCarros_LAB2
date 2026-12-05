@@ -10,6 +10,10 @@ import {
   linhasDosExtras,
   temResumoDeExtras,
   textoDaDevolucao,
+  linhasDaPrevia,
+  perguntaDosExtras,
+  corpoDaPrevia,
+  camposDaDevolucao,
 } from './extras'
 
 const nbsp = (v) => (Array.isArray(v) ? v.map(nbsp) : typeof v === 'string' ? v.replaceAll(' ', ' ') : v)
@@ -157,5 +161,56 @@ describe('temResumoDeExtras', () => {
     expect(temResumoDeExtras(semNada)).toBe(false)
     expect(temResumoDeExtras({ ...semNada, horasAtraso: 2, valorAtraso: 50, valorExtras: 50, totalGeral: 488 })).toBe(true)
     expect(temResumoDeExtras(devolvido)).toBe(true)
+  })
+})
+
+describe('prévia da devolução', () => {
+  const previa = { kmRodado: 520, kmExcedente: 120, valorKmExtra: 96, horasAtraso: 3, valorAtraso: 75, valorExtras: 171, totalGeral: 609 }
+
+  test('mostra o km rodado, os extras e o total dos extras', () => {
+    expect(nbsp(linhasDaPrevia(previa))).toEqual([
+      'Km rodado: 520 km',
+      'Km excedente: 120 km = R$ 96,00',
+      'Atraso: 3 h = R$ 75,00',
+      'Total dos extras: R$ 171,00',
+    ])
+  })
+
+  test('sem km nem extras, diz que não há extras', () => {
+    expect(linhasDaPrevia({ kmRodado: null, kmExcedente: null, horasAtraso: 0, valorExtras: 0 })).toEqual(['Sem extras'])
+    expect(nbsp(linhasDaPrevia({ kmRodado: 120, kmExcedente: 0, horasAtraso: 0, valorExtras: 0 }))).toEqual([
+      'Km rodado: 120 km',
+      'Sem extras',
+    ])
+  })
+
+  test('com extras, pede a segunda confirmação; sem extras, não', () => {
+    expect(nbsp(perguntaDosExtras(previa))).toBe('Confirmar a devolução com R$ 171,00 de extras?')
+    expect(perguntaDosExtras({ valorExtras: 0 })).toBeNull()
+    expect(perguntaDosExtras(null)).toBeNull()
+  })
+
+  test('a prévia só é pedida com a data preenchida e o km válido', () => {
+    expect(corpoDaPrevia('2026-11-26T11:30', '10520', 'METADE', 10000)).toEqual({
+      devolucaoReal: '2026-11-26T11:30',
+      km: 10520,
+      combustivel: 'METADE',
+    })
+    expect(corpoDaPrevia('', '10520', '', 10000)).toBeNull()
+    expect(corpoDaPrevia('2026-11-26T11:30', '9999', '', 10000)).toBeNull()
+    expect(corpoDaPrevia('2026-11-26T11:30', '10a', '', null)).toBeNull()
+  })
+
+  test('na correção, os campos começam com o que foi gravado', () => {
+    expect(camposDaDevolucao({ devolucaoReal: '2026-11-26T11:30:00', kmDevolucao: 10520, combustivelDevolucao: 'METADE' }, true)).toEqual({
+      quando: '2026-11-26T11:30',
+      km: '10520',
+      combustivel: 'METADE',
+    })
+    expect(camposDaDevolucao({ devolucaoReal: '2026-11-26T11:30:00', kmDevolucao: null, combustivelDevolucao: null }, true)).toEqual({
+      quando: '2026-11-26T11:30',
+      km: '',
+      combustivel: '',
+    })
   })
 })

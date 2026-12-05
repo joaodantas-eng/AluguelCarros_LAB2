@@ -20,6 +20,7 @@ import br.pucminas.aluguelcarros.contrato.ContratoService;
 import br.pucminas.aluguelcarros.contrato.ResumoContrato;
 import br.pucminas.aluguelcarros.contrato.SituacaoContrato;
 import br.pucminas.aluguelcarros.dto.PedidoResponse;
+import br.pucminas.aluguelcarros.exception.AcessoNegadoException;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Funcionario;
@@ -141,10 +142,41 @@ public class PedidoLocadoraService {
         return resposta(pedido);
     }
 
+    /**
+     * Registra a devolução de um pedido RETIRADO. Num pedido já DEVOLVIDO, só o dono pode corrigir os dados pela
+     * mesma rota: os extras são recalculados com as regras gravadas e, se o valor mudar, o pagamento dos extras
+     * volta a "a combinar".
+     */
     @Transactional
     public PedidoResponse registrarDevolucao(UsuarioLogado logado, Long id, DevolucaoRequest dados) {
         PedidoAluguel pedido = doPedido(logado, id);
-        if (pedido.getStatus() != StatusPedido.RETIRADO) {
+        Extras extras = calcularDevolucao(logado, pedido, dados);
+        if (extras.valorExtras().compareTo(pedido.getValorExtras()) != 0) {
+            pedido.setExtrasPagos(false);
+        }
+        pedido.setKmDevolucao(dados.km());
+        pedido.setCombustivelDevolucao(dados.combustivel());
+        pedido.aplicarExtras(extras);
+        pedido.setDevolucaoReal(dados.devolucaoReal());
+        pedido.setStatus(StatusPedido.DEVOLVIDO);
+        contratoService.aoDevolver(pedido);
+        return resposta(pedido);
+    }
+
+    /** O mesmo cálculo e as mesmas validações da devolução, sem gravar nada. */
+    @Transactional(readOnly = true)
+    public PreviaDevolucaoResponse previaDaDevolucao(UsuarioLogado logado, Long id, DevolucaoRequest dados) {
+        PedidoAluguel pedido = doPedido(logado, id);
+        return PreviaDevolucaoResponse.de(pedido, dados.km(), calcularDevolucao(logado, pedido, dados));
+    }
+
+    // Valida a devolução (ou a correção, só do dono) e calcula os extras, sem mexer no pedido
+    private Extras calcularDevolucao(UsuarioLogado logado, PedidoAluguel pedido, DevolucaoRequest dados) {
+        if (pedido.getStatus() == StatusPedido.DEVOLVIDO) {
+            if (!UsuarioLogado.DONO.equals(logado.perfil())) {
+                throw new AcessoNegadoException("Só o dono pode corrigir uma devolução já registrada");
+            }
+        } else if (pedido.getStatus() != StatusPedido.RETIRADO) {
             throw new RegraNegocioException("Só é possível registrar a devolução de pedidos retirados");
         }
         LocalDateTime real = dados.devolucaoReal();
@@ -157,14 +189,19 @@ public class PedidoLocadoraService {
         if (dados.km() != null && pedido.getKmRetirada() != null && dados.km() < pedido.getKmRetirada()) {
             throw new RegraNegocioException("O km da devolução não pode ser menor que o da retirada");
         }
-        pedido.setKmDevolucao(dados.km());
-        pedido.setCombustivelDevolucao(dados.combustivel());
         // Extras sempre com as regras gravadas no pedido, nunca as atuais da locadora
-        pedido.aplicarExtras(Extras.calcular(RegrasDoAluguel.doPedido(pedido), pedido.getQuantidadeDiarias(),
-                pedido.getKmRetirada(), dados.km(), pedido.getDevolucao(), real));
-        pedido.setDevolucaoReal(real);
-        pedido.setStatus(StatusPedido.DEVOLVIDO);
-        contratoService.aoDevolver(pedido);
+        return Extras.calcular(RegrasDoAluguel.doPedido(pedido), pedido.getQuantidadeDiarias(),
+                pedido.getKmRetirada(), dados.km(), pedido.getDevolucao(), real);
+    }
+
+    // Marca ou desmarca o pagamento dos extras da devolução, separado do pagamento do aluguel
+    @Transactional
+    public PedidoResponse registrarPagamentoDosExtras(UsuarioLogado logado, Long id, boolean pago) {
+        PedidoAluguel pedido = doPedido(logado, id);
+        if (pedido.getValorExtras().signum() <= 0) {
+            throw new RegraNegocioException("Este pedido não tem extras para pagar");
+        }
+        pedido.setExtrasPagos(pago);
         return resposta(pedido);
     }
 

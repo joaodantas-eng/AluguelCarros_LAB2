@@ -165,6 +165,34 @@ class ContratoClienteIT {
                 .doesNotContain("tanque cheio").doesNotContain("R$ 99,00");
     }
 
+    // 7 diárias de R$ 129,00 com 10%: o papel mostra a conta inteira (subtotal, desconto e total)
+    @Test
+    void contratoExplicaODesconto() throws Exception {
+        pedido.setValorDiaria(new BigDecimal("129.00"));
+        pedido.setQuantidadeDiarias(7);
+        pedido.setDescontoPct(10);
+        pedido.setValorDesconto(new BigDecimal("90.30"));
+        pedido.setFaixaDescontoDias(7);
+        pedido.setValorTotal(new BigDecimal("812.70"));
+        pedidos.save(pedido);
+
+        String texto = texto(mvc.perform(gerar(pedido.getId(), tokenAna, ENDERECO, CNH, RG))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsByteArray()).replaceAll("\\s+", " ");
+        assertThat(texto).contains("O valor da diária é de R$ 129,00, o que dá R$ 903,00 pelas 7 diária(s).")
+                .contains("Desconto de 10% (7 diárias ou mais): R$ 90,30.")
+                .contains("O valor total da locação é de R$ 812,70.");
+    }
+
+    @Test
+    void contratoSemDescontoDizSemDesconto() throws Exception {
+        String texto = texto(mvc.perform(gerar(pedido.getId(), tokenAna, ENDERECO, CNH, RG))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsByteArray()).replaceAll("\\s+", " ");
+        assertThat(texto).contains("o que dá R$ 2.469,12 pelas 2 diária(s). Sem desconto.")
+                .contains("O valor total da locação é de R$ 2.469,12.");
+    }
+
     @Test
     void contratoDePedidoAntigoDizQueNaoHaRegra() throws Exception {
         String texto = texto(mvc.perform(gerar(pedido.getId(), tokenAna, ENDERECO, CNH, RG))

@@ -5,7 +5,7 @@ import { linhasDoPedido } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
 import { contaDiarias, linhaDoDesconto, mascararCpf } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
-import { situacaoDoPagamento, textoDoPagamento } from '../utils/pagamento'
+import { situacaoDoPagamento, situacaoDosExtras, textoDoPagamento } from '../utils/pagamento'
 import { linkWhatsApp } from '../utils/whatsapp'
 import ResumoExtras from './ResumoExtras'
 import StatusBadge from './StatusBadge'
@@ -25,6 +25,7 @@ function DetalhesPedido({ pedido, nomeLocadora }) {
   // Com desconto, o destaque vai para a linha "Total"; sem desconto, para a conta das diárias
   const linhaDoTotal = linhaDoDesconto(pedido) ? 'Total' : contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria)
   const pagamento = situacaoDoPagamento(pedido)
+  const extras = situacaoDosExtras(pedido)
   const recado =
     'Olá, ' + primeiroNome(pedido.clienteNome) + '! Aqui é da ' + (nomeLocadora || 'locadora') +
     ', sobre o seu pedido nº ' + pedido.id + '.'
@@ -46,6 +47,12 @@ function DetalhesPedido({ pedido, nomeLocadora }) {
         <p className={'ac-aluguel-status ac-aluguel-status-' + pagamento.tom + ' ac-pagamento-etiqueta'}>
           <Icone nome={pagamento.icone} tamanho={16} />
           {textoDoPagamento(pedido)}
+        </p>
+      )}
+      {extras && (
+        <p className={'ac-aluguel-status ac-aluguel-status-' + extras.tom + ' ac-pagamento-etiqueta'}>
+          <Icone nome={extras.icone} tamanho={16} />
+          {extras.texto}
         </p>
       )}
 

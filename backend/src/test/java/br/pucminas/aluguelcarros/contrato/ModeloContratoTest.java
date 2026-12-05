@@ -57,7 +57,7 @@ class ModeloContratoTest {
                 "locadora.nome", "locadora.cnpj", "locadora.endereco", "locadora.regras",
                 "carro.marca", "carro.modelo", "carro.ano", "carro.cor", "carro.placa", "carro.numeroFrota",
                 "pedido.numero", "pedido.retirada", "pedido.devolucao", "pedido.diarias", "pedido.valorDiaria",
-                "pedido.total", "pedido.caucao", "pedido.itensIncluidos",
+                "pedido.subtotal", "pedido.desconto", "pedido.total", "pedido.caucao", "pedido.itensIncluidos",
                 "regras.combustivel", "regras.km", "regras.franquia", "regras.atraso",
                 "cliente.nome", "cliente.cpf", "cliente.endereco", "cliente.cnh", "cliente.rg",
                 "contrato.codigo", "contrato.data");

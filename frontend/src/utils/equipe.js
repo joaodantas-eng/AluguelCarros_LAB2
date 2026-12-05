@@ -46,6 +46,11 @@ export function acoesDoPedido(status) {
   return ACOES[status] || []
 }
 
+// Só o dono corrige uma devolução já registrada (o back-end também confere e responde 403 ao atendente)
+export function podeCorrigirDevolucao(pedido, perfil) {
+  return perfil === 'DONO' && pedido.status === 'DEVOLVIDO'
+}
+
 // Linhas do cartão do pedido: datas, devolução real, a conta das diárias com o total e a caução.
 // Com desconto, a conta das diárias vem sem ele, depois a linha do desconto e o total.
 export function linhasDoPedido(pedido) {

@@ -11,7 +11,7 @@ import CaixaPix from '../vitrine/CaixaPix'
 import ResumoExtras from '../components/ResumoExtras'
 import { acoesDoAluguel, separarAlugueis, statusDoAluguel } from '../utils/aluguel'
 import { baixarArquivo, etapaDoContratoCliente } from '../utils/contrato'
-import { comprovanteDisponivel, situacaoDoPagamento, textoDoPagamento } from '../utils/pagamento'
+import { comprovanteDisponivel, situacaoDoPagamento, situacaoDosExtras, textoDoPagamento, tituloDoPix } from '../utils/pagamento'
 import { linhasDoValor } from '../utils/pedido'
 import { rotuloData } from '../utils/datas'
 import { formatarPreco } from '../utils/formatar'
@@ -50,6 +50,7 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
   const valor = linhasDoValor(pedido)
   const comDesconto = valor.length > 1
   const pagamento = situacaoDoPagamento(pedido)
+  const extras = situacaoDosExtras(pedido)
 
   return (
     <li className="ac-aluguel">
@@ -96,7 +97,14 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
         </p>
       )}
 
-      {pedido.chavePix && <CaixaPix chave={pedido.chavePix} />}
+      {extras && (
+        <p className={'ac-aluguel-status ac-aluguel-status-' + extras.tom + ' ac-pagamento-etiqueta'}>
+          <Icone nome={extras.icone} tamanho={16} />
+          {extras.texto}
+        </p>
+      )}
+
+      {pedido.chavePix && <CaixaPix chave={pedido.chavePix} titulo={tituloDoPix(pedido)} />}
 
       {pedido.parecer && (pedido.status === 'CANCELADO' || pedido.status === 'REPROVADO') && (
         <p className="ac-aluguel-parecer">

@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { pedidosDaLocadora, avaliarPedido, marcarRetirada, marcarDevolucao, cancelarPedidoAprovado, marcarPagamento } from '../services/api'
+import {
+  pedidosDaLocadora,
+  avaliarPedido,
+  marcarRetirada,
+  marcarDevolucao,
+  cancelarPedidoAprovado,
+  marcarPagamento,
+  marcarPagamentoDosExtras,
+  previaDaDevolucao,
+} from '../services/api'
 import DetalhesPedido from '../components/DetalhesPedido'
 import Paginacao from '../equipe/Paginacao'
 import Aviso from '../ui/Aviso'
@@ -10,9 +19,20 @@ import Chip, { Chips } from '../ui/Chip'
 import ContratoDoPedido from '../equipe/ContratoDoPedido'
 import { retiradaLiberada } from '../utils/contrato'
 import { rotuloData } from '../utils/datas'
-import { acaoDePagamento } from '../utils/pagamento'
-import { NIVEIS_COMBUSTIVEL, corpoDaDevolucao, corpoDaRetirada, erroDoKm, nomeDoNivel, textoDaDevolucao } from '../utils/extras'
-import { acoesDoPedido, corpoDaAvaliacao, mostraLembrete, mostrarAprovarCliente } from '../utils/equipe'
+import { acaoDePagamento, acaoDosExtras } from '../utils/pagamento'
+import {
+  NIVEIS_COMBUSTIVEL,
+  camposDaDevolucao,
+  corpoDaDevolucao,
+  corpoDaPrevia,
+  corpoDaRetirada,
+  erroDoKm,
+  linhasDaPrevia,
+  nomeDoNivel,
+  perguntaDosExtras,
+  textoDaDevolucao,
+} from '../utils/extras'
+import { acoesDoPedido, corpoDaAvaliacao, mostraLembrete, mostrarAprovarCliente, podeCorrigirDevolucao } from '../utils/equipe'
 import { linkWhatsApp, mensagemLembrete } from '../utils/whatsapp'
 import Icone from '../ui/Icone'
 
@@ -154,23 +174,115 @@ function CaixaRetirar({ pedido, ocupado, aoConfirmar, aoVoltar }) {
   )
 }
 
-// Caixa para registrar a devolução: dia e hora em que o carro voltou, km do painel e combustível
-function CaixaDevolver({ pedido, ocupado, aoConfirmar, aoVoltar }) {
-  const [quando, setQuando] = useState(agoraParaCampo)
-  const [km, setKm] = useState('')
-  const [combustivel, setCombustivel] = useState('')
-  const [erroKm, setErroKm] = useState('')
-  const kmRetirada = pedido.kmRetirada ?? null
+// Prévia da devolução, pedida ao back (o mesmo cálculo da devolução, sem gravar) um pouco depois de a pessoa
+// parar de digitar. corpo nulo = ainda não dá para calcular (falta a data ou o km está errado).
+const ESPERA_DA_PREVIA = 400
+
+function usePrevia(pedidoId, corpo) {
+  const chave = corpo ? JSON.stringify(corpo) : null
+  const [previa, setPrevia] = useState({ chave: null, dados: null, erro: '' })
+  useEffect(() => {
+    if (!chave) return undefined
+    const busca = { ativa: true }
+    const espera = setTimeout(() => {
+      previaDaDevolucao(pedidoId, JSON.parse(chave))
+        .then((dados) => busca.ativa && setPrevia({ chave, dados, erro: '' }))
+        .catch((e) => busca.ativa && setPrevia({ chave, dados: null, erro: e.message }))
+    }, ESPERA_DA_PREVIA)
+    return () => {
+      busca.ativa = false
+      clearTimeout(espera)
+    }
+  }, [pedidoId, chave])
+  if (!chave) return null
+  return previa.chave === chave ? previa : { chave, dados: null, erro: '', calculando: true }
+}
+
+// O que a prévia mostra: "Km rodado: 520 km", os extras e o total deles (ou o erro, ou "Calculando...")
+function ResumoDaPrevia({ previa }) {
+  if (!previa) return null
   return (
-    <form
-      className="ac-equipe-caixa"
-      onSubmit={(evento) => {
-        evento.preventDefault()
-        const erro = erroDoKm(km, kmRetirada)
-        setErroKm(erro)
-        if (!erro) aoConfirmar(corpoDaDevolucao(quando, km, combustivel))
-      }}
-    >
+    <div className="ac-previa-devolucao" aria-live="polite">
+      {previa.calculando && <p className="ac-suave ac-texto-sm">Calculando os extras...</p>}
+      {previa.erro && <p className="ac-campo-erro">{previa.erro}</p>}
+      {previa.dados && (
+        <ul className="ac-previa-linhas">
+          {linhasDaPrevia(previa.dados).map((linha) => (
+            <li key={linha}>{linha}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// Caixa para registrar a devolução: dia e hora em que o carro voltou, km do painel e combustível, com a prévia
+// do km rodado e dos extras. Com extras, pede uma segunda confirmação. corrigindo = o dono corrigindo uma
+// devolução já registrada (os campos começam com o que foi gravado).
+function CaixaDevolver({ pedido, corrigindo = false, ocupado, aoConfirmar, aoVoltar }) {
+  const [campos] = useState(() => camposDaDevolucao(pedido, corrigindo))
+  const [quando, setQuando] = useState(() => campos.quando || agoraParaCampo())
+  const [km, setKm] = useState(campos.km)
+  const [combustivel, setCombustivel] = useState(campos.combustivel)
+  const [erroKm, setErroKm] = useState('')
+  const [conferindo, setConferindo] = useState(false)
+  const [confirmacao, setConfirmacao] = useState(null) // { corpo, pergunta, linhas }
+  const kmRetirada = pedido.kmRetirada ?? null
+  const previa = usePrevia(pedido.id, corpoDaPrevia(quando, km, combustivel, kmRetirada))
+  const botao = corrigindo ? 'Salvar correção' : 'Confirmar devolução'
+
+  // Antes de gravar, confere os extras com uma prévia nova (a da tela pode estar atrasada)
+  async function enviar(evento) {
+    evento.preventDefault()
+    const erro = erroDoKm(km, kmRetirada)
+    setErroKm(erro)
+    if (erro) return
+    const corpo = corpoDaDevolucao(quando, km, combustivel)
+    setConferindo(true)
+    try {
+      const dados = await previaDaDevolucao(pedido.id, corpo)
+      const pergunta = perguntaDosExtras(dados)
+      if (pergunta) {
+        setConfirmacao({ corpo, pergunta, linhas: linhasDaPrevia(dados) })
+        return
+      }
+    } catch {
+      // A devolução de verdade responde com o mesmo erro, mostrado no cartão
+    } finally {
+      setConferindo(false)
+    }
+    aoConfirmar(corpo)
+  }
+
+  if (confirmacao) {
+    return (
+      <div className="ac-equipe-caixa">
+        <Aviso tom="atencao" icone="alerta" titulo={confirmacao.pergunta}>
+          <ul className="ac-previa-linhas">
+            {confirmacao.linhas.map((linha) => (
+              <li key={linha}>{linha}</li>
+            ))}
+          </ul>
+          <div className="ac-aviso-acao ac-aviso-acoes">
+            <Botao className="ac-botao-compacto" disabled={ocupado} onClick={() => aoConfirmar(confirmacao.corpo)}>
+              {corrigindo ? 'Sim, salvar correção' : 'Sim, confirmar devolução'}
+            </Botao>
+            <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado} onClick={() => setConfirmacao(null)}>
+              Voltar e conferir
+            </Botao>
+          </div>
+        </Aviso>
+      </div>
+    )
+  }
+
+  return (
+    <form className="ac-equipe-caixa" onSubmit={enviar}>
+      {corrigindo && (
+        <Aviso tom="atencao" icone="alerta" titulo={'Corrigir a devolução do pedido nº ' + pedido.id}>
+          Os extras são calculados de novo com as regras gravadas neste pedido.
+        </Aviso>
+      )}
       <Campo
         rotulo="Quando o carro voltou (dia e hora)"
         type="datetime-local"
@@ -187,11 +299,12 @@ function CaixaDevolver({ pedido, ocupado, aoConfirmar, aoVoltar }) {
         aoMudarKm={setKm}
         aoMudarCombustivel={setCombustivel}
       />
+      <ResumoDaPrevia previa={previa} />
       <div className="ac-equipe-acoes">
-        <Botao type="submit" className="ac-botao-compacto" disabled={ocupado}>
-          Confirmar devolução
+        <Botao type="submit" className="ac-botao-compacto" disabled={ocupado || conferindo}>
+          {botao}
         </Botao>
-        <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado} onClick={aoVoltar}>
+        <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado || conferindo} onClick={aoVoltar}>
           Voltar
         </Botao>
       </div>
@@ -218,7 +331,8 @@ function Confirmar({ titulo, texto, botao, perigo, ocupado, aoConfirmar, aoVolta
 
 // Página da EQUIPE: avaliar pedidos, marcar retirada e devolução, cancelar aprovados
 function PedidosAgente() {
-  const { configuracoes, resumo, atualizarResumo } = useOutletContext()
+  const { configuracoes, sessao, resumo, atualizarResumo } = useOutletContext()
+  const perfil = sessao ? sessao.perfil : null
   const modoAprovacao = configuracoes ? configuracoes.modoAprovacao : null
   const [filtro, setFiltro] = useState('EM_ANALISE')
   const [numeroPagina, setNumeroPagina] = useState(0)
@@ -227,7 +341,8 @@ function PedidosAgente() {
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
   const [ocupado, setOcupado] = useState(false)
 
-  // Qual ação está aberta: { id: 3, tipo: 'avaliar' | 'devolver' | 'retirada' | 'pagamento' | 'cancelar' }
+  // Qual ação está aberta: { id: 3, tipo: 'avaliar' | 'devolver' | 'corrigir' | 'retirada' | 'pagamento' |
+  // 'pagamento-extras' | 'cancelar' }
   const [acao, setAcao] = useState(null)
   const [erroAcao, setErroAcao] = useState('') // erro da ação aberta, mostrado no próprio cartão
 
@@ -337,6 +452,8 @@ function PedidosAgente() {
           const aberta = acao && acao.id === pedido.id ? acao.tipo : null
           const acoes = acoesDoPedido(pedido.status)
           const pagamento = acaoDePagamento(pedido)
+          const pagamentoExtras = acaoDosExtras(pedido)
+          const corrigivel = podeCorrigirDevolucao(pedido, perfil)
           const fechar = () => {
             setAcao(null)
             setErroAcao('')
@@ -377,11 +494,23 @@ function PedidosAgente() {
                 </div>
               )}
 
-              {!aberta && pagamento && (
+              {!aberta && (pagamento || pagamentoExtras || corrigivel) && (
                 <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
-                  <Botao variante="secundario" className="ac-botao-compacto" onClick={() => abrir('pagamento')}>
-                    {pagamento.botao}
-                  </Botao>
+                  {pagamento && (
+                    <Botao variante="secundario" className="ac-botao-compacto" onClick={() => abrir('pagamento')}>
+                      {pagamento.botao}
+                    </Botao>
+                  )}
+                  {pagamentoExtras && (
+                    <Botao variante="secundario" className="ac-botao-compacto" onClick={() => abrir('pagamento-extras')}>
+                      {pagamentoExtras.botao}
+                    </Botao>
+                  )}
+                  {corrigivel && (
+                    <Botao variante="secundario" className="ac-botao-compacto" onClick={() => abrir('corrigir')}>
+                      Corrigir devolução
+                    </Botao>
+                  )}
                 </div>
               )}
 
@@ -442,6 +571,18 @@ function PedidosAgente() {
                 />
               )}
 
+              {aberta === 'corrigir' && (
+                <CaixaDevolver
+                  pedido={pedido}
+                  corrigindo
+                  ocupado={ocupado}
+                  aoConfirmar={(corpo) =>
+                    executar(() => marcarDevolucao(pedido.id, corpo), 'Devolução do pedido nº ' + pedido.id + ' corrigida.', textoDaDevolucao)
+                  }
+                  aoVoltar={fechar}
+                />
+              )}
+
               {aberta === 'retirada' && (
                 <CaixaRetirar
                   pedido={pedido}
@@ -459,6 +600,21 @@ function PedidosAgente() {
                     botao={pagamento.botao}
                     ocupado={ocupado}
                     aoConfirmar={() => executar(() => marcarPagamento(pedido.id, pagamento.pago), pagamento.sucesso)}
+                    aoVoltar={fechar}
+                  />
+                </div>
+              )}
+
+              {aberta === 'pagamento-extras' && pagamentoExtras && (
+                <div className="ac-equipe-caixa">
+                  <Confirmar
+                    titulo={pagamentoExtras.titulo}
+                    texto={pagamentoExtras.texto}
+                    botao={pagamentoExtras.botao}
+                    ocupado={ocupado}
+                    aoConfirmar={() =>
+                      executar(() => marcarPagamentoDosExtras(pedido.id, pagamentoExtras.pago), pagamentoExtras.sucesso)
+                    }
                     aoVoltar={fechar}
                   />
                 </div>
