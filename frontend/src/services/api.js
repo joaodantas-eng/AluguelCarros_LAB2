@@ -301,12 +301,14 @@ export function avaliarPedido(id, dados) {
   return requisicao('/locadora/pedidos/' + id + '/avaliacao', 'PATCH', dados)
 }
 
-export function marcarRetirada(id) {
-  return requisicao('/locadora/pedidos/' + id + '/retirada', 'PATCH')
+// dados: { km, combustivel }, os dois opcionais (nulos quando não informados)
+export function marcarRetirada(id, dados) {
+  return requisicao('/locadora/pedidos/' + id + '/retirada', 'PATCH', dados)
 }
 
-export function marcarDevolucao(id, devolucaoReal) {
-  return requisicao('/locadora/pedidos/' + id + '/devolucao', 'PATCH', { devolucaoReal })
+// dados: { devolucaoReal, km, combustivel }; km e combustível são opcionais
+export function marcarDevolucao(id, dados) {
+  return requisicao('/locadora/pedidos/' + id + '/devolucao', 'PATCH', dados)
 }
 
 // Marca (pago = true) ou desfaz (false) o pagamento do pedido; o site só registra a situação

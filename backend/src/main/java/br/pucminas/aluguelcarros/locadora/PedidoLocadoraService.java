@@ -27,6 +27,8 @@ import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
 import br.pucminas.aluguelcarros.model.SituacaoPagamento;
 import br.pucminas.aluguelcarros.model.StatusPedido;
+import br.pucminas.aluguelcarros.regras.Extras;
+import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
@@ -116,7 +118,7 @@ public class PedidoLocadoraService {
     }
 
     @Transactional
-    public PedidoResponse registrarRetirada(UsuarioLogado logado, Long id) {
+    public PedidoResponse registrarRetirada(UsuarioLogado logado, Long id, RetiradaRequest dados) {
         PedidoAluguel pedido = doPedido(logado, id);
         if (pedido.getStatus() != StatusPedido.APROVADO) {
             throw new RegraNegocioException("Só é possível registrar a retirada de pedidos aprovados");
@@ -132,6 +134,8 @@ public class PedidoLocadoraService {
                 && situacao != SituacaoContrato.ASSINADO_BALCAO) {
             throw new RegraNegocioException("O contrato deste pedido ainda não foi assinado pelas duas partes");
         }
+        pedido.setKmRetirada(dados.km());
+        pedido.setCombustivelRetirada(dados.combustivel());
         pedido.setStatus(StatusPedido.RETIRADO);
         contratoService.aoRetirar(pedido);
         return resposta(pedido);
@@ -150,6 +154,14 @@ public class PedidoLocadoraService {
         if (real.isAfter(LocalDateTime.now(relogio))) {
             throw new RegraNegocioException("A devolução não pode ser no futuro");
         }
+        if (dados.km() != null && pedido.getKmRetirada() != null && dados.km() < pedido.getKmRetirada()) {
+            throw new RegraNegocioException("O km da devolução não pode ser menor que o da retirada");
+        }
+        pedido.setKmDevolucao(dados.km());
+        pedido.setCombustivelDevolucao(dados.combustivel());
+        // Extras sempre com as regras gravadas no pedido, nunca as atuais da locadora
+        pedido.aplicarExtras(Extras.calcular(RegrasDoAluguel.doPedido(pedido), pedido.getQuantidadeDiarias(),
+                pedido.getKmRetirada(), dados.km(), pedido.getDevolucao(), real));
         pedido.setDevolucaoReal(real);
         pedido.setStatus(StatusPedido.DEVOLVIDO);
         contratoService.aoDevolver(pedido);

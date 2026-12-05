@@ -8,6 +8,7 @@ import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import { BarraInterna } from '../ui/TopoLocadora'
 import CaixaPix from '../vitrine/CaixaPix'
+import ResumoExtras from '../components/ResumoExtras'
 import { acoesDoAluguel, separarAlugueis, statusDoAluguel } from '../utils/aluguel'
 import { baixarArquivo, etapaDoContratoCliente } from '../utils/contrato'
 import { comprovanteDisponivel, situacaoDoPagamento, textoDoPagamento } from '../utils/pagamento'
@@ -85,6 +86,8 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
           </div>
         )}
       </dl>
+
+      <ResumoExtras pedido={pedido} />
 
       {pagamento && (
         <p className={'ac-aluguel-status ac-aluguel-status-' + pagamento.tom + ' ac-pagamento-etiqueta'}>

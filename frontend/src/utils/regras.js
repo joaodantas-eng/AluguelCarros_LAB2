@@ -15,7 +15,7 @@ const FRASE_COMBUSTIVEL = {
 const temValor = (valor) => valor !== null && valor !== undefined && valor !== ''
 
 // 2000 -> "R$ 2.000,00" (sempre com centavos, e com espaço comum, como no back-end e no contrato)
-function dinheiro(valor) {
+export function dinheiro(valor) {
   return Number(valor)
     .toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
     .replace(/\s/g, ' ')

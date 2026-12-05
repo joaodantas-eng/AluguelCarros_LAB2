@@ -39,6 +39,7 @@ import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PapelFuncionario;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.RegraCombustivel;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
@@ -136,6 +137,155 @@ class PedidoLocadoraIT {
             .andExpect(jsonPath("$.status").value("DEVOLVIDO"))
             .andExpect(jsonPath("$.devolucaoReal").value("2026-11-27T08:30:00"));
         assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.DEVOLVIDO);
+    }
+
+    // ===================== KM, COMBUSTÍVEL E EXTRAS =====================
+
+    // Pedido aprovado de 2 diárias (24/11 9h a 26/11 9h) com as regras gravadas: até 200 km por dia a R$ 0,80,
+    // atraso a R$ 25,00 por hora e o mesmo nível de combustível
+    private Long pedidoComRegrasGravadas() {
+        locadoraA.setExigirContrato(false);
+        locadoraA = locadoras.save(locadoraA);
+        PedidoAluguel p = pedido(onix, ana, StatusPedido.APROVADO, "2026-11-24T09:00", "2026-11-26T09:00");
+        p.setQuantidadeDiarias(2);
+        p.setValorTotal(new BigDecimal("438.00"));
+        p.setRegraCombustivel(RegraCombustivel.MESMO_NIVEL);
+        p.setKmLimiteDia(200);
+        p.setValorKmExcedente(new BigDecimal("0.80"));
+        p.setTaxaAtrasoHora(new BigDecimal("25.00"));
+        return pedidos.save(p).getId();
+    }
+
+    @Test
+    void retiradaEDevolucaoComKmECombustivelCalculamOsExtras() throws Exception {
+        Long id = pedidoComRegrasGravadas();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente)
+                .content("{\"km\":10000,\"combustivel\":\"METADE\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("RETIRADO"))
+            .andExpect(jsonPath("$.kmRetirada").value(10000))
+            .andExpect(jsonPath("$.combustivelRetirada").value("METADE"))
+            .andExpect(jsonPath("$.valorExtras").value(0));
+
+        // 2 h e 30 min de atraso -> 3 h; 520 km rodados, 400 de franquia -> 120 km excedentes
+        definirAgora(LocalDateTime.parse("2026-11-26T12:00"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\",\"km\":10520,\"combustivel\":\"UM_QUARTO\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("DEVOLVIDO"))
+            .andExpect(jsonPath("$.kmRetirada").value(10000))
+            .andExpect(jsonPath("$.kmDevolucao").value(10520))
+            .andExpect(jsonPath("$.combustivelDevolucao").value("UM_QUARTO"))
+            .andExpect(jsonPath("$.kmExcedente").value(120))
+            .andExpect(jsonPath("$.valorKmExtra").value(96.00))
+            .andExpect(jsonPath("$.horasAtraso").value(3))
+            .andExpect(jsonPath("$.valorAtraso").value(75.00))
+            .andExpect(jsonPath("$.valorExtras").value(171.00))
+            .andExpect(jsonPath("$.totalGeral").value(609.00))
+            .andExpect(jsonPath("$.combustivelAbaixoDoCombinado").value(true));
+
+        PedidoAluguel gravado = pedidos.findById(id).orElseThrow();
+        assertThat(gravado.getValorExtras()).isEqualByComparingTo("171.00");
+        assertThat(gravado.getKmExcedente()).isEqualTo(120);
+        assertThat(gravado.getHorasAtraso()).isEqualTo(3);
+
+        // O cliente vê os mesmos extras em Meus aluguéis
+        mvc.perform(comToken(get("/api/cliente/pedidos"), tokens.gerar(ana)))
+            .andExpect(jsonPath("$[0].valorExtras").value(171.00))
+            .andExpect(jsonPath("$[0].kmExcedente").value(120))
+            .andExpect(jsonPath("$[0].combustivelAbaixoDoCombinado").value(true));
+    }
+
+    @Test
+    void extrasUsamAsRegrasGravadasENaoAsAtuaisDaLocadora() throws Exception {
+        Long id = pedidoComRegrasGravadas();
+        // Depois do pedido, o dono endurece as regras: 50 km por dia a R$ 5,00, atraso a R$ 100,00, tanque cheio
+        locadoraA.setRegraCombustivel(RegraCombustivel.TANQUE_CHEIO);
+        locadoraA.setKmLivre(false);
+        locadoraA.setKmLimiteDia(50);
+        locadoraA.setValorKmExcedente(new BigDecimal("5.00"));
+        locadoraA.setTaxaAtrasoHora(new BigDecimal("100.00"));
+        locadoraA = locadoras.save(locadoraA);
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente)
+                .content("{\"km\":10000,\"combustivel\":\"METADE\"}"))
+            .andExpect(status().isOk());
+        definirAgora(LocalDateTime.parse("2026-11-26T12:00"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\",\"km\":10520,\"combustivel\":\"METADE\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.kmExcedente").value(120))
+            .andExpect(jsonPath("$.valorKmExtra").value(96.00))
+            .andExpect(jsonPath("$.valorAtraso").value(75.00))
+            .andExpect(jsonPath("$.valorExtras").value(171.00))
+            // Gravado: mesmo nível (METADE = METADE); a regra nova (tanque cheio) avisaria
+            .andExpect(jsonPath("$.combustivelAbaixoDoCombinado").value(false));
+    }
+
+    @Test
+    void kmDaDevolucaoMenorQueODaRetiradaDa400() throws Exception {
+        Long id = pedidoComRegrasGravadas();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente)
+                .content("{\"km\":10000}"))
+            .andExpect(status().isOk());
+        definirAgora(LocalDateTime.parse("2026-11-26T12:00"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T08:00\",\"km\":9999}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("O km da devolução não pode ser menor que o da retirada"));
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.RETIRADO);
+    }
+
+    @Test
+    void kmNegativoECombustivelInvalidoDao400() throws Exception {
+        Long id = pedidoComRegrasGravadas();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente)
+                .content("{\"km\":-1}"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente)
+                .content("{\"combustivel\":\"MEIO\"}"))
+            .andExpect(status().isBadRequest());
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.APROVADO);
+    }
+
+    @Test
+    void fluxoSemKmContinuaIgual() throws Exception {
+        Long id = pedidoComRegrasGravadas();
+        // PATCH sem corpo, como hoje
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("RETIRADO"))
+            .andExpect(jsonPath("$.kmRetirada").doesNotExist());
+        definirAgora(LocalDateTime.parse("2026-11-26T10:00"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T08:30\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("DEVOLVIDO"))
+            .andExpect(jsonPath("$.kmExcedente").doesNotExist())
+            .andExpect(jsonPath("$.horasAtraso").value(0))
+            .andExpect(jsonPath("$.valorExtras").value(0))
+            .andExpect(jsonPath("$.totalGeral").value(438.00))
+            .andExpect(jsonPath("$.combustivelAbaixoDoCombinado").value(false));
+        assertThat(pedidos.findById(id).orElseThrow().getValorExtras()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void pedidoAntigoSemRegrasNaoCalculaNada() throws Exception {
+        locadoraA.setExigirContrato(false);
+        locadoraA = locadoras.save(locadoraA);
+        Long id = pedido(onix, ana, StatusPedido.APROVADO, "2026-11-24T09:00", "2026-11-26T09:00").getId();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente)
+                .content("{\"km\":10000,\"combustivel\":\"CHEIO\"}"))
+            .andExpect(status().isOk());
+        definirAgora(LocalDateTime.parse("2026-11-27T12:00"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-27T11:00\",\"km\":15000,\"combustivel\":\"VAZIO\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.kmDevolucao").value(15000))
+            .andExpect(jsonPath("$.kmExcedente").doesNotExist())
+            .andExpect(jsonPath("$.horasAtraso").doesNotExist())
+            .andExpect(jsonPath("$.valorExtras").value(0))
+            .andExpect(jsonPath("$.combustivelAbaixoDoCombinado").value(false));
     }
 
     // ===================== PAGAMENTO E CHAVE PIX =====================

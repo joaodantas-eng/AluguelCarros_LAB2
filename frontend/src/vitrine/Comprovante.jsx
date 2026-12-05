@@ -5,6 +5,8 @@ import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
+import ResumoExtras from '../components/ResumoExtras'
+import { temResumoDeExtras } from '../utils/extras'
 import { statusDoAluguel } from '../utils/aluguel'
 import { rotuloDia } from '../utils/datas'
 import { avisoSemComprovante, comprovanteDisponivel, frasesDoComprovante, linhasDoComprovante } from '../utils/pagamento'
@@ -116,6 +118,15 @@ function Comprovante({ sessao }) {
                 ))}
               </dl>
             </section>
+
+            {temResumoDeExtras(pedido) && (
+              <section aria-labelledby="comprovante-extras">
+                <h2 className="ac-comprovante-secao" id="comprovante-extras">
+                  Retirada, devolução e extras
+                </h2>
+                <ResumoExtras pedido={pedido} className="ac-comprovante-linhas" />
+              </section>
+            )}
 
             {regras.length > 0 && (
               <section aria-labelledby="comprovante-regras">

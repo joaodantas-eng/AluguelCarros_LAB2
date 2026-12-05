@@ -11,6 +11,7 @@ import ContratoDoPedido from '../equipe/ContratoDoPedido'
 import { retiradaLiberada } from '../utils/contrato'
 import { rotuloData } from '../utils/datas'
 import { acaoDePagamento } from '../utils/pagamento'
+import { NIVEIS_COMBUSTIVEL, corpoDaDevolucao, corpoDaRetirada, erroDoKm, nomeDoNivel, textoDaDevolucao } from '../utils/extras'
 import { acoesDoPedido, corpoDaAvaliacao, mostraLembrete, mostrarAprovarCliente } from '../utils/equipe'
 import { linkWhatsApp, mensagemLembrete } from '../utils/whatsapp'
 import Icone from '../ui/Icone'
@@ -88,15 +89,86 @@ function CaixaAvaliar({ pedido, modoAprovacao, ocupado, aoDecidir, aoVoltar }) {
   )
 }
 
-// Caixa para registrar a devolução: dia e hora em que o carro voltou
-function CaixaDevolver({ ocupado, aoConfirmar, aoVoltar }) {
-  const [quando, setQuando] = useState(agoraParaCampo)
+// Km do painel e nível de combustível (os dois opcionais), na retirada e na devolução.
+// dicaKm e dicaCombustivel lembram, na devolução, o que foi anotado na retirada.
+function CamposKmECombustivel({ km, combustivel, erroKm, dicaKm, dicaCombustivel, aoMudarKm, aoMudarCombustivel }) {
+  return (
+    <>
+      <Campo
+        rotulo="Km do painel (opcional)"
+        dica={dicaKm}
+        erro={erroKm}
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={7}
+        value={km}
+        onChange={(e) => aoMudarKm(e.target.value)}
+      />
+      <Campo como="select" rotulo="Combustível (opcional)" dica={dicaCombustivel} value={combustivel} onChange={(e) => aoMudarCombustivel(e.target.value)}>
+        <option value="">Não informar</option>
+        {NIVEIS_COMBUSTIVEL.map((nivel) => (
+          <option key={nivel.codigo} value={nivel.codigo}>
+            {nivel.nome}
+          </option>
+        ))}
+      </Campo>
+    </>
+  )
+}
+
+// Caixa para registrar a retirada: confirmação, km do painel e combustível
+function CaixaRetirar({ pedido, ocupado, aoConfirmar, aoVoltar }) {
+  const [km, setKm] = useState('')
+  const [combustivel, setCombustivel] = useState('')
+  const [erroKm, setErroKm] = useState('')
   return (
     <form
       className="ac-equipe-caixa"
       onSubmit={(evento) => {
         evento.preventDefault()
-        aoConfirmar(quando)
+        const erro = erroDoKm(km, null)
+        setErroKm(erro)
+        if (!erro) aoConfirmar(corpoDaRetirada(km, combustivel))
+      }}
+    >
+      <Aviso tom="atencao" icone="alerta" titulo="O cliente está retirando o carro agora?">
+        {'A retirada estava marcada para ' + rotuloData(pedido.retirada) + '.'}
+      </Aviso>
+      <CamposKmECombustivel
+        km={km}
+        combustivel={combustivel}
+        erroKm={erroKm}
+        dicaKm="Anote para calcular o km rodado na devolução."
+        aoMudarKm={setKm}
+        aoMudarCombustivel={setCombustivel}
+      />
+      <div className="ac-equipe-acoes">
+        <Botao type="submit" className="ac-botao-compacto" disabled={ocupado}>
+          Sim, marcar retirada
+        </Botao>
+        <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado} onClick={aoVoltar}>
+          Voltar
+        </Botao>
+      </div>
+    </form>
+  )
+}
+
+// Caixa para registrar a devolução: dia e hora em que o carro voltou, km do painel e combustível
+function CaixaDevolver({ pedido, ocupado, aoConfirmar, aoVoltar }) {
+  const [quando, setQuando] = useState(agoraParaCampo)
+  const [km, setKm] = useState('')
+  const [combustivel, setCombustivel] = useState('')
+  const [erroKm, setErroKm] = useState('')
+  const kmRetirada = pedido.kmRetirada ?? null
+  return (
+    <form
+      className="ac-equipe-caixa"
+      onSubmit={(evento) => {
+        evento.preventDefault()
+        const erro = erroDoKm(km, kmRetirada)
+        setErroKm(erro)
+        if (!erro) aoConfirmar(corpoDaDevolucao(quando, km, combustivel))
       }}
     >
       <Campo
@@ -105,6 +177,15 @@ function CaixaDevolver({ ocupado, aoConfirmar, aoVoltar }) {
         value={quando}
         onChange={(e) => setQuando(e.target.value)}
         required
+      />
+      <CamposKmECombustivel
+        km={km}
+        combustivel={combustivel}
+        erroKm={erroKm}
+        dicaKm={kmRetirada !== null ? 'Na retirada: ' + kmRetirada.toLocaleString('pt-BR') + ' km' : undefined}
+        dicaCombustivel={pedido.combustivelRetirada ? 'Na retirada: ' + nomeDoNivel(pedido.combustivelRetirada) : undefined}
+        aoMudarKm={setKm}
+        aoMudarCombustivel={setCombustivel}
       />
       <div className="ac-equipe-acoes">
         <Botao type="submit" className="ac-botao-compacto" disabled={ocupado}>
@@ -118,7 +199,7 @@ function CaixaDevolver({ ocupado, aoConfirmar, aoVoltar }) {
   )
 }
 
-// Confirmação no próprio cartão (retirada e cancelamento), no lugar do confirm() do navegador
+// Confirmação no próprio cartão (pagamento e cancelamento), no lugar do confirm() do navegador
 function Confirmar({ titulo, texto, botao, perigo, ocupado, aoConfirmar, aoVoltar }) {
   return (
     <Aviso tom="atencao" icone="alerta" titulo={titulo}>
@@ -184,13 +265,14 @@ function PedidosAgente() {
 
   // Executa uma chamada à API e recarrega a lista. O sucesso aparece no alto; o erro, no cartão,
   // com a ação ainda aberta (a pessoa pode estar lá embaixo na lista).
+  // texto pode ser uma função da resposta (a devolução mostra os extras calculados)
   async function executar(funcao, titulo, texto) {
     setAviso(null)
     setErroAcao('')
     setOcupado(true)
     try {
-      await funcao()
-      setAviso({ tom: 'ok', titulo, texto })
+      const resposta = await funcao()
+      setAviso({ tom: 'ok', titulo, texto: typeof texto === 'function' ? resposta && texto(resposta) : texto })
       setAcao(null)
       setVersao((v) => v + 1)
     } catch (e) {
@@ -351,23 +433,22 @@ function PedidosAgente() {
 
               {aberta === 'devolver' && (
                 <CaixaDevolver
+                  pedido={pedido}
                   ocupado={ocupado}
-                  aoConfirmar={(quando) => executar(() => marcarDevolucao(pedido.id, quando), 'Devolução registrada.')}
+                  aoConfirmar={(corpo) =>
+                    executar(() => marcarDevolucao(pedido.id, corpo), 'Devolução do pedido nº ' + pedido.id + ' registrada.', textoDaDevolucao)
+                  }
                   aoVoltar={fechar}
                 />
               )}
 
               {aberta === 'retirada' && (
-                <div className="ac-equipe-caixa">
-                  <Confirmar
-                    titulo="O cliente está retirando o carro agora?"
-                    texto={'A retirada estava marcada para ' + rotuloData(pedido.retirada) + '.'}
-                    botao="Sim, marcar retirada"
-                    ocupado={ocupado}
-                    aoConfirmar={() => executar(() => marcarRetirada(pedido.id), 'Retirada registrada.')}
-                    aoVoltar={fechar}
-                  />
-                </div>
+                <CaixaRetirar
+                  pedido={pedido}
+                  ocupado={ocupado}
+                  aoConfirmar={(corpo) => executar(() => marcarRetirada(pedido.id, corpo), 'Retirada registrada.')}
+                  aoVoltar={fechar}
+                />
               )}
 
               {aberta === 'pagamento' && pagamento && (

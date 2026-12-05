@@ -10,17 +10,20 @@ import br.pucminas.aluguelcarros.contrato.SituacaoContrato;
 import br.pucminas.aluguelcarros.model.Automovel;
 import br.pucminas.aluguelcarros.model.Categoria;
 import br.pucminas.aluguelcarros.model.Cliente;
+import br.pucminas.aluguelcarros.model.NivelCombustivel;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
 import br.pucminas.aluguelcarros.model.SituacaoPagamento;
 import br.pucminas.aluguelcarros.model.StatusPedido;
+import br.pucminas.aluguelcarros.regras.Extras;
 import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
 
 /**
  * Pedido como o front mostra. Os campos do cliente (nome, CPF, celular e situação) vão nulos
  * para o próprio cliente e preenchidos só para a equipe da locadora. O hash do contrato final
  * e o aviso de que o arquivo do cliente só conferiu pelo código também só vão para a equipe. A chave Pix
- * é o contrário: só vai para o cliente. As regras são as gravadas no pedido, para o comprovante.
+ * é o contrário: só vai para o cliente. As regras são as gravadas no pedido, para o comprovante. Os extras
+ * (km excedente e atraso) foram calculados e gravados na devolução; totalGeral = valorTotal + valorExtras.
  */
 public record PedidoResponse(Long id, Long automovelId, String automovelDescricao, Integer numeroFrota,
         Categoria categoria, LocalDateTime retirada, LocalDateTime devolucao, LocalDateTime devolucaoReal,
@@ -30,7 +33,10 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
         String clienteCelular, SituacaoCliente situacaoCliente, BigDecimal caucao,
         SituacaoContrato situacaoContrato, String codigoContrato, String hashContrato,
         boolean contratoConferidoPorCodigo, SituacaoPagamento situacaoPagamento, LocalDateTime pagoEm,
-        String chavePix, RegrasDoAluguel regras) {
+        String chavePix, RegrasDoAluguel regras, Integer kmRetirada, Integer kmDevolucao,
+        NivelCombustivel combustivelRetirada, NivelCombustivel combustivelDevolucao, Integer kmExcedente,
+        BigDecimal valorKmExtra, Integer horasAtraso, BigDecimal valorAtraso, BigDecimal valorExtras,
+        BigDecimal totalGeral, boolean combustivelAbaixoDoCombinado) {
 
     // Status em que o contrato faz parte do pedido
     private static final Set<StatusPedido> COM_CONTRATO =
@@ -79,7 +85,11 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
                 equipe && contrato != null ? contrato.hashFinal() : null,
                 equipe && contrato != null && contrato.conferidoPorCodigo(),
                 p.getSituacaoPagamento(), p.getPagoEm(), equipe ? null : chavePixPara(p),
-                RegrasDoAluguel.doPedido(p));
+                RegrasDoAluguel.doPedido(p), p.getKmRetirada(), p.getKmDevolucao(), p.getCombustivelRetirada(),
+                p.getCombustivelDevolucao(), p.getKmExcedente(), p.getValorKmExtra(), p.getHorasAtraso(),
+                p.getValorAtraso(), p.getValorExtras(), p.getValorTotal().add(p.getValorExtras()),
+                Extras.combustivelAbaixo(p.getRegraCombustivel(), p.getCombustivelRetirada(),
+                        p.getCombustivelDevolucao()));
     }
 
     // A chave Pix só vai para o cliente, com o pedido aprovado e ainda não pago, e só se a locadora cadastrou uma

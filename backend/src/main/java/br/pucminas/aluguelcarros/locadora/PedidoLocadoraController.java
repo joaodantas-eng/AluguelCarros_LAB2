@@ -48,8 +48,11 @@ public class PedidoLocadoraController {
     }
 
     @PatchMapping("/{id}/retirada")
-    public PedidoResponse registrarRetirada(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
-        return service.registrarRetirada(UsuarioLogado.de(jwt), id);
+    public PedidoResponse registrarRetirada(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+            @Valid @RequestBody(required = false) RetiradaRequest dados) {
+        // Sem corpo continua valendo, como antes: retirada sem km nem combustível
+        return service.registrarRetirada(UsuarioLogado.de(jwt), id,
+                dados == null ? new RetiradaRequest(null, null) : dados);
     }
 
     @PatchMapping("/{id}/devolucao")

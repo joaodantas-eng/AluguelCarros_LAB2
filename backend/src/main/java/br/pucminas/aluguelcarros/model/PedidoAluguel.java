@@ -3,6 +3,8 @@ package br.pucminas.aluguelcarros.model;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import br.pucminas.aluguelcarros.regras.Extras;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -114,6 +116,33 @@ public class PedidoAluguel {
 
     private LocalDateTime pagoEm;
 
+    // Km do painel e nível de combustível na retirada e na devolução (opcionais)
+    private Integer kmRetirada;
+
+    private Integer kmDevolucao;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private NivelCombustivel combustivelRetirada;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private NivelCombustivel combustivelDevolucao;
+
+    // Extras calculados na devolução (regras.Extras) com as regras gravadas neste pedido; nulo = não calculado
+    private Integer kmExcedente;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valorKmExtra;
+
+    private Integer horasAtraso;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valorAtraso;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal valorExtras = BigDecimal.ZERO.setScale(2);
+
     // O cliente só pode cancelar enquanto o pedido está em análise
     public boolean podeSerAlteradoPeloCliente() {
         return status == StatusPedido.EM_ANALISE;
@@ -204,4 +233,31 @@ public class PedidoAluguel {
 
     public BigDecimal getTaxaAtrasoHora() { return taxaAtrasoHora; }
     public void setTaxaAtrasoHora(BigDecimal taxaAtrasoHora) { this.taxaAtrasoHora = taxaAtrasoHora; }
+
+    public Integer getKmRetirada() { return kmRetirada; }
+    public void setKmRetirada(Integer kmRetirada) { this.kmRetirada = kmRetirada; }
+
+    public Integer getKmDevolucao() { return kmDevolucao; }
+    public void setKmDevolucao(Integer kmDevolucao) { this.kmDevolucao = kmDevolucao; }
+
+    public NivelCombustivel getCombustivelRetirada() { return combustivelRetirada; }
+    public void setCombustivelRetirada(NivelCombustivel combustivelRetirada) { this.combustivelRetirada = combustivelRetirada; }
+
+    public NivelCombustivel getCombustivelDevolucao() { return combustivelDevolucao; }
+    public void setCombustivelDevolucao(NivelCombustivel combustivelDevolucao) { this.combustivelDevolucao = combustivelDevolucao; }
+
+    public Integer getKmExcedente() { return kmExcedente; }
+    public Integer getHorasAtraso() { return horasAtraso; }
+    public BigDecimal getValorKmExtra() { return valorKmExtra; }
+    public BigDecimal getValorAtraso() { return valorAtraso; }
+    public BigDecimal getValorExtras() { return valorExtras; }
+
+    // Grava os extras calculados na devolução
+    public void aplicarExtras(Extras extras) {
+        kmExcedente = extras.kmExcedente();
+        valorKmExtra = extras.valorKmExtra();
+        horasAtraso = extras.horasAtraso();
+        valorAtraso = extras.valorAtraso();
+        valorExtras = extras.valorExtras();
+    }
 }
