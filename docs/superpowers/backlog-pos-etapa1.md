@@ -202,3 +202,70 @@ Itens pequenos que as revisões deixaram para depois. Nenhum é grave. Conferido
 ### QR code
 
 - Não há teste de componente do QR code; só as funções que montam o endereço e o PNG estão testadas.
+
+## Segunda leva de melhorias (dezembro de 2026)
+
+Feito nesta leva:
+
+- ~~Minha conta da equipe~~ Feito: o dono e o atendente trocam a própria senha, com limite de tentativas (5 erros em 15 minutos dão 429).
+- ~~Regras claras do aluguel~~ Feito: combustível, quilometragem, franquia e taxa de atraso, na vitrine, na revisão e no contrato.
+- ~~Desconto por período longo~~ Feito: a partir de 7 e de 30 diárias, com a faixa gravada no pedido.
+- ~~Pagamento, Pix e comprovante~~ Feito: pago ou a combinar, chave Pix e comprovante para imprimir.
+- ~~Km, combustível e extras~~ Feito: na retirada e na devolução, com km excedente e atraso calculados.
+- ~~Relatório do mês para o dono~~ Feito: faturamento, aluguéis devolvidos e ocupação por carro.
+
+### Decisões do dono para revisar
+
+O Claude escolheu estas, com a delegação do dono. Cada uma pode ser trocada se não servir.
+
+- **Valores padrão das regras:** locadora sem configuração fica com "mesmo nível de combustível", km livre, sem franquia e sem taxa de atraso. As locadoras que já existiam ficaram assim.
+- **Desconto só para pedidos novos:** o desconto fica gravado no pedido quando ele é criado. Pedidos que já existiam não mudam de valor, mesmo que a locadora ligue o desconto depois.
+- **Combustível sem cobrança automática:** o site só avisa "Combustível abaixo do combinado". Não cobra nada; a equipe decide o que fazer.
+- **Limite de km pelas diárias contratadas:** o limite é o limite por dia vezes as diárias do pedido, não as diárias realmente usadas (uma devolução atrasada não aumenta o limite).
+- **Carro atrasado no relatório:** o carro que ainda não foi devolvido conta como alugado só até a devolução prevista. Os dias de atraso não entram na ocupação.
+- **"Relatório" fora da barra de abas no celular:** sete abas não cabem a 375 px. No celular o acesso é pelo link "Ver o relatório do mês" na tela Locadora (um toque a mais).
+- **Editar só a observação de um pedido em análise mantém o preço:** assim o cliente não perde o desconto por mexer na observação. Mudar o carro ou as datas faz um novo cálculo.
+
+As três perguntas ao dono da seção "Pendências das melhorias rápidas" continuam em aberto.
+
+## Pendências da segunda leva
+
+Itens pequenos que as revisões da segunda leva deixaram para depois. Nenhum é grave. Cada um foi conferido no código antes de entrar aqui.
+
+### Minha conta
+
+- Dá para trocar a senha por uma igual à atual.
+- O campo da senha nova não limita o tamanho nem avisa dos 72 bytes antes de enviar; o aviso só vem do servidor.
+- Uma sessão aberta em outro aparelho no mesmo segundo da troca continua valendo.
+- O botão "Minha conta" só com ícone no celular usa `:has()` no CSS, que só funciona em navegador moderno.
+- No topo da equipe, a 375 px, o subtítulo da locadora aparece cortado com reticências.
+
+### Regras do aluguel e contrato
+
+- O contrato próprio da locadora não ganha os campos `{regras.*}` sozinho; ela precisa inseri-los, e as cláusulas antigas continuam.
+- O contrato não tem o campo `{pedido.desconto}` e o texto não explica o desconto.
+- Os dados das regras (`RegrasDoAluguel`) saem direto no JSON da API.
+- Pedido com desconto criado entre a V11 e a V12 mostraria "null diárias" na frase do desconto; nenhum pedido assim existe no banco local.
+- Não há teste de que as regras e o desconto de uma locadora não aparecem em outra.
+
+### Pagamento e Pix
+
+- `PagamentoRequest` (chave Pix) e `PagamentoPedidoRequest` (marcar pago) têm nomes parecidos e fáceis de confundir.
+- A chave Pix busca a locadora de cada pedido, uma consulta a mais por pedido na lista do cliente.
+- A etiqueta de pagamento usa uma classe de estilo emprestada (`ac-pagamento-etiqueta`) dos avisos dos pedidos.
+
+### Km, combustível e extras
+
+- `PedidoAluguel` importa a classe `Extras` do pacote de regras, o que cria uma dependência circular entre os pacotes.
+- Falta um teste de devolução com km quando a retirada não tem km.
+
+### Desconto e testes
+
+- Falta teste de componente dos totais com desconto, e um teste só da troca de carro.
+- Um teste de pedido do cliente usa um padrão de texto guloso (`replaceAll`) para achar o id.
+
+### Relatório
+
+- O seletor de ano mostra só os últimos 5 anos.
+- A tela do relatório faz o `Navigate` do atendente depois do `useEffect`; funciona, mas é fora da ordem de leitura.
+- Falta teste do item "Relatório" que só aparece na barra lateral e do link na tela Locadora.

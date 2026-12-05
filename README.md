@@ -108,6 +108,33 @@ O sistema é dividido em dois subsistemas: **gestão de pedidos e contratos** (b
 - A aba do navegador mostra o nome e o logo da locadora (na equipe, "{locadora} · Equipe").
 - Meus pedidos separa "Próximos" e "Anteriores".
 
+### 🧩 Segunda leva de melhorias
+
+**Minha conta (equipe):** o dono e o atendente têm a tela `/equipe/conta`, que abre pelo botão "Minha conta" no topo, ao lado de "Sair" (no celular, só o ícone). Ali a pessoa troca a própria senha informando a senha atual e a nova (6 a 72 bytes). A troca encerra as outras sessões e devolve um token novo, então quem trocou continua logado. A senha atual tem o mesmo limite de tentativas do login: 5 erros em 15 minutos bloqueiam por 15 minutos e a tentativa seguinte recebe 429 com "Muitas tentativas. Espere 15 minutos e tente de novo.". A senha atual certa zera o contador.
+
+**Regras claras do aluguel** (tela Locadora, seção "Regras do aluguel"). Cada locadora configura:
+- **Combustível na devolução:** `MESMO_NIVEL` (padrão), `TANQUE_CHEIO` ou `SEM_REGRA`;
+- **Quilometragem:** livre (padrão) ou com limite por dia (de 50 a 2000 km) e valor por km excedente (R$);
+- **Franquia do seguro** (R$) e **taxa por hora de atraso** (R$), as duas opcionais.
+
+As regras aparecem na página do carro e na revisão do pedido, numa caixa "Regras do aluguel" com frases simples ("Devolva com o mesmo nível de combustível", "Quilometragem livre", "Até 200 km por dia; acima disso, R$ 0,80 por km", "Franquia do seguro: R$ 2.000,00", "Atraso: R$ 25,00 por hora"). Uma regra sem valor não aparece. Elas entram no contrato pelos campos `{regras.combustivel}`, `{regras.km}`, `{regras.franquia}` e `{regras.atraso}` (o contrato padrão ganhou uma cláusula com eles; o contrato próprio da locadora só os usa se ela os inserir). As regras ficam **gravadas no pedido** quando ele é criado: se a locadora mudar a regra depois, o pedido já feito continua com a regra combinada. Pedido antigo, sem regras gravadas, não mostra a seção. Locadoras que já existiam ficam no padrão: mesmo nível de combustível, km livre, sem franquia nem taxa.
+
+**Desconto por período longo** (tela Locadora, "Desconto para aluguel longo"): percentual de 0 a 50% a partir de 7 diárias e a partir de 30 diárias, os dois opcionais. Vale o maior desconto aplicável, e a faixa que deu o desconto (7 ou 30) fica gravada no pedido. O cálculo é um só (`RegrasAluguel.valorTotal`) e a vitrine, a revisão, o pedido e o comprovante mostram a linha "Desconto de 10% (7 diárias ou mais): −R$ 90,30". O desconto vale só para pedidos novos: os que já existiam não mudam de valor. Alterar um pedido em análise só na observação mantém o preço gravado; mudar o carro ou as datas faz um novo cálculo.
+
+**Pagamento, Pix e comprovante:**
+- O pedido tem a situação de pagamento `A_COMBINAR` (padrão) ou `PAGO`, com a data em `pagoEm`. A equipe marca "Marcar como pago" ou "Desfazer pagamento" no cartão do pedido, com confirmação. Só dá para marcar como pago um pedido aprovado, retirado ou devolvido; desfazer vale em qualquer situação. O site **não processa pagamento**: só registra.
+- A locadora cadastra a chave Pix (até 120 caracteres) na tela Locadora. Com chave cadastrada, e o pedido aprovado e ainda não pago, o cliente vê "Pague pelo Pix" com a chave e o botão "Copiar chave". A chave não vai para a resposta da equipe.
+- O cliente abre o **comprovante** do pedido em `/l/{slug}/pedido/{id}/comprovante` (link no cartão de Meus aluguéis), com a locadora, o número, o carro, as datas, as diárias, o desconto, o total, a caução, as regras daquele momento e a situação. O botão "Imprimir ou salvar em PDF" usa a impressão do navegador (folha A4 com margem).
+
+**Km, combustível e extras:**
+- Ao registrar a **retirada**, a equipe pode informar o km do painel e o nível de combustível (`VAZIO`, `UM_QUARTO`, `METADE`, `TRES_QUARTOS` ou `CHEIO`). Ao registrar a **devolução**, informa os mesmos dois dados, além da data e hora reais. Tudo é opcional: sem corpo, a retirada funciona como antes. O km da devolução não pode ser menor que o da retirada.
+- **Km excedente:** com limite de km, o site calcula km rodado menos (limite por dia × diárias contratadas), nunca negativo, e o valor extra. Sem km nos dois momentos, não há cálculo.
+- **Atraso:** com taxa de atraso, o site calcula as horas entre a devolução prevista e a real, arredondadas para cima, e o valor extra.
+- **Combustível:** com regra de combustível, aparece "Combustível abaixo do combinado" quando o nível da devolução é menor que o exigido. **Não há cobrança automática de combustível.**
+- Os extras usam as regras **gravadas no pedido**, ficam gravados nele e entram no resumo da devolução ("Km excedente: 120 km = R$ 96,00", "Atraso: 3 h = R$ 75,00"), com o total dos extras e o total geral.
+
+**Relatório do mês** (só o dono, `/equipe/relatorio`): escolha de mês e ano e, para a locadora, o **faturamento** (soma do total mais os extras dos pedidos devolvidos com devolução real naquele mês), o **número de aluguéis devolvidos** e a **ocupação por carro ativo** (dias alugados no mês ÷ dias do mês, em %, da maior para a menor). Contam os pedidos aprovados, retirados e devolvidos que cruzam o mês; um carro ainda não devolvido conta só até a devolução prevista. São 3 consultas, sem importar o tamanho da frota. No computador, o "Relatório" fica na barra lateral; no **celular** o acesso é pelo link "Ver o relatório do mês" na tela **Locadora**, porque 7 abas não cabem na barra a 375 px.
+
 ### 📑 Contrato de locação (etapa 3)
 
 O contrato é assinado pelo **gov.br**, sem custo para a locadora. O site gera o PDF e confere o que volta assinado.
@@ -220,7 +247,7 @@ Copie `backend/.env.example` para `backend/.env` (ele está no `.gitignore`) e p
 ### 🗄️ Banco de dados
 Hoje o projeto usa o **PostgreSQL local**, com o perfil `local` (veja "Banco local" abaixo). O **Supabase** fica para quando o produto for vendido; nesse caso basta preencher as variáveis `SUPABASE_DB_*` e subir sem o perfil `local`.
 
-As tabelas são criadas pelas migrações do Flyway em `backend/src/main/resources/db/migration` (V1 a V9). Os dados de exemplo (V900, em `db/dev`) só entram no perfil `dev`. Não é preciso criar tabelas à mão.
+As tabelas são criadas pelas migrações do Flyway em `backend/src/main/resources/db/migration` (V1 a V14, incluindo a V8.1). Os dados de exemplo (V900, em `db/dev`) só entram no perfil `dev`. Não é preciso criar tabelas à mão.
 
 ### 🧪 Dados de exemplo (perfil dev)
 
@@ -305,7 +332,7 @@ O proxy do Vite usa `xfwd: true`, que manda o IP de quem usa o navegador no `X-F
 | PUT | `/api/locadora/automoveis/{id}/fotos/ordem` | equipe | Reordenar as fotos (a primeira é a capa) |
 | DELETE | `/api/locadora/automoveis/{id}/fotos/{fotoId}` | equipe | Apagar uma foto |
 | POST | `/api/locadora/automoveis/{id}/reativar` | dono | Reativar carro desativado |
-| GET / PUT | `/api/locadora/configuracoes` | equipe | Ler e salvar as configurações (cor, modo de aprovação, regras) |
+| GET / PUT | `/api/locadora/configuracoes` | equipe | Ler e salvar as configurações (cor, modo de aprovação, regras do aluguel, desconto por período e chave Pix) |
 | GET | `/api/locadora/configuracoes/cores` | equipe | As cores que a locadora pode escolher |
 | PUT / DELETE | `/api/locadora/configuracoes/logo` | equipe | Enviar, trocar ou remover o logo (campo `arquivo`) |
 | PATCH | `/api/locadora/clientes/{id}/situacao` | equipe | Aprovar ou bloquear cliente |
@@ -335,6 +362,12 @@ O proxy do Vite usa `xfwd: true`, que manda o IP de quem usa o navegador no `X-F
 | GET | `/api/locadora/automoveis/{id}/bloqueios` | equipe | Listar os bloqueios do carro |
 | POST | `/api/locadora/automoveis/{id}/bloqueios` | equipe | Bloquear o carro entre duas datas (`inicio`, `fim`, `motivo`) |
 | DELETE | `/api/locadora/automoveis/{id}/bloqueios/{bloqueioId}` | equipe | Remover um bloqueio |
+| GET | `/api/locadora/conta` | equipe | Dados de quem está logado (Minha conta) |
+| PUT | `/api/locadora/conta/senha` | equipe | Trocar a própria senha (`senhaAtual`, `senhaNova`); devolve um token novo; 429 depois de 5 senhas atuais erradas em 15 min |
+| PATCH | `/api/locadora/pedidos/{id}/retirada` | equipe | Registrar a retirada; corpo opcional com `km` e `combustivel` |
+| PATCH | `/api/locadora/pedidos/{id}/devolucao` | equipe | Registrar a devolução (`devolucaoReal`; `km` e `combustivel` opcionais); calcula os extras |
+| PATCH | `/api/locadora/pedidos/{id}/pagamento` | equipe | Marcar o pedido como pago ou desfazer (corpo: `pago`); 400 se o pedido não está aprovado, retirado nem devolvido |
+| GET | `/api/locadora/relatorio?ano=&mes=` | dono | Relatório do mês: faturamento, aluguéis devolvidos e ocupação por carro |
 
 ---
 
