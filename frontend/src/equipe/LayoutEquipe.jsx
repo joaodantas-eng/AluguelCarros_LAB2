@@ -99,7 +99,7 @@ function LayoutEquipe({ sessao, setSessao }) {
       <nav className="ac ac-equipe-nav" aria-label="Área da equipe">
         <ul>
           {navegacaoDaEquipe(sessao.perfil).map((item) => (
-            <li key={item.para}>
+            <li key={item.para} className={item.soBarraLateral ? 'ac-equipe-so-lateral' : undefined}>
               <NavLink className="ac-equipe-aba" to={item.para}>
                 <Icone nome={item.icone} tamanho={22} />
                 {item.rotulo}

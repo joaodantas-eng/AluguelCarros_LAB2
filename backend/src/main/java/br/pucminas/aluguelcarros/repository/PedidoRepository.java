@@ -1,5 +1,6 @@
 package br.pucminas.aluguelcarros.repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -31,6 +32,35 @@ public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
     @Query("select p.automovel.id as automovelId, count(p) as total from PedidoAluguel p "
             + "where p.locadora.id = :locadoraId group by p.automovel.id")
     List<ContagemPorCarro> contarPorCarro(@Param("locadoraId") Long locadoraId);
+
+    /** Faturamento e quantidade de aluguéis devolvidos num período (uma linha só). */
+    interface TotalDevolvido {
+        BigDecimal getFaturamento();
+        long getAlugueis();
+    }
+
+    /** Um aluguel que toca o período do relatório, só com o que a conta de dias precisa. */
+    interface AluguelDoPeriodo {
+        Long getAutomovelId();
+        LocalDateTime getRetirada();
+        LocalDateTime getFim();
+    }
+
+    // Relatório: soma o total (já com desconto) e os extras dos DEVOLVIDO com devolução real em [inicio, fim)
+    @Query("select coalesce(sum(p.valorTotal + p.valorExtras), 0) as faturamento, count(p) as alugueis "
+            + "from PedidoAluguel p where p.locadora.id = :locadoraId and p.status = :devolvido "
+            + "and p.devolucaoReal >= :inicio and p.devolucaoReal < :fim")
+    TotalDevolvido totalDevolvido(@Param("locadoraId") Long locadoraId, @Param("devolvido") StatusPedido devolvido,
+            @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+    // Relatório: aluguéis que cruzam [inicio, fim). O fim é a devolução real (DEVOLVIDO) ou a prevista (os outros)
+    @Query("select p.automovel.id as automovelId, p.retirada as retirada, "
+            + "(case when p.status = :devolvido and p.devolucaoReal is not null then p.devolucaoReal else p.devolucao end) as fim "
+            + "from PedidoAluguel p where p.locadora.id = :locadoraId and p.status in :status and p.retirada < :fimDoPeriodo "
+            + "and (case when p.status = :devolvido and p.devolucaoReal is not null then p.devolucaoReal else p.devolucao end) > :inicio")
+    List<AluguelDoPeriodo> alugueisQueCruzam(@Param("locadoraId") Long locadoraId,
+            @Param("status") Collection<StatusPedido> status, @Param("devolvido") StatusPedido devolvido,
+            @Param("inicio") LocalDateTime inicio, @Param("fimDoPeriodo") LocalDateTime fimDoPeriodo);
 
     Optional<PedidoAluguel> findByIdAndLocadoraId(Long id, Long locadoraId);
 

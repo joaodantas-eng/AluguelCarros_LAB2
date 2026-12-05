@@ -355,6 +355,13 @@ export function gerarSenhaProvisoriaDoAtendente(id) {
   return requisicao('/locadora/equipe/' + id + '/senha-provisoria', 'POST')
 }
 
+// ===================== EQUIPE: RELATÓRIO DO MÊS (só o dono) =====================
+
+// { faturamento, alugueis, ocupacao: [{ automovelId, carro, numeroFrota, diasAlugados, percentual }] }
+export function relatorioDoMes(ano, mes) {
+  return requisicao('/locadora/relatorio?ano=' + ano + '&mes=' + mes)
+}
+
 // ===================== EQUIPE: MINHA CONTA (dono e atendente) =====================
 
 // { nome, email, papel }

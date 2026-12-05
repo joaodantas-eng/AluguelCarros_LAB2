@@ -15,6 +15,18 @@ import jakarta.persistence.LockModeType;
 
 public interface AutomovelRepository extends JpaRepository<Automovel, Long> {
 
+    /** Só o que o relatório precisa de cada carro (sem carregar a entidade inteira). */
+    interface CarroDoRelatorio {
+        Long getId();
+        String getMarca();
+        String getModelo();
+        Integer getNumeroFrota();
+    }
+
+    @Query("select a.id as id, a.marca as marca, a.modelo as modelo, a.numeroFrota as numeroFrota "
+            + "from Automovel a where a.locadora.id = :locadoraId and a.ativo = true")
+    List<CarroDoRelatorio> carrosAtivosDoRelatorio(@Param("locadoraId") Long locadoraId);
+
     Optional<Automovel> findByIdAndLocadoraId(Long id, Long locadoraId);
 
     // Trava a linha do carro até o fim da transação (evita dois pedidos simultâneos no mesmo período)

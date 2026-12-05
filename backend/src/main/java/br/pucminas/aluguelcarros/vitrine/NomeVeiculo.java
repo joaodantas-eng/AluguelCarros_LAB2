@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /** Nomes enxutos para a vitrine: "GM - Chevrolet" vira "Chevrolet" e "ONIX HATCH 1.0 12V Flex" vira "Onix". */
-final class NomeVeiculo {
+public final class NomeVeiculo {
 
     private static final String SEPARADOR = " - ";
     private static final Set<String> CARROCERIAS = Set.of("HATCH", "SEDAN", "SEDÃ");
@@ -14,7 +14,7 @@ final class NomeVeiculo {
     private NomeVeiculo() {
     }
 
-    static String marca(String bruta) {
+    public static String marca(String bruta) {
         String nome = bruta.trim();
         int separador = nome.lastIndexOf(SEPARADOR);
         if (separador >= 0) {
@@ -23,7 +23,7 @@ final class NomeVeiculo {
         return capitalizarGritos(nome.split("\\s+"));
     }
 
-    static String modelo(String bruto) {
+    public static String modelo(String bruto) {
         String[] palavras = bruto.trim().split("\\s+");
         List<String> resultado = new ArrayList<>();
         resultado.add(palavras[0]);

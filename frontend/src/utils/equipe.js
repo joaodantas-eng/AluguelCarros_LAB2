@@ -10,10 +10,13 @@ const NAVEGACAO = [
   { rotulo: 'Clientes', icone: 'usuario', para: '/equipe/clientes' },
   { rotulo: 'Frota', icone: 'chave', para: '/equipe/frota' },
   { rotulo: 'Equipe', icone: 'equipe', para: '/equipe/equipe', soDono: true },
+  { rotulo: 'Relatório', icone: 'dinheiro', para: '/equipe/relatorio', soDono: true, soBarraLateral: true },
   { rotulo: 'Locadora', icone: 'loja', para: '/equipe/locadora', soDono: true },
 ]
 
-// Itens da navegação da equipe: "Equipe" e "Locadora" só para o dono (a Minha conta fica no topo, ao lado de Sair)
+// Itens da navegação da equipe: "Equipe", "Relatório" e "Locadora" só para o dono (a Minha conta fica no topo, ao lado de Sair).
+// "Relatório" só aparece na barra lateral (900px ou mais): 7 abas não cabem a 375px, e no celular o dono
+// chega a ele por um link na tela Locadora.
 export function navegacaoDaEquipe(perfil) {
   return NAVEGACAO.filter((item) => !item.soDono || perfil === 'DONO')
 }

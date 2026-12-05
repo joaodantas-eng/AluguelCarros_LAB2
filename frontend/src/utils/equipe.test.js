@@ -15,18 +15,19 @@ import {
 } from './equipe'
 
 describe('navegacaoDaEquipe', () => {
-  it('o dono vê Pedidos, Contratos, Clientes, Frota, Equipe e Locadora', () => {
+  it('o dono vê Pedidos, Contratos, Clientes, Frota, Equipe, Relatório e Locadora', () => {
     expect(navegacaoDaEquipe('DONO').map((item) => item.rotulo)).toEqual([
       'Pedidos',
       'Contratos',
       'Clientes',
       'Frota',
       'Equipe',
+      'Relatório',
       'Locadora',
     ])
   })
 
-  it('o atendente não vê Equipe nem Locadora, mas vê Contratos', () => {
+  it('o atendente não vê Equipe, Relatório nem Locadora, mas vê Contratos', () => {
     expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual(['Pedidos', 'Contratos', 'Clientes', 'Frota'])
   })
 
@@ -37,6 +38,7 @@ describe('navegacaoDaEquipe', () => {
       '/equipe/clientes',
       '/equipe/frota',
       '/equipe/equipe',
+      '/equipe/relatorio',
       '/equipe/locadora',
     ])
   })

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useOutletContext } from 'react-router-dom'
+import { Link, Navigate, useOutletContext } from 'react-router-dom'
 import { apagarLogo, coresDisponiveis, enviarLogo, salvarConfiguracoes } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -176,6 +176,9 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
         <a className="ac-link ac-link-vitrine" href={'/l/' + configuracoes.slug} target="_blank" rel="noopener noreferrer">
           Ver minha vitrine
         </a>
+        <Link className="ac-link ac-link-vitrine" to="/equipe/relatorio">
+          Ver o relatório do mês
+        </Link>
       </header>
 
       <PreviaDoTopo nome={dados.nome} logoUrl={configuracoes.logoUrl} tema={corEscolhida && corEscolhida.tema} />

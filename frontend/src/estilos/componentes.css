@@ -2038,6 +2038,11 @@ a.ac-lista-item:hover {
   color: var(--ink-2);
 }
 
+/* Item que só existe na barra lateral: some da barra de abas do celular (7 abas não cabem a 375px) */
+.ac-equipe-nav li.ac-equipe-so-lateral {
+  display: none;
+}
+
 .ac-equipe-aba[aria-current='page'] {
   color: var(--brand);
 }
@@ -2089,6 +2094,105 @@ a.ac-lista-item:hover {
   position: absolute;
   top: 0;
   left: calc(50% + 6px);
+}
+
+/* Relatório do mês (dono): seletor de mês, números grandes e a ocupação de cada carro */
+.ac-relatorio-mes {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+  max-width: 420px;
+}
+
+.ac-relatorio-mes .ac-campo + .ac-campo {
+  margin-top: 0;
+}
+
+.ac-relatorio-numeros {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.ac-relatorio-numero {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.ac-relatorio-valor {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.ac-relatorio-legenda {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ac-relatorio-nota {
+  margin-top: 4px;
+}
+
+.ac-relatorio-lista {
+  display: grid;
+  gap: 8px;
+}
+
+.ac-relatorio-carro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.ac-relatorio-carro-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ac-relatorio-carro-topo b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ac-relatorio-percentual {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.ac-relatorio-barra {
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--line);
+}
+
+.ac-relatorio-barra span {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--brand);
+}
+
+@media (min-width: 600px) {
+  .ac-relatorio-numeros {
+    grid-template-columns: 1fr 1fr;
+    max-width: 640px;
+  }
 }
 
 /* Painel do dia: três números que filtram a lista */
@@ -2336,6 +2440,10 @@ a.ac-lista-item:hover {
   .ac-equipe-nav ul {
     flex-direction: column;
     gap: 4px;
+  }
+
+  .ac-equipe-nav li.ac-equipe-so-lateral {
+    display: block;
   }
 
   .ac-equipe-nav .ac-equipe-selo {
@@ -2836,6 +2944,7 @@ a.ac-lista-item:hover {
   display: inline-flex;
   align-items: center;
   min-height: 38px;
+  margin-right: 16px;
 }
 
 /* Contrato na área da equipe */
