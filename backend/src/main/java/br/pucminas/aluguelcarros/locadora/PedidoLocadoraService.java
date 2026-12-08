@@ -103,6 +103,11 @@ public class PedidoLocadoraService {
         if (dados.aprovado() && pedido.getRetirada().toLocalDate().isBefore(LocalDate.now(relogio))) {
             throw new RegraNegocioException("A data de retirada deste pedido já passou.");
         }
+        boolean aprovarCliente = dados.aprovado() && Boolean.TRUE.equals(dados.aprovarCliente());
+        if (aprovarCliente && pedido.getCliente().getSituacao() == SituacaoCliente.BLOQUEADO) {
+            throw new RegraNegocioException(
+                    "Este cliente está bloqueado. Desbloqueie o cadastro antes de aprovar o pedido");
+        }
         String parecer = dados.parecer() == null ? "" : dados.parecer().trim();
         if (!dados.aprovado() && parecer.isEmpty()) {
             throw new RegraNegocioException("Informe o motivo da reprovação");
@@ -112,7 +117,8 @@ public class PedidoLocadoraService {
         pedido.setStatus(dados.aprovado() ? StatusPedido.APROVADO : StatusPedido.REPROVADO);
         pedido.setAvaliadoPor(avaliador);
         pedido.setParecer(parecer.isEmpty() ? null : parecer);
-        if (dados.aprovado() && Boolean.TRUE.equals(dados.aprovarCliente())) {
+        // Só o cliente AGUARDANDO muda; quem já é APROVADO continua e o BLOQUEADO nem chega aqui
+        if (aprovarCliente && pedido.getCliente().getSituacao() == SituacaoCliente.AGUARDANDO) {
             pedido.getCliente().setSituacao(SituacaoCliente.APROVADO);
         }
         return resposta(pedido);

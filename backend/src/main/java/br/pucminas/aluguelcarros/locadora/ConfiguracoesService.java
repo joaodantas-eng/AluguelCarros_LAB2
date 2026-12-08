@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +45,7 @@ public class ConfiguracoesService {
             locadora.setExigirContrato(dados.exigirContrato());
         }
         if (dados.modeloContrato() != null) {
-            if (dados.modeloContrato().equals(ModeloContrato.padrao())) {
+            if (ModeloContrato.igualAoPadrao(dados.modeloContrato())) {
                 locadora.setModeloContrato(null);
             } else {
                 ModeloContrato.validar(dados.modeloContrato());
@@ -103,7 +104,7 @@ public class ConfiguracoesService {
 
     private static CorLocadora corDaLista(String codigo) {
         try {
-            return CorLocadora.valueOf(codigo.trim().toUpperCase());
+            return CorLocadora.valueOf(codigo.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new RegraNegocioException("Escolha uma das cores da lista");
         }

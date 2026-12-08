@@ -8,6 +8,7 @@ import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.ErrorResponse;
@@ -20,6 +21,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 /**
  * Transforma as exceções em respostas JSON simples: { "mensagem": "..." }
@@ -84,6 +86,12 @@ public class TratadorDeErros {
     public ResponseEntity<Map<String, String>> parametroInvalido(MethodArgumentTypeMismatchException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("mensagem", "Valor inválido para o campo " + e.getName()));
+    }
+
+    // Envio de arquivo sem a parte "arquivo" ou com multipart malformado (a de tamanho tem tratador próprio, mais específico)
+    @ExceptionHandler({ MissingServletRequestPartException.class, MultipartException.class })
+    public ResponseEntity<Map<String, String>> envioSemArquivo(Exception e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("mensagem", "Envie um arquivo"));
     }
 
     // Arquivo maior que o limite do multipart (application.properties), antes de chegar ao serviço

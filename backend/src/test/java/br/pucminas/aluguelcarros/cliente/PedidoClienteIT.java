@@ -362,6 +362,16 @@ class PedidoClienteIT {
     }
 
     @Test
+    void senhaNovaIgualAAtualDa400() throws Exception {
+        String hashAntes = clientes.findById(ana.getId()).orElseThrow().getSenha();
+        mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna)
+                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaNova\":\"segredo123\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A senha nova precisa ser diferente da atual"));
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSenha()).isEqualTo(hashAntes);
+    }
+
+    @Test
     void excluirContaComAluguelEmAndamentoRecusa() throws Exception {
         criar(tokenAna, "2026-12-13T09:00", "2026-12-15T09:00");
 

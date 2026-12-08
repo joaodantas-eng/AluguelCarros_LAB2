@@ -18,8 +18,10 @@ public interface FotoAutomovelRepository extends JpaRepository<FotoAutomovel, Lo
         int getOrdem();
     }
 
-    // O slug da locadora entra na própria consulta: foto de outra locadora simplesmente não é encontrada
-    Optional<FotoAutomovel> findByIdAndAutomovelLocadoraSlug(Long id, String slug);
+    // O slug da locadora entra na própria consulta: foto de outra locadora simplesmente não é encontrada.
+    // Carro desativado ou locadora inativa também não: a foto pública some junto com a vitrine.
+    Optional<FotoAutomovel> findByIdAndAutomovelLocadoraSlugAndAutomovelAtivoTrueAndAutomovelLocadoraAtivaTrue(
+            Long id, String slug);
 
     @Query("""
             select f.id as id, f.automovel.id as automovelId, f.ordem as ordem

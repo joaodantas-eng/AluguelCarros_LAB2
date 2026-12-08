@@ -162,6 +162,23 @@ class ConfiguracoesIT {
     }
 
     @Test
+    void textoPadraoComCrlfOuEspacoNoFimTambemContaComoPadrao() throws Exception {
+        for (String variante : new String[] {
+                ModeloContrato.padrao().replace("\n", "\r\n"),
+                ModeloContrato.padrao() + "  \n\n",
+                ModeloContrato.padrao().replace("\n", "\r\n") + " " }) {
+            locadora.setModeloContrato("Contrato de {cliente.nome}");
+            locadoras.save(locadora);
+
+            mvc.perform(comToken(put("/api/locadora/configuracoes"), tokenDono)
+                    .content(configJson("AZUL", "POR_PEDIDO", null, ", \"modeloContrato\":" + json.writeValueAsString(variante))))
+                .andExpect(status().isOk());
+
+            assertThat(locadoras.findById(locadora.getId()).orElseThrow().getModeloContrato()).isNull();
+        }
+    }
+
+    @Test
     void salvarOTextoPadraoVoltaAoPadrao() throws Exception {
         locadora.setModeloContrato("Contrato de {cliente.nome}");
         locadoras.save(locadora);

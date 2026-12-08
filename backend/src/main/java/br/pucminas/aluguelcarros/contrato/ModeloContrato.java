@@ -44,6 +44,15 @@ public final class ModeloContrato {
         }
     }
 
+    /** O texto é o padrão do site? Ignora fim de linha (CRLF) e espaços ou linhas em branco no fim. */
+    public static boolean igualAoPadrao(String texto) {
+        return texto != null && normalizar(texto).equals(normalizar(padrao()));
+    }
+
+    private static String normalizar(String texto) {
+        return texto.replace("\r\n", "\n").replace('\r', '\n').stripTrailing();
+    }
+
     /** Recusa texto vazio, grande demais ou com algum {campo} que o site não conhece. */
     public static void validar(String texto) {
         if (texto == null || texto.isBlank()) {

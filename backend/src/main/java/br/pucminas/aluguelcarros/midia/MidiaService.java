@@ -75,10 +75,10 @@ public class MidiaService {
         return porCarro;
     }
 
-    /** Bytes da foto para a vitrine; foto inexistente ou de outra locadora é 404. */
+    /** Bytes da foto para a vitrine; foto inexistente, de outra locadora, de carro desativado ou de locadora inativa é 404. */
     @Transactional(readOnly = true)
     public ArquivoDeImagem foto(String slug, Long fotoId) {
-        return fotos.findByIdAndAutomovelLocadoraSlug(fotoId, slug)
+        return fotos.findByIdAndAutomovelLocadoraSlugAndAutomovelAtivoTrueAndAutomovelLocadoraAtivaTrue(fotoId, slug)
                 .map(f -> new ArquivoDeImagem(f.getTipo(), f.getBytes()))
                 .orElseThrow(() -> new NaoEncontradoException("Foto não encontrada"));
     }

@@ -67,6 +67,9 @@ public class PerfilClienteService {
         boolean trocouSenha = senhaNova != null && !senhaNova.isEmpty();
         if (trocouSenha) {
             Senha.conferirNova(senhaNova);
+            if (encoder.matches(senhaNova, cliente.getSenha())) {
+                throw new RegraNegocioException(Senha.IGUAL_A_ATUAL);
+            }
         }
         cliente.setNome(dados.nome().trim());
         cliente.setCelular(celular);

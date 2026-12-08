@@ -61,6 +61,9 @@ public class ContaService {
         }
         limite.registrarSucesso(conta, ip);
         Senha.conferirNova(dados.senhaNova());
+        if (encoder.matches(dados.senhaNova(), funcionario.getSenha())) {
+            throw new RegraNegocioException(Senha.IGUAL_A_ATUAL);
+        }
         funcionario.trocarSenha(encoder.encode(dados.senhaNova()), LocalDateTime.now(relogio));
         sessoes.senhaTrocada(funcionario);
         return new NovoTokenResponse(tokens.gerar(funcionario));

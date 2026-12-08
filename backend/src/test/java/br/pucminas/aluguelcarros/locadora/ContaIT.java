@@ -158,6 +158,15 @@ class ContaIT {
     }
 
     @Test
+    void senhaNovaIgualAAtualDa400() throws Exception {
+        String hashAntes = funcionarios.findById(atendente.getId()).orElseThrow().getSenha();
+        mvc.perform(comToken(put("/api/locadora/conta/senha"), tokens.gerar(atendente)).content(corpo(SENHA, SENHA)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A senha nova precisa ser diferente da atual"));
+        assertThat(funcionarios.findById(atendente.getId()).orElseThrow().getSenha()).isEqualTo(hashAntes);
+    }
+
+    @Test
     void senhaAtualOuNovaEmBrancoDa400() throws Exception {
         mvc.perform(comToken(put("/api/locadora/conta/senha"), tokens.gerar(atendente))
                 .content("{\"senhaAtual\":\"\",\"senhaNova\":\"novaSenha1\"}"))
@@ -198,7 +207,8 @@ class ContaIT {
                 mvc.perform(comToken(put("/api/locadora/conta/senha"), token).content(corpo("errada123", "outraSenha1")))
                     .andExpect(status().isBadRequest());
             }
-            mvc.perform(comToken(put("/api/locadora/conta/senha"), token).content(corpo(senhaDaVez, "novaSenha1")))
+            // A senha nova tem de ser diferente da atual, então cada rodada grava uma diferente
+            mvc.perform(comToken(put("/api/locadora/conta/senha"), token).content(corpo(senhaDaVez, "novaSenha" + (rodada + 1))))
                 .andExpect(status().isOk());
             relogio.deslocar(Duration.ofSeconds(2));
         }

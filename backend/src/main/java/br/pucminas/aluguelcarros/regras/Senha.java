@@ -12,6 +12,8 @@ public final class Senha {
     // O BCrypt só usa os primeiros 72 bytes (e o Spring recusa senha maior). Acento ocupa 2 bytes em UTF-8.
     public static final int MAXIMO_DE_BYTES = 72;
 
+    public static final String IGUAL_A_ATUAL = "A senha nova precisa ser diferente da atual";
+
     private Senha() {
     }
 

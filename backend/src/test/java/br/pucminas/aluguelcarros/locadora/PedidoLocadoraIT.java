@@ -630,6 +630,32 @@ class PedidoLocadoraIT {
     }
 
     @Test
+    void aprovarComAprovarClienteSoMudaClienteAguardando() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true,\"aprovarCliente\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("APROVADO"));
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.APROVADO);
+    }
+
+    @Test
+    void aprovarComAprovarClienteBloqueadoDa400EOPedidoContinuaEmAnalise() throws Exception {
+        ana.setSituacao(SituacaoCliente.BLOQUEADO);
+        clientes.save(ana);
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true,\"aprovarCliente\":true}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem")
+                .value("Este cliente está bloqueado. Desbloqueie o cadastro antes de aprovar o pedido"));
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.EM_ANALISE);
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.BLOQUEADO);
+    }
+
+    @Test
     void reprovarExigeMotivo() throws Exception {
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
         mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)

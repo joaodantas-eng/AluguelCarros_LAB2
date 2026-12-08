@@ -197,6 +197,33 @@ class MidiaIT {
     }
 
     @Test
+    void fotoPublicaDeCarroDesativadoOuLocadoraInativaDa404() throws Exception {
+        long foto = enviar(onix.getId(), tokenDono);
+        mvc.perform(get("/api/l/midia-a/fotos/" + foto)).andExpect(status().isOk());
+
+        onix.setAtivo(false);
+        automoveis.save(onix);
+        mvc.perform(get("/api/l/midia-a/fotos/" + foto)).andExpect(status().isNotFound());
+
+        onix.setAtivo(true);
+        automoveis.save(onix);
+        mvc.perform(get("/api/l/midia-a/fotos/" + foto)).andExpect(status().isOk());
+        locadoraA.setAtiva(false);
+        locadoras.save(locadoraA);
+        mvc.perform(get("/api/l/midia-a/fotos/" + foto)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void envioSemAParteArquivoDa400ComMensagem() throws Exception {
+        mvc.perform(comToken(multipart("/api/locadora/automoveis/" + onix.getId() + "/fotos"), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Envie um arquivo"));
+        mvc.perform(comToken(multipart(HttpMethod.PUT, "/api/locadora/configuracoes/logo"), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Envie um arquivo"));
+    }
+
+    @Test
     void listaEDetalheDaEquipeTrazemAsFotosNaOrdem() throws Exception {
         long a = enviar(onix.getId(), tokenDono);
         long b = enviar(onix.getId(), tokenDono);
