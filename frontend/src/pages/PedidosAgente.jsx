@@ -17,6 +17,7 @@ import Botao from '../ui/Botao'
 import Campo, { CaixaMarcar } from '../ui/Campo'
 import Chip, { Chips } from '../ui/Chip'
 import ContratoDoPedido from '../equipe/ContratoDoPedido'
+import PrimeirosPassos from '../equipe/PrimeirosPassos'
 import { retiradaLiberada } from '../utils/contrato'
 import { rotuloData } from '../utils/datas'
 import { acaoDePagamento, acaoDosExtras } from '../utils/pagamento'
@@ -410,6 +411,8 @@ function PedidosAgente() {
         <h1 className="ac-titulo">Pedidos</h1>
         <p className="ac-suave ac-texto-sm">Aprove ou reprove os pedidos novos e registre a retirada e a devolução dos carros.</p>
       </header>
+
+      {perfil === 'DONO' && <PrimeirosPassos />}
 
       <section className="ac-painel" aria-label="Painel do dia">
         {PAINEL.map(([campo, texto, valor]) => (

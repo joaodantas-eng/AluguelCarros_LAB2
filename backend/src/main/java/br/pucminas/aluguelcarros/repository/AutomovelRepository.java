@@ -38,6 +38,8 @@ public interface AutomovelRepository extends JpaRepository<Automovel, Long> {
 
     Page<Automovel> findByLocadoraId(Long locadoraId, Pageable pageable);
 
+    boolean existsByLocadoraIdAndAtivoTrue(Long locadoraId);
+
     boolean existsByLocadoraIdAndPlaca(Long locadoraId, String placa);
 
     boolean existsByLocadoraIdAndPlacaAndIdNot(Long locadoraId, String placa, Long id);

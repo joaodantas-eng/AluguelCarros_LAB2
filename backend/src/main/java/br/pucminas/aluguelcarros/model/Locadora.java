@@ -104,6 +104,13 @@ public class Locadora {
     @Column(length = 120)
     private String chavePix;
 
+    // Primeiros passos: o dono escondeu o cartão / já salvou as configurações ao menos uma vez
+    @Column(nullable = false)
+    private boolean primeirosPassosOcultos = false;
+
+    @Column(nullable = false)
+    private boolean configuracoesRevisadas = false;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -178,4 +185,10 @@ public class Locadora {
 
     public String getChavePix() { return chavePix; }
     public void setChavePix(String chavePix) { this.chavePix = chavePix; }
+
+    public boolean isPrimeirosPassosOcultos() { return primeirosPassosOcultos; }
+    public void setPrimeirosPassosOcultos(boolean primeirosPassosOcultos) { this.primeirosPassosOcultos = primeirosPassosOcultos; }
+
+    public boolean isConfiguracoesRevisadas() { return configuracoesRevisadas; }
+    public void setConfiguracoesRevisadas(boolean configuracoesRevisadas) { this.configuracoesRevisadas = configuracoesRevisadas; }
 }

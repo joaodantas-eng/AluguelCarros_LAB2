@@ -35,6 +35,8 @@ public interface FotoAutomovelRepository extends JpaRepository<FotoAutomovel, Lo
             + "where f.automovel.id = :automovelId order by f.ordem, f.id")
     List<Resumo> resumosDoCarro(@Param("automovelId") Long automovelId);
 
+    boolean existsByAutomovelLocadoraId(Long locadoraId);
+
     long countByAutomovelId(Long automovelId);
 
     @Modifying

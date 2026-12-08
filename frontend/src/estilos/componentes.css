@@ -3258,3 +3258,86 @@ a.ac-lista-item:hover {
     break-inside: avoid;
   }
 }
+
+/* Primeiros passos da locadora nova (topo de Pedidos, só o dono) */
+.ac-passos {
+  display: grid;
+  gap: var(--e-sm);
+  padding: var(--e-lg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-holder);
+  background: var(--paper);
+}
+
+.ac-passos-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-md);
+}
+
+.ac-passos-titulo {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.ac-passos-progresso {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.ac-passos-barra {
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--line);
+}
+
+.ac-passos-barra span {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--brand);
+}
+
+.ac-passos-lista {
+  display: grid;
+  gap: var(--e-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ac-passo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-md);
+  min-height: 44px;
+}
+
+.ac-passo-marca {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-pill);
+  color: var(--on-brand);
+}
+
+.ac-passo-feito .ac-passo-marca {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.ac-passo-feito .ac-passo-texto {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+a.ac-passo-texto {
+  color: var(--brand-deep);
+  font-weight: 600;
+}

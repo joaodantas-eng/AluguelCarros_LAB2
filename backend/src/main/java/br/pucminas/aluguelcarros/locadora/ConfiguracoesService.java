@@ -63,6 +63,7 @@ public class ConfiguracoesService {
             String chave = dados.pagamento().chavePix();
             locadora.setChavePix(chave == null || chave.isBlank() ? null : chave.trim());
         }
+        locadora.setConfiguracoesRevisadas(true);
         return ConfiguracoesResponse.de(locadoras.save(locadora));
     }
 

@@ -374,6 +374,18 @@ export function relatorioDoMes(ano, mes) {
   return requisicao('/locadora/relatorio?ano=' + ano + '&mes=' + mes)
 }
 
+// ===================== EQUIPE: PRIMEIROS PASSOS (só o dono) =====================
+
+// { passos: [{ chave, feito }], feitos, total, oculto }
+export function primeirosPassos() {
+  return requisicao('/locadora/primeiros-passos')
+}
+
+// Esconde o cartão "Primeiros passos" (fica gravado na locadora)
+export function esconderPrimeirosPassos() {
+  return requisicao('/locadora/primeiros-passos/oculto', 'PUT')
+}
+
 // ===================== EQUIPE: MINHA CONTA (dono e atendente) =====================
 
 // { nome, email, papel }
