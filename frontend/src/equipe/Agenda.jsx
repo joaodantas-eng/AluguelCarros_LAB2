@@ -6,6 +6,7 @@ import Botao from '../ui/Botao'
 import {
   colunasDosDias,
   distribuirEmLinhas,
+  etiquetaDeAtraso,
   hojeComoTexto,
   linkDoPedido,
   posicaoDaFaixa,
@@ -17,30 +18,42 @@ import {
 
 const DIAS = 14
 
-// Classe da faixa: pedido na cor da marca (em análise tracejado, devolvido mais claro), bloqueio cinza
-function classeDaFaixa(faixa) {
+// Classe da faixa: pedido na cor da marca (em análise tracejado, devolvido mais claro), bloqueio cinza.
+// O atrasado ganha também borda e texto na cor de erro (o atraso nunca fica só na etiqueta).
+function classeDaFaixa(faixa, compacta = false) {
   const classes = ['ac-agenda-faixa']
   if (faixa.tipo === 'BLOQUEIO') classes.push('ac-agenda-faixa-bloqueio')
   else classes.push('ac-agenda-faixa-' + faixa.status.toLowerCase().replace('_', '-'))
   if (faixa.atrasado) classes.push('ac-agenda-faixa-atrasada')
+  if (compacta) classes.push('ac-agenda-faixa-estreita')
   return classes.join(' ')
 }
 
 // Uma faixa na grade (900px ou mais). A de pedido é um link para o pedido; a de bloqueio, só texto.
 function FaixaNaGrade({ faixa, posicao, linha }) {
   const { titulo, detalhe } = rotuloDaFaixa(faixa)
+  const atraso = etiquetaDeAtraso(faixa, posicao.dias)
   const estilo = { gridColumn: posicao.coluna + ' / ' + posicao.ate, gridRow: linha }
+  // A etiqueta fica no fluxo (antes do nome), nunca por cima do texto; a marca curta "!" leva "Atrasado" no title
   const conteudo = (
     <>
+      {atraso && (
+        <span
+          className={'ac-agenda-etiqueta-atraso' + (atraso.compacta ? ' ac-agenda-etiqueta-curta' : '')}
+          title={atraso.rotulo}
+          aria-hidden="true"
+        >
+          {atraso.texto}
+        </span>
+      )}
       <b className="ac-agenda-faixa-titulo">{titulo}</b>
       <span className="ac-agenda-faixa-detalhe">{detalhe}</span>
-      {faixa.atrasado && <span className="ac-agenda-etiqueta-atraso">Atrasado</span>}
     </>
   )
   if (faixa.tipo === 'PEDIDO') {
     return (
       <Link
-        className={classeDaFaixa(faixa)}
+        className={classeDaFaixa(faixa, atraso && atraso.compacta)}
         style={estilo}
         to={linkDoPedido(faixa.pedidoId)}
         aria-label={'Pedido nº ' + faixa.pedidoId + ': ' + textoDaFaixa(faixa)}

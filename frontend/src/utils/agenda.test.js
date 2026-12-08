@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   colunasDosDias,
   distribuirEmLinhas,
+  etiquetaDeAtraso,
   hojeComoTexto,
   linkDoPedido,
   posicaoDaFaixa,
@@ -152,5 +153,22 @@ describe('rotuloDaFaixa (grade)', () => {
 describe('linkDoPedido', () => {
   it('abre os pedidos com a busca pelo número', () => {
     expect(linkDoPedido(42)).toBe('/equipe/pedidos?busca=42')
+  })
+})
+
+describe('etiquetaDeAtraso', () => {
+  it('sem atraso, nenhuma etiqueta', () => {
+    expect(etiquetaDeAtraso(pedido(), 4)).toBeNull()
+  })
+
+  it('faixa estreita (1 ou 2 dias, como o atrasado cortado em hoje): marca curta "!", com o texto para leitor de tela', () => {
+    const atrasado = pedido({ status: 'RETIRADO', atrasado: true })
+    expect(etiquetaDeAtraso(atrasado, 1)).toEqual({ compacta: true, texto: '!', rotulo: 'Atrasado' })
+    expect(etiquetaDeAtraso(atrasado, 2)).toEqual({ compacta: true, texto: '!', rotulo: 'Atrasado' })
+  })
+
+  it('faixa de 3 dias ou mais: o texto "Atrasado" por inteiro', () => {
+    const atrasado = pedido({ status: 'RETIRADO', atrasado: true })
+    expect(etiquetaDeAtraso(atrasado, 3)).toEqual({ compacta: false, texto: 'Atrasado', rotulo: 'Atrasado' })
   })
 })

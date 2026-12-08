@@ -2490,20 +2490,36 @@ a.ac-lista-item:hover {
     outline-offset: 2px;
   }
 
+  /* Atraso: borda e texto na cor de erro sobre fundo branco, e a etiqueta no fluxo (nunca por cima do nome) */
+  .ac-agenda-trilho .ac-agenda-faixa-atrasada {
+    border: 2px solid var(--erro);
+    background: var(--paper);
+    color: var(--erro);
+  }
+
   .ac-agenda-etiqueta-atraso {
-    position: absolute;
-    top: 3px;
-    right: 4px;
+    align-self: flex-start;
+    max-width: 100%;
     padding: 0 6px;
     border-radius: var(--r-pill);
     background: var(--erro);
     color: #ffffff;
     font-size: 11px;
     font-weight: 700;
+    line-height: 16px;
+    white-space: nowrap;
   }
 
-  .ac-agenda-trilho .ac-agenda-faixa-atrasada {
-    padding-right: 72px;
+  /* Faixa de 1 ou 2 dias: menos recuo e a marca curta "!" */
+  .ac-agenda-trilho .ac-agenda-faixa-estreita {
+    padding: 2px 3px;
+  }
+
+  .ac-agenda-etiqueta-curta {
+    align-self: center;
+    min-width: 16px;
+    padding: 0;
+    text-align: center;
   }
 }
 

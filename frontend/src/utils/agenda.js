@@ -119,3 +119,14 @@ export function rotuloDaFaixa(faixa) {
 export function linkDoPedido(pedidoId) {
   return '/equipe/pedidos?busca=' + pedidoId
 }
+
+// Até 2 colunas a faixa é estreita demais para a palavra (cerca de 40px por dia a 900px): vira a marca curta "!".
+// O atrasado sempre termina hoje, então na agenda que abre em hoje ele ocupa 1 coluna só.
+const COLUNAS_DA_ETIQUETA_INTEIRA = 3
+
+// Etiqueta de atraso da faixa na grade: null sem atraso; senão { compacta, texto visível, rotulo para leitor de tela }
+export function etiquetaDeAtraso(faixa, colunas) {
+  if (!faixa.atrasado) return null
+  const compacta = colunas < COLUNAS_DA_ETIQUETA_INTEIRA
+  return { compacta, texto: compacta ? '!' : 'Atrasado', rotulo: 'Atrasado' }
+}
