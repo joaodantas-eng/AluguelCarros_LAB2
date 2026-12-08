@@ -27,6 +27,19 @@ public interface AutomovelRepository extends JpaRepository<Automovel, Long> {
             + "from Automovel a where a.locadora.id = :locadoraId and a.ativo = true")
     List<CarroDoRelatorio> carrosAtivosDoRelatorio(@Param("locadoraId") Long locadoraId);
 
+    /** Só o que a agenda precisa de cada carro. */
+    interface CarroDaAgenda {
+        Long getId();
+        String getMarca();
+        String getModelo();
+        Integer getNumeroFrota();
+        String getPlaca();
+    }
+
+    @Query("select a.id as id, a.marca as marca, a.modelo as modelo, a.numeroFrota as numeroFrota, a.placa as placa "
+            + "from Automovel a where a.locadora.id = :locadoraId and a.ativo = true order by a.numeroFrota, a.id")
+    List<CarroDaAgenda> carrosAtivosDaAgenda(@Param("locadoraId") Long locadoraId);
+
     Optional<Automovel> findByIdAndLocadoraId(Long id, Long locadoraId);
 
     // Trava a linha do carro até o fim da transação (evita dois pedidos simultâneos no mesmo período)

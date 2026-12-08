@@ -9,14 +9,15 @@ const NAVEGACAO = [
   { rotulo: 'Contratos', icone: 'documento', para: '/equipe/contratos' },
   { rotulo: 'Clientes', icone: 'usuario', para: '/equipe/clientes' },
   { rotulo: 'Frota', icone: 'chave', para: '/equipe/frota' },
+  { rotulo: 'Agenda', icone: 'calendario', para: '/equipe/agenda', soBarraLateral: true },
   { rotulo: 'Equipe', icone: 'equipe', para: '/equipe/equipe', soDono: true },
   { rotulo: 'Relatório', icone: 'dinheiro', para: '/equipe/relatorio', soDono: true, soBarraLateral: true },
   { rotulo: 'Locadora', icone: 'loja', para: '/equipe/locadora', soDono: true },
 ]
 
 // Itens da navegação da equipe: "Equipe", "Relatório" e "Locadora" só para o dono (a Minha conta fica no topo, ao lado de Sair).
-// "Relatório" só aparece na barra lateral (900px ou mais): 7 abas não cabem a 375px, e no celular o dono
-// chega a ele por um link na tela Locadora.
+// "Agenda" e "Relatório" só aparecem na barra lateral (900px ou mais): mais de 6 abas não cabem a 375px. No celular,
+// a agenda tem um link no topo da Frota, e o dono chega ao relatório por um link na tela Locadora.
 export function navegacaoDaEquipe(perfil) {
   return NAVEGACAO.filter((item) => !item.soDono || perfil === 'DONO')
 }
@@ -138,4 +139,18 @@ export function mostraLembrete(pedido, agora) {
 export function tituloDaEquipe(nomeDaLocadora, pedidosNovos) {
   const titulo = tituloDaAba(nomeDaLocadora, 'equipe')
   return pedidosNovos > 0 ? '(' + pedidosNovos + ') ' + titulo : titulo
+}
+
+// Número do pedido digitado na busca (ou vindo da agenda em ?busca=): "42", "#42" ou "nº 42" -> "42"; senão, null
+export function numeroDaBusca(texto) {
+  const limpo = String(texto || '')
+    .trim()
+    .replace(/^(n[º°o]\.?|#)\s*/i, '')
+  return /^[1-9]\d{0,17}$/.test(limpo) ? limpo : null
+}
+
+// Filtro com que a tela de pedidos abre: o número da busca, quando vem um válido; senão, os em análise
+export function filtroInicialDosPedidos(busca) {
+  const numero = numeroDaBusca(busca)
+  return numero ? 'numero:' + numero : 'EM_ANALISE'
 }

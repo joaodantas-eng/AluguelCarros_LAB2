@@ -62,12 +62,41 @@ public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
             @Param("status") Collection<StatusPedido> status, @Param("devolvido") StatusPedido devolvido,
             @Param("inicio") LocalDateTime inicio, @Param("fimDoPeriodo") LocalDateTime fimDoPeriodo);
 
+    /** Um pedido na agenda da frota, só com o que a faixa precisa. */
+    interface PedidoDaAgenda {
+        Long getId();
+        Long getAutomovelId();
+        StatusPedido getStatus();
+        String getCliente();
+        LocalDateTime getRetirada();
+        LocalDateTime getDevolucao();
+        LocalDateTime getDevolucaoReal();
+    }
+
+    // Agenda: pedidos dos carros ativos que começam antes do fim do período. O corte pelo fim (devolução prevista,
+    // devolução real ou "agora" do atrasado) é feito por quem chama; aqui só sai o que certamente não cruza
+    @Query("select p.id as id, p.automovel.id as automovelId, p.status as status, c.nome as cliente, "
+            + "p.retirada as retirada, p.devolucao as devolucao, p.devolucaoReal as devolucaoReal "
+            + "from PedidoAluguel p left join p.cliente c "
+            + "where p.locadora.id = :locadoraId and p.automovel.ativo = true and p.retirada < :fim and ("
+            + "(p.status in :semRetirada and p.devolucao > :inicio) "
+            + "or p.status = :retirado "
+            + "or (p.status = :devolvido and p.devolucaoReal > :inicio))")
+    List<PedidoDaAgenda> pedidosDaAgenda(@Param("locadoraId") Long locadoraId,
+            @Param("semRetirada") Collection<StatusPedido> semRetirada, @Param("retirado") StatusPedido retirado,
+            @Param("devolvido") StatusPedido devolvido, @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
     Optional<PedidoAluguel> findByIdAndLocadoraId(Long id, Long locadoraId);
 
     Optional<PedidoAluguel> findByIdAndClienteId(Long id, Long clienteId);
 
     @EntityGraph(attributePaths = {"cliente", "automovel"})
     Page<PedidoAluguel> findByLocadoraId(Long locadoraId, Pageable pageable);
+
+    // Busca pelo número do pedido (uma página com ele ou vazia, nunca de outra locadora)
+    @EntityGraph(attributePaths = {"cliente", "automovel"})
+    Page<PedidoAluguel> findByLocadoraIdAndId(Long locadoraId, Long id, Pageable pageable);
 
     @EntityGraph(attributePaths = {"cliente", "automovel"})
     Page<PedidoAluguel> findByLocadoraIdAndStatusIn(Long locadoraId, Collection<StatusPedido> status, Pageable pageable);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import {
   pedidosDaLocadora,
   avaliarPedido,
@@ -14,7 +14,7 @@ import DetalhesPedido from '../components/DetalhesPedido'
 import Paginacao from '../equipe/Paginacao'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
-import Campo, { CaixaMarcar } from '../ui/Campo'
+import Campo, { Busca, CaixaMarcar } from '../ui/Campo'
 import Chip, { Chips } from '../ui/Chip'
 import ContratoDoPedido from '../equipe/ContratoDoPedido'
 import PrimeirosPassos from '../equipe/PrimeirosPassos'
@@ -33,7 +33,15 @@ import {
   perguntaDosExtras,
   textoDaDevolucao,
 } from '../utils/extras'
-import { acoesDoPedido, corpoDaAvaliacao, mostraLembrete, mostrarAprovarCliente, podeCorrigirDevolucao } from '../utils/equipe'
+import {
+  acoesDoPedido,
+  corpoDaAvaliacao,
+  filtroInicialDosPedidos,
+  mostraLembrete,
+  mostrarAprovarCliente,
+  numeroDaBusca,
+  podeCorrigirDevolucao,
+} from '../utils/equipe'
 import { linkWhatsApp, mensagemLembrete } from '../utils/whatsapp'
 import Icone from '../ui/Icone'
 
@@ -335,7 +343,11 @@ function PedidosAgente() {
   const { configuracoes, sessao, resumo, atualizarResumo } = useOutletContext()
   const perfil = sessao ? sessao.perfil : null
   const modoAprovacao = configuracoes ? configuracoes.modoAprovacao : null
-  const [filtro, setFiltro] = useState('EM_ANALISE')
+  // ?busca=42 (a agenda abre a tela assim) já chega filtrado pelo número do pedido
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [filtro, setFiltro] = useState(() => filtroInicialDosPedidos(searchParams.get('busca')))
+  const [textoBusca, setTextoBusca] = useState(() => numeroDaBusca(searchParams.get('busca')) || '')
+  const [erroBusca, setErroBusca] = useState('')
   const [numeroPagina, setNumeroPagina] = useState(0)
   const [versao, setVersao] = useState(0) // sobe depois de cada ação, para buscar a lista de novo
   const [carga, setCarga] = useState(() => ({ chave: null, pedidos: [], pagina: null, agora: new Date() }))
@@ -352,7 +364,8 @@ function PedidosAgente() {
   useEffect(() => {
     let ativo = true
     const dia = filtro.startsWith('dia:') ? filtro.slice(4) : undefined
-    pedidosDaLocadora(dia ? '' : filtro, numeroPagina, dia)
+    const numero = filtro.startsWith('numero:') ? filtro.slice(7) : undefined
+    pedidosDaLocadora(dia || numero ? '' : filtro, numeroPagina, dia, numero)
       .then((resposta) => ativo && setCarga({ chave, pedidos: resposta.content, pagina: resposta.page, agora: new Date() }))
       .catch((e) => {
         if (!ativo) return
@@ -373,6 +386,11 @@ function PedidosAgente() {
   const { pedidos, pagina, agora } = carga
 
   function trocarFiltro(valor) {
+    if (!valor.startsWith('numero:')) {
+      setTextoBusca('')
+      if (searchParams.has('busca')) setSearchParams({}, { replace: true })
+    }
+    setErroBusca('')
     setFiltro(valor)
     setNumeroPagina(0)
     setAviso(null) // o aviso de sucesso era do filtro anterior
@@ -398,6 +416,19 @@ function PedidosAgente() {
       setOcupado(false)
     }
   }
+
+  function buscar(evento) {
+    evento.preventDefault()
+    const numero = numeroDaBusca(textoBusca)
+    if (!numero) {
+      setErroBusca('Digite só o número do pedido, ex.: 42.')
+      return
+    }
+    setSearchParams({ busca: numero }, { replace: true })
+    trocarFiltro('numero:' + numero)
+  }
+
+  const numeroBuscado = filtro.startsWith('numero:') ? filtro.slice(7) : null
 
   function avaliar(pedido, corpo) {
     const titulo = corpo.aprovado ? 'Pedido nº ' + pedido.id + ' aprovado.' : 'Pedido nº ' + pedido.id + ' reprovado.'
@@ -428,6 +459,37 @@ function PedidosAgente() {
           </button>
         ))}
       </section>
+
+      <form className="ac-pedidos-busca" role="search" onSubmit={buscar} noValidate>
+        <Busca
+          rotulo="Buscar pelo número do pedido"
+          placeholder="Nº do pedido"
+          inputMode="numeric"
+          value={textoBusca}
+          onChange={(e) => {
+            setTextoBusca(e.target.value)
+            setErroBusca('')
+          }}
+          aria-invalid={erroBusca ? 'true' : undefined}
+        />
+        <Botao type="submit" variante="secundario">
+          Buscar
+        </Botao>
+      </form>
+      {erroBusca && (
+        <p className="ac-campo-erro" role="alert">
+          <Icone nome="alerta" tamanho={16} />
+          {erroBusca}
+        </p>
+      )}
+      {numeroBuscado && (
+        <p className="ac-pedidos-buscado ac-texto-sm">
+          Mostrando o pedido nº {numeroBuscado}.{' '}
+          <button type="button" className="ac-link" onClick={() => trocarFiltro('EM_ANALISE')}>
+            Limpar a busca
+          </button>
+        </p>
+      )}
 
       <Chips rotulo="Filtrar por status" className="ac-equipe-filtros">
         {FILTROS.map(([valor, texto]) => (

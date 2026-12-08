@@ -69,10 +69,13 @@ public class PedidoLocadoraService {
 
     // dia = "retirada" (aprovados com retirada hoje) ou "devolucao" (retirados com devolução hoje); vale no lugar do status
     @Transactional(readOnly = true)
-    public Page<PedidoResponse> listar(UsuarioLogado logado, String status, String dia, int page, int size) {
+    public Page<PedidoResponse> listar(UsuarioLogado logado, String status, String dia, Long numero, int page,
+            int size) {
         PageRequest pagina = AutomovelLocadoraService.pagina(page, size, Sort.by("retirada", "id"));
         Page<PedidoAluguel> resultado;
-        if (dia != null && !dia.isBlank()) {
+        if (numero != null) {
+            resultado = pedidos.findByLocadoraIdAndId(logado.locadoraId(), numero, pagina);
+        } else if (dia != null && !dia.isBlank()) {
             LocalDateTime inicio = LocalDate.now(relogio).atStartOfDay();
             LocalDateTime fim = inicio.plusDays(1);
             resultado = switch (dia.trim()) {

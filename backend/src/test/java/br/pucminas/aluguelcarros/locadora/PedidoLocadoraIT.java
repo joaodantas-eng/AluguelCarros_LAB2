@@ -843,6 +843,22 @@ class PedidoLocadoraIT {
     }
 
     @Test
+    void buscaPeloNumeroDoPedidoSoNaPropriaLocadora() throws Exception {
+        Long meu = pedido(onix, ana, StatusPedido.APROVADO, "2026-12-01T09:00", "2026-12-03T09:00").getId();
+        pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-05T09:00", "2026-12-07T09:00");
+        Long alheio = pedido(carroDeB, clienteDeB, StatusPedido.APROVADO, "2026-12-01T09:00", "2026-12-03T09:00").getId();
+
+        // O número vale no lugar do status (mesmo com status de outro valor)
+        mvc.perform(comToken(get("/api/locadora/pedidos?numero=" + meu + "&status=EM_ANALISE"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.page.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].id").value(meu));
+        mvc.perform(comToken(get("/api/locadora/pedidos?numero=" + alheio), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.page.totalElements").value(0));
+    }
+
+    @Test
     void aprovarComAprovarClienteMudaSituacao() throws Exception {
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import {
   automoveisDaLocadora,
   criarAutomovel,
@@ -121,6 +121,11 @@ function Frota() {
         <p className="ac-suave ac-texto-sm">
           {editando ? 'Os dados e as fotos do carro.' : 'Os carros da sua locadora.'}
         </p>
+        {!editando && (
+          <Link className="ac-link ac-link-vitrine" to="/equipe/agenda">
+            Ver a agenda da frota
+          </Link>
+        )}
       </header>
 
       {aviso && (

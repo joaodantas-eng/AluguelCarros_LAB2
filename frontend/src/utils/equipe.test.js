@@ -8,6 +8,8 @@ import {
   linhasDoPedido,
   mostrarAprovarCliente,
   navegacaoDaEquipe,
+  numeroDaBusca,
+  filtroInicialDosPedidos,
   acaoDoMembro,
   podeGerarSenhaProvisoria,
   situacaoDoCliente,
@@ -17,20 +19,33 @@ import {
 } from './equipe'
 
 describe('navegacaoDaEquipe', () => {
-  it('o dono vê Pedidos, Contratos, Clientes, Frota, Equipe, Relatório e Locadora', () => {
+  it('o dono vê Pedidos, Contratos, Clientes, Frota, Agenda, Equipe, Relatório e Locadora', () => {
     expect(navegacaoDaEquipe('DONO').map((item) => item.rotulo)).toEqual([
       'Pedidos',
       'Contratos',
       'Clientes',
       'Frota',
+      'Agenda',
       'Equipe',
       'Relatório',
       'Locadora',
     ])
   })
 
-  it('o atendente não vê Equipe, Relatório nem Locadora, mas vê Contratos', () => {
-    expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual(['Pedidos', 'Contratos', 'Clientes', 'Frota'])
+  it('o atendente não vê Equipe, Relatório nem Locadora, mas vê Contratos e Agenda', () => {
+    expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual([
+      'Pedidos',
+      'Contratos',
+      'Clientes',
+      'Frota',
+      'Agenda',
+    ])
+  })
+
+  it('Agenda e Relatório ficam só na barra lateral (o celular já tem 6 abas)', () => {
+    const soLateral = navegacaoDaEquipe('DONO').filter((item) => item.soBarraLateral).map((item) => item.rotulo)
+    expect(soLateral).toEqual(['Agenda', 'Relatório'])
+    expect(navegacaoDaEquipe('DONO').filter((item) => !item.soBarraLateral)).toHaveLength(6)
   })
 
   it('cada item aponta para a rota da equipe', () => {
@@ -39,6 +54,7 @@ describe('navegacaoDaEquipe', () => {
       '/equipe/contratos',
       '/equipe/clientes',
       '/equipe/frota',
+      '/equipe/agenda',
       '/equipe/equipe',
       '/equipe/relatorio',
       '/equipe/locadora',
@@ -280,5 +296,23 @@ describe('botaoDeSituacao', () => {
 
   it('cliente aprovado não tem botão', () => {
     expect(botaoDeSituacao({ nome: 'Ana', situacao: 'APROVADO' })).toBeNull()
+  })
+})
+
+describe('busca pelo número do pedido', () => {
+  it('aceita só o número, com ou sem "#" e "nº"', () => {
+    expect(numeroDaBusca('42')).toBe('42')
+    expect(numeroDaBusca(' #42 ')).toBe('42')
+    expect(numeroDaBusca('nº 42')).toBe('42')
+    expect(numeroDaBusca('Maria')).toBeNull()
+    expect(numeroDaBusca('')).toBeNull()
+    expect(numeroDaBusca(null)).toBeNull()
+    expect(numeroDaBusca('0')).toBeNull()
+  })
+
+  it('a tela abre filtrada pelo número que vem em ?busca=; sem ele, nos pedidos em análise', () => {
+    expect(filtroInicialDosPedidos('42')).toBe('numero:42')
+    expect(filtroInicialDosPedidos('abc')).toBe('EM_ANALISE')
+    expect(filtroInicialDosPedidos(null)).toBe('EM_ANALISE')
   })
 })

@@ -288,8 +288,9 @@ export function contratoPadrao() {
 
 // status: texto separado por vírgula (ex.: "EM_ANALISE,APROVADO") ou vazio para todos
 // dia: "retirada" ou "devolucao" (só os de hoje); quando vem, vale no lugar do status
-export function pedidosDaLocadora(status, page = 0, dia) {
-  return requisicao('/locadora/pedidos' + montarQuery({ status, dia, page, size: 10 }))
+// numero: só o pedido com esse número (a agenda abre a tela assim); vale no lugar do status e do dia
+export function pedidosDaLocadora(status, page = 0, dia, numero) {
+  return requisicao('/locadora/pedidos' + montarQuery({ status, dia, numero, page, size: 10 }))
 }
 
 // Painel do dia: { retiradasHoje, devolucoesHoje, esperandoResposta }
@@ -372,6 +373,13 @@ export function gerarSenhaProvisoriaDoAtendente(id) {
 // { faturamento, alugueis, ocupacao: [{ automovelId, carro, numeroFrota, diasAlugados, percentual }] }
 export function relatorioDoMes(ano, mes) {
   return requisicao('/locadora/relatorio?ano=' + ano + '&mes=' + mes)
+}
+
+// ===================== EQUIPE: AGENDA DA FROTA (dono e atendente) =====================
+
+// { inicio, dias, carros: [{ automovelId, carro, numeroFrota, placa, faixas: [...] }] }
+export function agendaDaFrota(inicio, dias = 14) {
+  return requisicao('/locadora/agenda' + montarQuery({ inicio, dias }))
 }
 
 // ===================== EQUIPE: PRIMEIROS PASSOS (só o dono) =====================

@@ -20,6 +20,21 @@ public interface BloqueioRepository extends JpaRepository<BloqueioAutomovel, Lon
     // Os da página inteira da vitrine numa consulta só
     List<BloqueioAutomovel> findByAutomovelIdInAndFimAfter(Collection<Long> automovelIds, LocalDateTime agora);
 
+    /** Um bloqueio na agenda da frota. */
+    interface BloqueioDaAgenda {
+        Long getAutomovelId();
+        LocalDateTime getInicio();
+        LocalDateTime getFim();
+        String getMotivo();
+    }
+
+    // Agenda: bloqueios dos carros ativos da locadora que cruzam [inicio, fim)
+    @Query("select b.automovel.id as automovelId, b.inicio as inicio, b.fim as fim, b.motivo as motivo "
+            + "from BloqueioAutomovel b where b.automovel.locadora.id = :locadoraId and b.automovel.ativo = true "
+            + "and b.inicio < :fim and b.fim > :inicio")
+    List<BloqueioDaAgenda> bloqueiosDaAgenda(@Param("locadoraId") Long locadoraId,
+            @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
     Optional<BloqueioAutomovel> findByIdAndAutomovelId(Long id, Long automovelId);
 
     // Usado ao excluir o carro, antes da chave estrangeira reclamar

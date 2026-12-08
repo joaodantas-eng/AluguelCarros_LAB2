@@ -38,11 +38,12 @@ public class PedidoLocadoraController {
 
     // status: lista separada por vírgula (ex.: EM_ANALISE,APROVADO); sem ele, traz todos.
     // dia: "retirada" ou "devolucao" (só os de hoje); quando vem, vale no lugar do status.
+    // numero: o número do pedido (a agenda abre a tela assim); quando vem, vale no lugar dos outros dois.
     @GetMapping
     public Page<PedidoResponse> listar(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String status,
-            @RequestParam(required = false) String dia,
+            @RequestParam(required = false) String dia, @RequestParam(required = false) Long numero,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return service.listar(UsuarioLogado.de(jwt), status, dia, page, size);
+        return service.listar(UsuarioLogado.de(jwt), status, dia, numero, page, size);
     }
 
     @PatchMapping("/{id}/avaliacao")
