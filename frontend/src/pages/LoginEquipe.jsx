@@ -5,6 +5,7 @@ import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
 import TopoLocadora from '../ui/TopoLocadora'
+import { aplicarLinksDoApp, linksDoApp } from '../utils/app'
 import { aplicarTema } from '../utils/tema'
 
 // Antes do login não se sabe de qual locadora é a pessoa: a tela usa a marca AlugaCar no azul padrão
@@ -22,6 +23,9 @@ function LoginEquipe({ setSessao }) {
   useEffect(() => {
     aplicarTema(null)
   }, [])
+
+  // Instalar como app: o "AlugaCar Equipe", que abre em /equipe
+  useEffect(() => aplicarLinksDoApp(linksDoApp(null)), [])
 
   async function handleSubmit(evento) {
     evento.preventDefault() // impede o formulário de recarregar a página

@@ -3,6 +3,7 @@ import { Link, Navigate, useOutletContext } from 'react-router-dom'
 import { apagarLogo, coresDisponiveis, enviarLogo, salvarConfiguracoes } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
+import BotaoInstalar from '../ui/BotaoInstalar'
 import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
 import LogoLocadora from '../ui/LogoLocadora'
@@ -179,6 +180,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
         <Link className="ac-link ac-link-vitrine" to="/equipe/relatorio">
           Ver o relatório do mês
         </Link>
+        <BotaoInstalar className="ac-instalar" />
       </header>
 
       <PreviaDoTopo nome={dados.nome} logoUrl={configuracoes.logoUrl} tema={corEscolhida && corEscolhida.tema} />

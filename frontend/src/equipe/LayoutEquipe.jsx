@@ -6,6 +6,7 @@ import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 import LogoLocadora from '../ui/LogoLocadora'
 import { aplicarAba, restaurarAba } from '../utils/aba'
+import { aplicarLinksDoApp, linksDoApp } from '../utils/app'
 import { navegacaoDaEquipe, tituloDaEquipe } from '../utils/equipe'
 import { aplicarTema } from '../utils/tema'
 
@@ -63,6 +64,9 @@ function LayoutEquipe({ sessao, setSessao }) {
     aplicarAba(tituloDaEquipe(nomeDaAba, pedidosNovos), logoDaAba)
     return restaurarAba
   }, [nomeDaAba, logoDaAba, pedidosNovos])
+
+  // Instalar como app: o "AlugaCar Equipe" (o mesmo para todas as locadoras)
+  useEffect(() => aplicarLinksDoApp(linksDoApp(null)), [])
 
   function atualizarConfiguracoes(configuracoes) {
     aplicarTema(configuracoes.tema)

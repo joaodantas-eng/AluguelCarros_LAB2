@@ -2980,6 +2980,15 @@ a.ac-lista-item:hover {
   margin-right: 16px;
 }
 
+/* Instalar no celular (Ajuda da vitrine e tela Locadora da equipe) */
+.ac-instalar {
+  margin-top: 12px;
+}
+.ac-equipe-cabecalho .ac-instalar {
+  display: flex;
+  width: fit-content;
+}
+
 /* Contrato na área da equipe */
 .ac-equipe-dica {
   margin-top: 8px;

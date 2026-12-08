@@ -1,3 +1,4 @@
+import BotaoInstalar from '../ui/BotaoInstalar'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { formatarCelular } from '../utils/formatar'
@@ -99,6 +100,7 @@ function Ajuda() {
               </li>
             )}
           </ul>
+          <BotaoInstalar className="ac-instalar" />
         </div>
 
         <h2 className="ac-secao">Perguntas frequentes</h2>

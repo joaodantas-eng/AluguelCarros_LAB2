@@ -5,6 +5,7 @@ import { buscarLocadora } from '../services/api'
 import Aviso from '../ui/Aviso'
 import BarraAbas from '../ui/BarraAbas'
 import { aplicarAba, restaurarAba, tituloDaAba } from '../utils/aba'
+import { aplicarLinksDoApp, linksDoApp } from '../utils/app'
 import { aplicarTema } from '../utils/tema'
 import { enderecoVitrine } from '../utils/vitrine'
 import { ContextoVitrine, useDatasDaVitrine } from './contexto'
@@ -50,6 +51,13 @@ function LayoutVitrine() {
     aplicarAba(tituloDaAba(nomeLocadora), logoLocadora)
     return restaurarAba
   }, [nomeLocadora, logoLocadora])
+
+  // Instalar como app: manifest e ícone da locadora no <head> (só de locadora que existe); ao sair, saem
+  const slugCarregado = carga.locadora ? carga.locadora.slug : null
+  useEffect(() => {
+    if (!slugCarregado) return undefined
+    return aplicarLinksDoApp(linksDoApp(slugCarregado))
+  }, [slugCarregado])
 
   const contexto = useMemo(() => ({ locadora: carga.locadora, vaga }), [carga.locadora, vaga])
 
