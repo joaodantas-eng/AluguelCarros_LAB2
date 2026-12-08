@@ -38,13 +38,20 @@ public final class RegrasAluguel {
     public static final int DIARIAS_DESCONTO_SEMANA = 7;
     public static final int DIARIAS_DESCONTO_MES = 30;
 
+    /** O preço sem adicionais (vitrine): o mesmo cálculo de baixo com a lista vazia. */
+    public static Preco valorTotal(BigDecimal valorDiaria, int diarias, Integer descontoSemanaPct,
+            Integer descontoMesPct) {
+        return valorTotal(valorDiaria, diarias, descontoSemanaPct, descontoMesPct, List.of());
+    }
+
     /**
      * O único cálculo do preço (vitrine e pedido). Desconto da semana a partir de 7 diárias, do mês a partir
      * de 30; vale o maior aplicável e a faixa devolvida é a que deu esse desconto (no empate, a de 30).
-     * Nulo ou zero = sem desconto (e sem faixa). Dinheiro com 2 casas, HALF_UP.
+     * Nulo ou zero = sem desconto (e sem faixa). Os adicionais entram depois do desconto, que não vale para eles:
+     * total = subtotal − desconto + adicionais. Dinheiro com 2 casas, HALF_UP.
      */
     public static Preco valorTotal(BigDecimal valorDiaria, int diarias, Integer descontoSemanaPct,
-            Integer descontoMesPct) {
+            Integer descontoMesPct, List<ItemAdicional> adicionais) {
         BigDecimal subtotal = valorDiaria.multiply(BigDecimal.valueOf(diarias)).setScale(2, RoundingMode.HALF_UP);
         int semana = diarias >= DIARIAS_DESCONTO_SEMANA && descontoSemanaPct != null ? descontoSemanaPct : 0;
         int mes = diarias >= DIARIAS_DESCONTO_MES && descontoMesPct != null ? descontoMesPct : 0;
@@ -59,7 +66,21 @@ public final class RegrasAluguel {
         }
         BigDecimal desconto = subtotal.multiply(BigDecimal.valueOf(pct))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        return new Preco(subtotal, pct, desconto, subtotal.subtract(desconto), faixa);
+        BigDecimal valorAdicionais = BigDecimal.ZERO.setScale(2);
+        for (ItemAdicional item : adicionais) {
+            valorAdicionais = valorAdicionais.add(valorDoAdicional(item, diarias));
+        }
+        return new Preco(subtotal, pct, desconto, subtotal.subtract(desconto).add(valorAdicionais), faixa,
+                valorAdicionais);
+    }
+
+    /** Quanto um adicional custa no aluguel: valor × diárias (POR_DIA) ou o valor uma vez (POR_ALUGUEL). */
+    public static BigDecimal valorDoAdicional(ItemAdicional item, int diarias) {
+        BigDecimal vezes = switch (item.cobranca()) {
+            case POR_DIA -> BigDecimal.valueOf(diarias);
+            case POR_ALUGUEL -> BigDecimal.ONE;
+        };
+        return item.valor().multiply(vezes).setScale(2, RoundingMode.HALF_UP);
     }
 
     // Só vale para pedidos que ocupam o carro (EM_ANALISE, APROVADO, RETIRADO, DEVOLVIDO).

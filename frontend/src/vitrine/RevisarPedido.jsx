@@ -7,6 +7,7 @@ import { CaixaMarcar } from '../ui/Campo'
 import { Chaveiro } from '../ui/Etiqueta'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
+import { alternarAdicional, comAdicionais, rotuloDoAdicional } from '../utils/adicionais'
 import { saiAprovado } from '../utils/aprovacao'
 import { paraParametro } from '../utils/datas'
 import { criarTrava } from '../utils/envioUnico'
@@ -21,8 +22,9 @@ import RegrasAluguel from './RegrasAluguel'
 const CPF_REPETIDO = 'Já existe uma conta com este CPF'
 const DADOS_VAZIOS = { nome: '', cpf: '', celular: '', senha: '' }
 
-// Revisar e enviar o pedido (/l/:slug/pedir/:id): o chaveiro com o resumo, "Seus dados" (cadastro na
-// hora para quem não tem login), os documentos pelo WhatsApp, o aviso e o aceite das regras.
+// Revisar e enviar o pedido (/l/:slug/pedir/:id): o chaveiro com o resumo, os adicionais (caixas de marcar; o
+// total do chaveiro já vem com eles), "Seus dados" (cadastro na hora para quem não tem login), os documentos pelo
+// WhatsApp, o aviso e o aceite das regras.
 // Sem login, o envio cadastra a pessoa (a sessão fica salva) e depois cria o pedido.
 function RevisarPedido({ sessao, setSessao }) {
   const { slug, id } = useParams()
@@ -34,6 +36,7 @@ function RevisarPedido({ sessao, setSessao }) {
   const [perfil, setPerfil] = useState({ token: null, dados: null })
   const [dados, setDados] = useState(DADOS_VAZIOS)
   const [aceitou, setAceitou] = useState(false)
+  const [escolhidos, setEscolhidos] = useState([]) // ids dos adicionais marcados
   const [regrasAbertas, setRegrasAbertas] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState(null) // { tipo: 'cadastro' | 'pedido', mensagem }
@@ -112,6 +115,9 @@ function RevisarPedido({ sessao, setSessao }) {
   const documentos = documentosDoCarro(carro)
   const temRegras = Boolean(locadora.regrasAluguel)
   const livre = carro.livre !== false
+  // O mesmo total que o back-end vai gravar: o da vitrine (com o desconto) mais os adicionais marcados
+  const resumo = comAdicionais(carro, escolhidos)
+  const adicionais = carro.adicionais || []
 
   function enviar(evento) {
     evento.preventDefault()
@@ -140,6 +146,7 @@ function RevisarPedido({ sessao, setSessao }) {
           retirada: textoRetirada,
           devolucao: textoDevolucao,
           aceitouRegras: aceitou,
+          adicionais: adicionais.filter((a) => escolhidos.includes(a.id)).map((a) => a.id),
         })
         navigate(enderecoVitrine(base + '/pedido/' + pedido.id, retirada, devolucao))
       } catch (e) {
@@ -160,13 +167,34 @@ function RevisarPedido({ sessao, setSessao }) {
             categoria={carro.categoria}
             numero={carro.numeroFrota}
             nome={carro.marca + ' ' + carro.modelo + ' ' + carro.ano}
-            linhas={linhasDoResumo({ retirada, devolucao, ...carro })}
-            total={formatarPreco(carro.valorTotal)}
+            linhas={linhasDoResumo({ retirada, devolucao, ...resumo })}
+            total={formatarPreco(resumo.valorTotal)}
             acao={<Link to={enderecoCarro}>Alterar</Link>}
           />
         </div>
 
         <form onSubmit={enviar}>
+          {adicionais.length > 0 && (
+            <div role="group" aria-labelledby="titulo-adicionais">
+              <h2 className="ac-secao" id="titulo-adicionais">
+                Adicionais
+              </h2>
+              <div className="ac-calha">
+                {adicionais.map((adicional) => (
+                  <CaixaMarcar
+                    key={adicional.id}
+                    checked={escolhidos.includes(adicional.id)}
+                    onChange={() => setEscolhidos((atuais) => alternarAdicional(atuais, adicional.id))}
+                    disabled={enviando}
+                  >
+                    {rotuloDoAdicional(adicional)}
+                  </CaixaMarcar>
+                ))}
+                <p className="ac-nota">O desconto por período não vale para os adicionais.</p>
+              </div>
+            </div>
+          )}
+
           <DadosDoCliente
             cliente={cliente && { nome: perfilAtual?.nome || cliente.nome, cpf: perfilAtual?.cpf }}
             dados={dados}

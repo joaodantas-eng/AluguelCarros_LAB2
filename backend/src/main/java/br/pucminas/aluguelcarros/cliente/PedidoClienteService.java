@@ -16,6 +16,7 @@ import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.Locadora;
+import br.pucminas.aluguelcarros.model.PedidoAdicional;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
@@ -58,7 +59,8 @@ public class PedidoClienteService {
             throw new RegraNegocioException("Aceite as regras de aluguel da locadora para enviar o pedido");
         }
         PedidoAluguel pedido = new PedidoAluguel();
-        disponibilidade.reservar(pedido, usuario.locadoraId(), dados.automovelId(), dados.retirada(), dados.devolucao());
+        disponibilidade.reservar(pedido, usuario.locadoraId(), dados.automovelId(), dados.retirada(), dados.devolucao(),
+                dados.adicionais() == null ? List.of() : dados.adicionais());
         pedido.setLocadora(locadora);
         // Retrato das regras do aluguel de agora: os extras e o contrato usam o que foi combinado no pedido
         pedido.retratarRegrasDe(locadora);
@@ -91,7 +93,11 @@ public class PedidoClienteService {
         if (!pedido.podeSerAlteradoPeloCliente()) {
             throw new RegraNegocioException("Só é possível modificar pedidos em análise");
         }
-        disponibilidade.reservar(pedido, usuario.locadoraId(), dados.automovelId(), dados.retirada(), dados.devolucao());
+        // Sem a lista de adicionais, ficam os que já estão no pedido; uma lista diferente faz nova cotação
+        List<Long> adicionais = dados.adicionais() != null ? dados.adicionais()
+                : pedido.getAdicionais().stream().map(PedidoAdicional::getAdicionalId).toList();
+        disponibilidade.reservar(pedido, usuario.locadoraId(), dados.automovelId(), dados.retirada(), dados.devolucao(),
+                adicionais);
         pedido.setObservacao(dados.observacao());
         return PedidoResponse.paraCliente(pedido, contratos.resumoDoPedido(pedido.getId()).orElse(null));
     }

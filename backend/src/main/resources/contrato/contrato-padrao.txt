@@ -34,7 +34,7 @@ As partes concordam em celebrar este contrato, que se rege pelas cláusulas a se
 
 4. DO PREÇO E DA FORMA DE PAGAMENTO
 
-4.1. O valor da diária é de {pedido.valorDiaria}, o que dá {pedido.subtotal} pelas {pedido.diarias} diária(s). {pedido.desconto}. O valor total da locação é de {pedido.total}.
+4.1. O valor da diária é de {pedido.valorDiaria}, o que dá {pedido.subtotal} pelas {pedido.diarias} diária(s). {pedido.desconto}. Adicionais: {pedido.adicionais}. O valor total da locação é de {pedido.total}.
 
 4.2. A forma de pagamento (meio, data e eventual parcelamento) é a combinada entre o(a) LOCATÁRIO(A) e a LOCADORA no momento da reserva ou da retirada do veículo.
 

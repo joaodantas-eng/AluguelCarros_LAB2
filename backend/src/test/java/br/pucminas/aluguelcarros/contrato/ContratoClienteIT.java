@@ -184,12 +184,35 @@ class ContratoClienteIT {
                 .contains("O valor total da locação é de R$ 812,70.");
     }
 
+    // Os adicionais gravados no pedido entram no papel e a conta fecha: subtotal − desconto + adicionais = total
+    @Test
+    void contratoListaOsAdicionais() throws Exception {
+        pedido.setValorDiaria(new BigDecimal("129.00"));
+        pedido.setQuantidadeDiarias(7);
+        pedido.setDescontoPct(10);
+        pedido.setValorDesconto(new BigDecimal("90.30"));
+        pedido.setFaixaDescontoDias(7);
+        pedido.setValorAdicionais(new BigDecimal("125.00"));
+        pedido.setValorTotal(new BigDecimal("937.70"));
+        pedido = pedidos.save(pedido);
+        String inserir = "insert into pedido_adicionais (pedido_id, nome, valor, cobranca, valor_total) values (?, ?, ?, ?, ?)";
+        jdbc.update(inserir, pedido.getId(), "Cadeirinha infantil", new BigDecimal("15.00"), "POR_DIA", new BigDecimal("75.00"));
+        jdbc.update(inserir, pedido.getId(), "Motorista extra", new BigDecimal("50.00"), "POR_ALUGUEL", new BigDecimal("50.00"));
+
+        String texto = texto(mvc.perform(gerar(pedido.getId(), tokenAna, ENDERECO, CNH, RG))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsByteArray()).replaceAll("\\s+", " ");
+        assertThat(texto).contains("o que dá R$ 903,00 pelas 7 diária(s). Desconto de 10% (7 diárias ou mais): R$ 90,30.")
+                .contains("Adicionais: Cadeirinha infantil (R$ 75,00); Motorista extra (R$ 50,00).")
+                .contains("O valor total da locação é de R$ 937,70.");
+    }
+
     @Test
     void contratoSemDescontoDizSemDesconto() throws Exception {
         String texto = texto(mvc.perform(gerar(pedido.getId(), tokenAna, ENDERECO, CNH, RG))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsByteArray()).replaceAll("\\s+", " ");
-        assertThat(texto).contains("o que dá R$ 2.469,12 pelas 2 diária(s). Sem desconto.")
+        assertThat(texto).contains("o que dá R$ 2.469,12 pelas 2 diária(s). Sem desconto. Adicionais: nenhum.")
                 .contains("O valor total da locação é de R$ 2.469,12.");
     }
 

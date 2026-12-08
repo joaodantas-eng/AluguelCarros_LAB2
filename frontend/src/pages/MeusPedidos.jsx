@@ -46,7 +46,7 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
     ? null
     : etapaDoContratoCliente(pedido.situacaoContrato)
 
-  // A conta das diárias e, com desconto, a linha do desconto e o total à parte
+  // A conta das diárias e, com desconto ou adicionais, as linhas deles e o total à parte
   const valor = linhasDoValor(pedido)
   const comDesconto = valor.length > 1
   const pagamento = situacaoDoPagamento(pedido)

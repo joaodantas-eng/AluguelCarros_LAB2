@@ -7,9 +7,10 @@ export function contaDiarias(quantidade, valorDiaria) {
   return quantidade + (quantidade === 1 ? ' diária' : ' diárias') + ' × ' + formatarPreco(valorDiaria)
 }
 
-// O total sem o desconto (diárias × diária), em centavos para não somar errado
-export function subtotalDe(valorTotal, valorDesconto) {
-  return Math.round((Number(valorTotal || 0) + Number(valorDesconto || 0)) * 100) / 100
+// O total sem o desconto e sem os adicionais (diárias × diária), em centavos para não somar errado
+export function subtotalDe(valorTotal, valorDesconto, valorAdicionais = 0) {
+  const centavos = (valor) => Math.round(Number(valor || 0) * 100)
+  return (centavos(valorTotal) + centavos(valorDesconto) - centavos(valorAdicionais)) / 100
 }
 
 // Rótulo e valor da linha do desconto por período, ou null sem desconto:
@@ -37,15 +38,24 @@ export function textoDisponibilidade(quantidade, valorDiaria, valorTotal, descon
     + desconto + '. ' + formatarPreco(valorTotal) + ' no total'
 }
 
-// Linhas do valor: a conta das diárias (sem o desconto) e, quando há, a linha do desconto
+// Linhas do valor: a conta das diárias (sem o desconto e sem os adicionais), a linha do desconto quando há e uma
+// linha por adicional escolhido (["Cadeirinha infantil", "R$ 75"]). Com mais de uma linha, o total vai à parte.
 export function linhasDoValor(pedido) {
   const desconto = linhaDoDesconto(pedido)
+  const adicionais = pedido.adicionais || []
   const linhas = [[
     contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria),
-    formatarPreco(subtotalDe(pedido.valorTotal, desconto ? pedido.valorDesconto : 0)),
+    formatarPreco(subtotalDe(pedido.valorTotal, desconto ? pedido.valorDesconto : 0,
+      adicionais.length > 0 ? pedido.valorAdicionais : 0)),
   ]]
   if (desconto) linhas.push(desconto)
+  for (const adicional of adicionais) linhas.push([adicional.nome, formatarPreco(adicional.valorTotal)])
   return linhas
+}
+
+// O total tem linha própria quando há desconto ou adicionais (senão, a conta das diárias já é o total)
+export function temTotalAParte(pedido) {
+  return linhasDoValor(pedido).length > 1
 }
 
 // Aviso da revisão: aprovado vem de saiAprovado(...); a caução entra no texto só quando o carro tem
@@ -85,7 +95,8 @@ export function documentosDoCarro(carro) {
     .filter(Boolean)
 }
 
-// Linhas do chaveiro de resumo: datas, a conta das diárias, o desconto e a caução (fora do total) quando houver
+// Linhas do chaveiro de resumo: datas, a conta das diárias, o desconto, os adicionais e a caução (fora do total)
+// quando houver
 export function linhasDoResumo(pedido) {
   const linhas = [
     ['Retirada', rotuloData(pedido.retirada)],

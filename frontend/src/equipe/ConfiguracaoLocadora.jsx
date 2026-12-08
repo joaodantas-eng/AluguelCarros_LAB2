@@ -26,6 +26,7 @@ import {
   textoModoAprovacao,
   TIPOS_DE_IMAGEM,
 } from '../utils/frota'
+import AdicionaisDaLocadora from './AdicionaisDaLocadora'
 import ContratoDaLocadora from './ContratoDaLocadora'
 import Confirmar from './Confirmar'
 import EscolhaDeCor from './EscolhaDeCor'
@@ -173,7 +174,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
     <main className="ac-equipe-pagina">
       <header className="ac-equipe-cabecalho">
         <h1 className="ac-titulo">Locadora</h1>
-        <p className="ac-suave ac-texto-sm">Os dados, a cor, o logo e as regras que o cliente vê na vitrine.</p>
+        <p className="ac-suave ac-texto-sm">Os dados, a cor, o logo, as regras e os adicionais que o cliente vê na vitrine.</p>
         <a className="ac-link ac-link-vitrine" href={'/l/' + configuracoes.slug} target="_blank" rel="noopener noreferrer">
           Ver minha vitrine
         </a>
@@ -451,6 +452,8 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
           {salvo ? 'Alterações salvas' : ''}
         </p>
       </form>
+
+      <AdicionaisDaLocadora />
 
       {removendoLogo && (
         <Confirmar

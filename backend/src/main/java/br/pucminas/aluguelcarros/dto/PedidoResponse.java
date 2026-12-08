@@ -3,6 +3,7 @@ package br.pucminas.aluguelcarros.dto;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 import br.pucminas.aluguelcarros.contrato.ResumoContrato;
@@ -24,7 +25,8 @@ import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
  * e o aviso de que o arquivo do cliente só conferiu pelo código também só vão para a equipe. A chave Pix
  * é o contrário: só vai para o cliente. As regras são as gravadas no pedido, para o comprovante. Os extras
  * (km excedente e atraso) foram calculados e gravados na devolução; totalGeral = valorTotal + valorExtras. O
- * pagamento dos extras (extrasPagos) é separado do pagamento do aluguel (situacaoPagamento).
+ * pagamento dos extras (extrasPagos) é separado do pagamento do aluguel (situacaoPagamento). Os adicionais são o
+ * retrato gravado no pedido; valorTotal = subtotal − desconto + valorAdicionais.
  */
 public record PedidoResponse(Long id, Long automovelId, String automovelDescricao, Integer numeroFrota,
         Categoria categoria, LocalDateTime retirada, LocalDateTime devolucao, LocalDateTime devolucaoReal,
@@ -37,7 +39,8 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
         String chavePix, RegrasDoAluguel regras, Integer kmRetirada, Integer kmDevolucao,
         NivelCombustivel combustivelRetirada, NivelCombustivel combustivelDevolucao, Integer kmExcedente,
         BigDecimal valorKmExtra, Integer horasAtraso, BigDecimal valorAtraso, BigDecimal valorExtras,
-        BigDecimal totalGeral, boolean combustivelAbaixoDoCombinado, boolean extrasPagos) {
+        BigDecimal totalGeral, boolean combustivelAbaixoDoCombinado, boolean extrasPagos,
+        BigDecimal valorAdicionais, List<AdicionalDoPedidoResponse> adicionais) {
 
     // Status em que o contrato faz parte do pedido
     private static final Set<StatusPedido> COM_CONTRATO =
@@ -91,7 +94,8 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
                 p.getValorAtraso(), p.getValorExtras(), p.getValorTotal().add(p.getValorExtras()),
                 Extras.combustivelAbaixo(p.getRegraCombustivel(), p.getCombustivelRetirada(),
                         p.getCombustivelDevolucao()),
-                p.isExtrasPagos());
+                p.isExtrasPagos(), p.getValorAdicionais(),
+                p.getAdicionais().stream().map(AdicionalDoPedidoResponse::de).toList());
     }
 
     /**

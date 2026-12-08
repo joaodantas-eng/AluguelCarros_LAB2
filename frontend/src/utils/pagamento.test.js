@@ -101,6 +101,17 @@ describe('comprovante', () => {
     ])
   })
 
+  test('com adicionais: as linhas deles antes do total', () => {
+    const comAdicional = { ...aprovado, valorTotal: 917.7, valorAdicionais: 105,
+      adicionais: [{ nome: 'Cadeirinha infantil', valorTotal: 105 }] }
+    expect(nbsp(linhasDoComprovante(comAdicional)).slice(2, 6)).toEqual([
+      ['7 diárias × R$ 129', 'R$ 903'],
+      ['Desconto de 10% (7 diárias ou mais)', '−R$ 90,30'],
+      ['Cadeirinha infantil', 'R$ 105'],
+      ['Total', 'R$ 917,70'],
+    ])
+  })
+
   test('sem desconto nem caução, e com a devolução real', () => {
     const simples = { ...aprovado, descontoPct: 0, valorDesconto: 0, faixaDescontoDias: null, caucao: null,
       quantidadeDiarias: 2, valorDiaria: 219, valorTotal: 438, status: 'DEVOLVIDO', devolucaoReal: '2026-12-19T08:00:00' }

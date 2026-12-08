@@ -2,9 +2,12 @@ package br.pucminas.aluguelcarros.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import br.pucminas.aluguelcarros.regras.Extras;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,6 +17,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
@@ -91,6 +96,15 @@ public class PedidoAluguel {
 
     // A faixa que deu o desconto (7 ou 30 diárias); nula sem desconto
     private Integer faixaDescontoDias;
+
+    // Soma dos adicionais escolhidos (já dentro do valorTotal; o desconto não vale para eles)
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal valorAdicionais = BigDecimal.ZERO.setScale(2);
+
+    // Retrato dos adicionais escolhidos, na ordem em que foram gravados
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<PedidoAdicional> adicionais = new ArrayList<>();
 
     // Retrato das regras do aluguel da locadora no momento do pedido. Nulo quer dizer "sem regra"
     // (pedidos antigos); sem limite de km quer dizer quilometragem livre.
@@ -213,6 +227,17 @@ public class PedidoAluguel {
 
     public BigDecimal getValorDesconto() { return valorDesconto; }
     public void setValorDesconto(BigDecimal valorDesconto) { this.valorDesconto = valorDesconto; }
+
+    public BigDecimal getValorAdicionais() { return valorAdicionais; }
+    public void setValorAdicionais(BigDecimal valorAdicionais) { this.valorAdicionais = valorAdicionais; }
+
+    public List<PedidoAdicional> getAdicionais() { return adicionais; }
+
+    // Troca o retrato dos adicionais (pedido novo ou nova cotação)
+    public void trocarAdicionais(List<PedidoAdicional> novos) {
+        adicionais.clear();
+        adicionais.addAll(novos);
+    }
 
     public Integer getFaixaDescontoDias() { return faixaDescontoDias; }
     public void setFaixaDescontoDias(Integer faixaDescontoDias) { this.faixaDescontoDias = faixaDescontoDias; }

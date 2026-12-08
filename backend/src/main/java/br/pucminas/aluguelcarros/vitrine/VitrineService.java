@@ -40,6 +40,7 @@ import br.pucminas.aluguelcarros.regras.Ocupacao;
 import br.pucminas.aluguelcarros.regras.Preco;
 import br.pucminas.aluguelcarros.regras.RegrasAluguel;
 import br.pucminas.aluguelcarros.regras.Senha;
+import br.pucminas.aluguelcarros.repository.AdicionalRepository;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.BloqueioRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
@@ -67,10 +68,11 @@ public class VitrineService {
     private final Clock relogio;
     private final MidiaService midia;
     private final BloqueioRepository bloqueios;
+    private final AdicionalRepository adicionais;
 
     public VitrineService(LocadoraRepository locadoras, AutomovelRepository automoveis, PedidoRepository pedidos,
             ClienteRepository clientes, PasswordEncoder encoder, TokenService tokens, Clock relogio,
-            MidiaService midia, BloqueioRepository bloqueios) {
+            MidiaService midia, BloqueioRepository bloqueios, AdicionalRepository adicionais) {
         this.locadoras = locadoras;
         this.automoveis = automoveis;
         this.pedidos = pedidos;
@@ -80,6 +82,7 @@ public class VitrineService {
         this.relogio = relogio;
         this.midia = midia;
         this.bloqueios = bloqueios;
+        this.adicionais = adicionais;
     }
 
     @Transactional(readOnly = true)
@@ -165,7 +168,9 @@ public class VitrineService {
                 .filter(Automovel::isAtivo)
                 .orElseThrow(() -> new NaoEncontradoException("Carro não encontrado"));
         return AutomovelDetalheResponse.de(automovel, disponibilidade(automovel, retirada, devolucao, ocupacoesDo(automovel)),
-                midia.fotosDe(automovel.getId(), slug));
+                midia.fotosDe(automovel.getId(), slug),
+                adicionais.findByLocadoraIdAndAtivoTrueOrderByOrdemAscIdAsc(locadora.getId()).stream()
+                        .map(AdicionalPublicoResponse::de).toList());
     }
 
     /**

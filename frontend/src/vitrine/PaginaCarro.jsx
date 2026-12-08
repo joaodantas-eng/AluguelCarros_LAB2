@@ -5,6 +5,7 @@ import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import { BotaoData } from '../ui/Campo'
 import Icone from '../ui/Icone'
+import { rotuloDoAdicional } from '../utils/adicionais'
 import { categoriaPorCodigo } from '../utils/categorias'
 import { paraParametro, rotuloData, rotuloDia } from '../utils/datas'
 import { formatarPreco } from '../utils/formatar'
@@ -82,6 +83,7 @@ function PaginaCarro() {
   const documentos = documentosDoCarro(carro)
   const temCaucao = Boolean(carro.caucao) || (carro.documentosExigidos || []).includes('CAUCAO')
   const itens = carro.itensIncluidos || []
+  const adicionais = carro.adicionais || []
   const quantidade = carro.quantidadeDiarias
 
   return (
@@ -152,6 +154,21 @@ function PaginaCarro() {
                   </li>
                 ))}
               </ul>
+            </>
+          )}
+
+          {adicionais.length > 0 && (
+            <>
+              <h2 className="ac-bloco">Adicionais disponíveis</h2>
+              <ul className="ac-itens">
+                {adicionais.map((adicional) => (
+                  <li key={adicional.id}>
+                    <Icone nome="mais" tamanho={18} />
+                    {rotuloDoAdicional(adicional)}
+                  </li>
+                ))}
+              </ul>
+              <p className="ac-nota">Você escolhe os adicionais na revisão do pedido.</p>
             </>
           )}
 

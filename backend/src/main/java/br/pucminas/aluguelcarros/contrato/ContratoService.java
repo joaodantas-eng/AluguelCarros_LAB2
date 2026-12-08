@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -454,10 +455,11 @@ public class ContratoService {
         v.put("pedido.devolucao", p.getDevolucao().format(DATA_HORA));
         v.put("pedido.diarias", p.getQuantidadeDiarias().toString());
         v.put("pedido.valorDiaria", dinheiro(p.getValorDiaria()));
-        // Subtotal (diárias × diária) e desconto, para a conta fechar no papel: subtotal − desconto = total
-        v.put("pedido.subtotal", dinheiro(p.getValorDesconto() == null ? p.getValorTotal()
-                : p.getValorTotal().add(p.getValorDesconto())));
+        // Subtotal (diárias × diária), desconto e adicionais, para a conta fechar no papel:
+        // subtotal − desconto + adicionais = total
+        v.put("pedido.subtotal", dinheiro(subtotalDe(p)));
         v.put("pedido.desconto", textoDoDesconto(p));
+        v.put("pedido.adicionais", textoDosAdicionais(p));
         v.put("pedido.total", dinheiro(p.getValorTotal()));
         v.put("pedido.caucao", dinheiro(a.getCaucao()));
         v.put("pedido.itensIncluidos", a.getItensIncluidos() == null ? null : String.join(", ", a.getItensIncluidos()));
@@ -471,6 +473,28 @@ public class ContratoService {
         v.put("contrato.codigo", codigo);
         v.put("contrato.data", hoje.format(DATA));
         return v;
+    }
+
+    // O total sem o desconto e sem os adicionais (diárias × diária)
+    static BigDecimal subtotalDe(PedidoAluguel p) {
+        BigDecimal subtotal = p.getValorTotal();
+        if (p.getValorDesconto() != null) {
+            subtotal = subtotal.add(p.getValorDesconto());
+        }
+        if (p.getValorAdicionais() != null) {
+            subtotal = subtotal.subtract(p.getValorAdicionais());
+        }
+        return subtotal;
+    }
+
+    // "Cadeirinha infantil (R$ 75,00); Motorista extra (R$ 50,00)", com o retrato gravado no pedido, ou "nenhum"
+    static String textoDosAdicionais(PedidoAluguel p) {
+        if (p.getAdicionais().isEmpty()) {
+            return "nenhum";
+        }
+        return p.getAdicionais().stream()
+                .map(a -> a.getNome() + " (" + dinheiro(a.getValorTotal()) + ")")
+                .collect(Collectors.joining("; "));
     }
 
     // "Desconto de 10% (7 diárias ou mais): R$ 90,30" (a mesma frase do front) ou "Sem desconto"

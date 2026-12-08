@@ -1,6 +1,7 @@
 package br.pucminas.aluguelcarros.regras;
 
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
+import br.pucminas.aluguelcarros.model.CobrancaAdicional;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import org.junit.jupiter.api.Test;
@@ -137,6 +138,52 @@ class RegrasAluguelTest {
         assertThat(zero.descontoPct()).isZero();
         assertThat(nulo.total()).isEqualByComparingTo("5160.00");
         assertThat(zero.total()).isEqualByComparingTo("5160.00");
+    }
+
+    // Adicionais: POR_DIA = valor × diárias, POR_ALUGUEL = valor uma vez; o desconto não incide sobre eles
+    @Test
+    void adicionalPorDiaEPorAluguelSemDesconto() {
+        List<ItemAdicional> itens = List.of(new ItemAdicional(new BigDecimal("15.00"), CobrancaAdicional.POR_DIA),
+                new ItemAdicional(new BigDecimal("50.00"), CobrancaAdicional.POR_ALUGUEL));
+        Preco p = RegrasAluguel.valorTotal(new BigDecimal("219.00"), 5, null, null, itens);
+        assertThat(p.subtotal()).isEqualByComparingTo("1095.00");
+        assertThat(p.valorDesconto()).isEqualByComparingTo("0.00");
+        assertThat(p.valorAdicionais()).isEqualByComparingTo("125.00");
+        assertThat(p.valorAdicionais().scale()).isEqualTo(2);
+        assertThat(p.total()).isEqualByComparingTo("1220.00");
+    }
+
+    @Test
+    void descontoNaoIncideSobreOsAdicionais() {
+        List<ItemAdicional> itens = List.of(new ItemAdicional(new BigDecimal("15.00"), CobrancaAdicional.POR_DIA),
+                new ItemAdicional(new BigDecimal("50.00"), CobrancaAdicional.POR_ALUGUEL));
+        // 7 × 129 = 903; 10% = 90,30; adicionais 7 × 15 + 50 = 155; total 903 − 90,30 + 155 = 967,70
+        Preco p = RegrasAluguel.valorTotal(new BigDecimal("129.00"), 7, 10, 20, itens);
+        assertThat(p.subtotal()).isEqualByComparingTo("903.00");
+        assertThat(p.descontoPct()).isEqualTo(10);
+        assertThat(p.valorDesconto()).isEqualByComparingTo("90.30");
+        assertThat(p.valorAdicionais()).isEqualByComparingTo("155.00");
+        assertThat(p.total()).isEqualByComparingTo("967.70");
+        assertThat(p.faixaDescontoDias()).isEqualTo(7);
+    }
+
+    @Test
+    void semAdicionaisOValorDosAdicionaisEZero() {
+        Preco p = RegrasAluguel.valorTotal(new BigDecimal("219.00"), 2, null, null);
+        assertThat(p.valorAdicionais()).isEqualByComparingTo("0.00");
+        assertThat(p.valorAdicionais().scale()).isEqualTo(2);
+        assertThat(p.total()).isEqualByComparingTo("438.00");
+        assertThat(RegrasAluguel.valorTotal(new BigDecimal("219.00"), 2, null, null, List.of()).total())
+            .isEqualByComparingTo("438.00");
+    }
+
+    @Test
+    void valorDoAdicionalArredondaEmDuasCasas() {
+        assertThat(RegrasAluguel.valorDoAdicional(new ItemAdicional(new BigDecimal("0.01"), CobrancaAdicional.POR_DIA), 3))
+            .isEqualByComparingTo("0.03");
+        assertThat(RegrasAluguel.valorDoAdicional(
+                new ItemAdicional(new BigDecimal("9999.99"), CobrancaAdicional.POR_ALUGUEL), 30))
+            .isEqualByComparingTo("9999.99");
     }
 
     @Test

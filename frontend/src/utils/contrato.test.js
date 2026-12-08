@@ -158,6 +158,7 @@ describe('CAMPOS_CONTRATO', () => {
     'pedido.total',
     'pedido.caucao',
     'pedido.itensIncluidos',
+    'pedido.adicionais',
     'regras.combustivel',
     'regras.km',
     'regras.franquia',

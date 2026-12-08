@@ -3,7 +3,7 @@ import NumeroFrota from '../ui/NumeroFrota'
 import { rotuloDia } from '../utils/datas'
 import { linhasDoPedido } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
-import { contaDiarias, linhaDoDesconto, mascararCpf } from '../utils/pedido'
+import { contaDiarias, mascararCpf, temTotalAParte } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
 import { situacaoDoPagamento, situacaoDosExtras, textoDoPagamento } from '../utils/pagamento'
 import { linkWhatsApp } from '../utils/whatsapp'
@@ -22,8 +22,8 @@ const SITUACAO_DO_CLIENTE = {
 function DetalhesPedido({ pedido, nomeLocadora }) {
   const etiqueta = SITUACAO_DO_CLIENTE[pedido.situacaoCliente]
   const linhas = linhasDoPedido(pedido)
-  // Com desconto, o destaque vai para a linha "Total"; sem desconto, para a conta das diárias
-  const linhaDoTotal = linhaDoDesconto(pedido) ? 'Total' : contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria)
+  // Com desconto ou adicionais, o destaque vai para a linha "Total"; sem eles, para a conta das diárias
+  const linhaDoTotal = temTotalAParte(pedido) ? 'Total' : contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria)
   const pagamento = situacaoDoPagamento(pedido)
   const extras = situacaoDosExtras(pedido)
   const recado =

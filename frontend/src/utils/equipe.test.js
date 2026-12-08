@@ -187,6 +187,19 @@ describe('linhasDoPedido', () => {
     ])
   })
 
+  it('com adicionais: uma linha por adicional e o total com eles', () => {
+    const comAdicionais = {
+      ...pedido, quantidadeDiarias: 5, valorDiaria: 200, valorTotal: 1125, valorAdicionais: 125,
+      adicionais: [{ nome: 'Cadeirinha infantil', valorTotal: 75 }, { nome: 'Motorista extra', valorTotal: 50 }],
+    }
+    expect(semNbsp(linhasDoPedido(comAdicionais)).slice(2)).toEqual([
+      ['5 diárias × R$ 200', 'R$ 1.000'],
+      ['Cadeirinha infantil', 'R$ 75'],
+      ['Motorista extra', 'R$ 50'],
+      ['Total', 'R$ 1.125'],
+    ])
+  })
+
   it('caução e devolução real quando houver', () => {
     const linhas = semNbsp(linhasDoPedido({ ...pedido, caucao: 500, devolucaoReal: '2026-12-13T10:30:00' }))
     expect(linhas).toContainEqual(['Devolvido em', 'Dom, 13 dez · 10h30'])

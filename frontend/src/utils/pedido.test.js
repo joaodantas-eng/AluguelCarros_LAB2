@@ -4,7 +4,10 @@ import {
   contaDiarias,
   documentosDoCarro,
   linhasDoResumo,
+  linhasDoValor,
   mascararCpf,
+  subtotalDe,
+  temTotalAParte,
   textoDisponibilidade,
   textoDoDesconto,
 } from './pedido'
@@ -117,6 +120,56 @@ describe('pedido', () => {
     }).slice(2))).toEqual([
       ['7 diárias × R$ 129', 'R$ 903'],
       ['Desconto de 10% (7 diárias ou mais)', '−R$ 90,30'],
+      ['Caução (devolvida no fim)', 'R$ 500'],
+    ])
+  })
+
+  test('subtotal: o total sem o desconto e sem os adicionais', () => {
+    expect(subtotalDe(812.7, 90.3)).toBe(903)
+    expect(subtotalDe(967.7, 90.3, 155)).toBe(903)
+    expect(subtotalDe(0.3, 0, 0.1)).toBe(0.2)
+  })
+
+  test('linhas do valor com adicionais: diárias, desconto e uma linha por adicional; o total vai à parte', () => {
+    // 7 × 129 = 903; desconto 90,30; cadeirinha 105 e motorista 50; total 967,70
+    const pedido = {
+      quantidadeDiarias: 7, valorDiaria: 129, valorTotal: 967.7, descontoPct: 10, valorDesconto: 90.3,
+      faixaDescontoDias: 7, valorAdicionais: 155,
+      adicionais: [{ nome: 'Cadeirinha infantil', valorTotal: 105 }, { nome: 'Motorista extra', valorTotal: 50 }],
+    }
+    expect(nbsp(linhasDoValor(pedido))).toEqual([
+      ['7 diárias × R$ 129', 'R$ 903'],
+      ['Desconto de 10% (7 diárias ou mais)', '−R$ 90,30'],
+      ['Cadeirinha infantil', 'R$ 105'],
+      ['Motorista extra', 'R$ 50'],
+    ])
+    expect(temTotalAParte(pedido)).toBe(true)
+  })
+
+  test('adicionais sem desconto também separam o total; sem nada, a conta das diárias é o total', () => {
+    const comAdicional = {
+      quantidadeDiarias: 5, valorDiaria: 200, valorTotal: 1075, descontoPct: 0, valorDesconto: 0, valorAdicionais: 75,
+      adicionais: [{ nome: 'Cadeirinha infantil', valorTotal: 75 }],
+    }
+    expect(nbsp(linhasDoValor(comAdicional))).toEqual([
+      ['5 diárias × R$ 200', 'R$ 1.000'],
+      ['Cadeirinha infantil', 'R$ 75'],
+    ])
+    expect(temTotalAParte(comAdicional)).toBe(true)
+    // Pedido antigo: sem a lista de adicionais
+    expect(temTotalAParte({ quantidadeDiarias: 2, valorDiaria: 219, valorTotal: 438 })).toBe(false)
+    expect(temTotalAParte({ quantidadeDiarias: 2, valorDiaria: 219, valorTotal: 438, valorAdicionais: 0, adicionais: [] })).toBe(false)
+  })
+
+  test('resumo da revisão com adicionais (antes da caução)', () => {
+    const retirada = new Date(2026, 11, 11, 9, 0)
+    const devolucao = new Date(2026, 11, 16, 9, 0)
+    expect(nbsp(linhasDoResumo({
+      retirada, devolucao, quantidadeDiarias: 5, valorDiaria: 200, valorTotal: 1075, valorAdicionais: 75,
+      adicionais: [{ nome: 'Cadeirinha infantil', valorTotal: 75 }], caucao: 500,
+    }).slice(2))).toEqual([
+      ['5 diárias × R$ 200', 'R$ 1.000'],
+      ['Cadeirinha infantil', 'R$ 75'],
       ['Caução (devolvida no fim)', 'R$ 500'],
     ])
   })

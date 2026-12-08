@@ -3,7 +3,16 @@ package br.pucminas.aluguelcarros.pedido;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -11,10 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
+import br.pucminas.aluguelcarros.model.Adicional;
 import br.pucminas.aluguelcarros.model.Automovel;
+import br.pucminas.aluguelcarros.model.PedidoAdicional;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.regras.Preco;
 import br.pucminas.aluguelcarros.regras.RegrasAluguel;
+import br.pucminas.aluguelcarros.repository.AdicionalRepository;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.vitrine.VitrineService;
 
@@ -25,12 +37,18 @@ import br.pucminas.aluguelcarros.vitrine.VitrineService;
 @Service
 public class DisponibilidadeService {
 
+    static final String ADICIONAL_INDISPONIVEL = "Adicional indisponível";
+    static final int MAXIMO_ADICIONAIS = 10;
+
     private final AutomovelRepository automoveis;
+    private final AdicionalRepository adicionais;
     private final VitrineService vitrine;
     private final Clock relogio;
 
-    public DisponibilidadeService(AutomovelRepository automoveis, VitrineService vitrine, Clock relogio) {
+    public DisponibilidadeService(AutomovelRepository automoveis, AdicionalRepository adicionais,
+            VitrineService vitrine, Clock relogio) {
         this.automoveis = automoveis;
+        this.adicionais = adicionais;
         this.vitrine = vitrine;
         this.relogio = relogio;
     }
@@ -38,12 +56,18 @@ public class DisponibilidadeService {
     /**
      * Trava o carro, confere se ele é da locadora e está ativo, valida as datas e o conflito
      * (ignorando o próprio pedido, se já existe) e congela no pedido o carro, as datas,
-     * a diária atual do carro, a quantidade de diárias, o desconto por período (com a faixa) e o total.
-     * Na alteração sem mudar carro nem datas, o preço gravado fica como está.
+     * a diária atual do carro, a quantidade de diárias, o desconto por período (com a faixa), o retrato dos
+     * adicionais escolhidos e o total. Na alteração sem mudar carro, datas nem a lista de adicionais, o preço
+     * gravado fica como está; qualquer mudança é uma nova cotação, com os valores atuais.
+     * idsAdicionais: os adicionais escolhidos (repetidos contam uma vez); cada um precisa estar ativo e ser da
+     * locadora, senão 400 "Adicional indisponível".
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void reservar(PedidoAluguel pedido, Long locadoraId, Long automovelId, LocalDateTime retirada,
-            LocalDateTime devolucao) {
+            LocalDateTime devolucao, Collection<Long> idsAdicionais) {
+        if (idsAdicionais.size() > MAXIMO_ADICIONAIS) {
+            throw new RegraNegocioException("Escolha no máximo " + MAXIMO_ADICIONAIS + " adicionais");
+        }
         // A trava vem antes de ler as ocupações: um segundo pedido simultâneo espera aqui
         Automovel automovel = automoveis.travarPorId(automovelId)
                 .filter(a -> a.getLocadora().getId().equals(locadoraId))
@@ -60,24 +84,57 @@ public class DisponibilidadeService {
             throw new RegraNegocioException(RegrasAluguel.mensagemOcupado(conflito.get()));
         }
 
-        // Pedido já existente com o mesmo carro e as mesmas datas (só a observação mudou): mantém o preço gravado
+        // Pedido já existente com o mesmo carro, as mesmas datas e os mesmos adicionais (só a observação mudou):
+        // mantém o preço gravado
+        Set<Long> escolhidos = new LinkedHashSet<>(idsAdicionais);
         boolean mesmaCotacao = pedido.getId() != null && automovel.getId().equals(pedido.getAutomovel().getId())
-                && retirada.equals(pedido.getRetirada()) && devolucao.equals(pedido.getDevolucao());
+                && retirada.equals(pedido.getRetirada()) && devolucao.equals(pedido.getDevolucao())
+                && escolhidos.equals(idsGravados(pedido));
         if (mesmaCotacao) {
             return;
         }
+        List<Adicional> lista = adicionaisEscolhidos(locadoraId, escolhidos);
 
         pedido.setAutomovel(automovel);
         pedido.setRetirada(retirada);
         pedido.setDevolucao(devolucao);
         pedido.setValorDiaria(automovel.getValorDiaria());
         pedido.setQuantidadeDiarias(diarias);
-        // O mesmo cálculo da vitrine, com os descontos atuais da locadora; fica gravado no pedido
+        // O mesmo cálculo da vitrine, com os descontos atuais da locadora e os adicionais; fica gravado no pedido
         Preco preco = RegrasAluguel.valorTotal(automovel.getValorDiaria(), diarias,
-                automovel.getLocadora().getDescontoSemanaPct(), automovel.getLocadora().getDescontoMesPct());
+                automovel.getLocadora().getDescontoSemanaPct(), automovel.getLocadora().getDescontoMesPct(),
+                lista.stream().map(Adicional::comoItem).toList());
         pedido.setValorTotal(preco.total());
         pedido.setDescontoPct(preco.descontoPct());
         pedido.setValorDesconto(preco.valorDesconto());
         pedido.setFaixaDescontoDias(preco.faixaDescontoDias());
+        pedido.setValorAdicionais(preco.valorAdicionais());
+        pedido.trocarAdicionais(lista.stream()
+                .map(a -> new PedidoAdicional(pedido, a, RegrasAluguel.valorDoAdicional(a.comoItem(), diarias)))
+                .toList());
+    }
+
+    // Os adicionais do retrato gravado (para saber se a escolha mudou na edição)
+    private static Set<Long> idsGravados(PedidoAluguel pedido) {
+        return pedido.getAdicionais().stream().map(PedidoAdicional::getAdicionalId)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    // Na ordem em que a locadora mostra; um id inativo, de outra locadora ou que não existe dá 400
+    private List<Adicional> adicionaisEscolhidos(Long locadoraId, Set<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        if (ids.stream().anyMatch(Objects::isNull)) {
+            throw new RegraNegocioException(ADICIONAL_INDISPONIVEL);
+        }
+        Map<Long, Adicional> porId = adicionais.findByLocadoraIdAndAtivoTrueAndIdIn(locadoraId, ids).stream()
+                .collect(Collectors.toMap(Adicional::getId, Function.identity()));
+        if (!porId.keySet().containsAll(ids)) {
+            throw new RegraNegocioException(ADICIONAL_INDISPONIVEL);
+        }
+        return porId.values().stream()
+                .sorted(Comparator.comparingInt(Adicional::getOrdem).thenComparing(Adicional::getId))
+                .toList();
     }
 }

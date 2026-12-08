@@ -497,6 +497,22 @@ export function apagarLogo() {
   return requisicao('/locadora/configuracoes/logo', 'DELETE')
 }
 
+// ===================== EQUIPE: ADICIONAIS DO PEDIDO (só o dono) =====================
+
+// Todos os adicionais da locadora, ativos e inativos: [{ id, nome, valor, cobranca, ativo }]
+export function adicionaisDaLocadora() {
+  return requisicao('/locadora/adicionais')
+}
+
+// dados: { nome, valor, cobranca ('POR_DIA' | 'POR_ALUGUEL'), ativo }
+export function criarAdicional(dados) {
+  return requisicao('/locadora/adicionais', 'POST', dados)
+}
+
+export function alterarAdicional(id, dados) {
+  return requisicao('/locadora/adicionais/' + id, 'PUT', dados)
+}
+
 // ===================== EQUIPE: CONSULTAS FIPE =====================
 
 const FIPE = '/locadora/consultas/fipe'
