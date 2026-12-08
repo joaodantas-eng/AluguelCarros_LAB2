@@ -11,6 +11,7 @@ import {
   acaoDoMembro,
   podeGerarSenhaProvisoria,
   situacaoDoCliente,
+  botaoDeSituacao,
   textoBloqueio,
   podeCorrigirDevolucao,
 } from './equipe'
@@ -254,5 +255,30 @@ describe('podeCorrigirDevolucao', () => {
     expect(podeCorrigirDevolucao({ status: 'DEVOLVIDO' }, 'DONO')).toBe(true)
     expect(podeCorrigirDevolucao({ status: 'DEVOLVIDO' }, 'ATENDENTE')).toBe(false)
     expect(podeCorrigirDevolucao({ status: 'RETIRADO' }, 'DONO')).toBe(false)
+  })
+})
+
+describe('situacaoDoCliente (tons)', () => {
+  it('Bloqueado fica em erro e Aguardando em espera, tons diferentes', () => {
+    expect(situacaoDoCliente('BLOQUEADO').tom).toBe('erro')
+    expect(situacaoDoCliente('AGUARDANDO').tom).toBe('espera')
+    expect(situacaoDoCliente('APROVADO').tom).toBe('ok')
+  })
+})
+
+describe('botaoDeSituacao', () => {
+  it('cliente aguardando mostra "Aprovar"', () => {
+    expect(botaoDeSituacao({ nome: 'Ana', situacao: 'AGUARDANDO' })).toEqual({ rotulo: 'Aprovar', confirmacao: null })
+  })
+
+  it('cliente bloqueado mostra "Desbloquear", com a confirmação "Desbloquear {nome}?"', () => {
+    expect(botaoDeSituacao({ nome: 'Ana', situacao: 'BLOQUEADO' })).toEqual({
+      rotulo: 'Desbloquear',
+      confirmacao: 'Desbloquear Ana?',
+    })
+  })
+
+  it('cliente aprovado não tem botão', () => {
+    expect(botaoDeSituacao({ nome: 'Ana', situacao: 'APROVADO' })).toBeNull()
   })
 })

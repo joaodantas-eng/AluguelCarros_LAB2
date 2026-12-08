@@ -95,6 +95,8 @@ function FotosDoCarro({ automovelId, fotosIniciais = [], categoria, nome }) {
   }
 
   const cheio = fotos.length >= MAXIMO_FOTOS
+  // Durante o envio de fotos, a ordem e o apagar ficam parados (o servidor numera as fotos uma a uma)
+  const travado = ocupado || enviando
 
   return (
     <section className="ac-fotos" aria-labelledby="titulo-fotos">
@@ -122,7 +124,7 @@ function FotosDoCarro({ automovelId, fotosIniciais = [], categoria, nome }) {
                   type="button"
                   className="ac-foto-botao"
                   aria-label="Mover para a esquerda"
-                  disabled={ocupado || indice === 0}
+                  disabled={travado || indice === 0}
                   onClick={() => mover(indice, -1)}
                 >
                   ←
@@ -131,7 +133,7 @@ function FotosDoCarro({ automovelId, fotosIniciais = [], categoria, nome }) {
                   type="button"
                   className="ac-foto-botao"
                   aria-label="Mover para a direita"
-                  disabled={ocupado || indice === fotos.length - 1}
+                  disabled={travado || indice === fotos.length - 1}
                   onClick={() => mover(indice, 1)}
                 >
                   →
@@ -139,7 +141,7 @@ function FotosDoCarro({ automovelId, fotosIniciais = [], categoria, nome }) {
                 <button
                   type="button"
                   className="ac-foto-apagar"
-                  disabled={ocupado}
+                  disabled={travado}
                   onClick={() => setApagando(foto)}
                 >
                   Apagar foto

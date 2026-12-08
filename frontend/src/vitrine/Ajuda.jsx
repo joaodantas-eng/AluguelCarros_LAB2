@@ -1,6 +1,7 @@
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { formatarCelular } from '../utils/formatar'
+import { linkTelefone } from '../utils/telefone'
 import { linkWhatsApp } from '../utils/whatsapp'
 import { useLocadora } from './contexto'
 
@@ -42,8 +43,8 @@ function perguntas(locadora) {
 function Ajuda() {
   const { locadora } = useLocadora()
   const telefone = (locadora.telefone || '').replace(/\D/g, '')
-  // Com DDD (10 ou 11 dígitos) o link leva o +55, para discar de qualquer lugar
-  const discar = 'tel:' + (telefone.length === 10 || telefone.length === 11 ? '+55' + telefone : telefone)
+  // Com DDD (ou com o 55 já na frente) o link leva o +55, para discar de qualquer lugar
+  const discar = linkTelefone(telefone)
 
   return (
     <main className="ac-com-abas">

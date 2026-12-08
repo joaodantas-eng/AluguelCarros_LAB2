@@ -374,6 +374,7 @@ function PedidosAgente() {
   function trocarFiltro(valor) {
     setFiltro(valor)
     setNumeroPagina(0)
+    setAviso(null) // o aviso de sucesso era do filtro anterior
     setAcao(null)
     setErroAcao('')
   }

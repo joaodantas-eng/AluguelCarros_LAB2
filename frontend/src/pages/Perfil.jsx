@@ -8,6 +8,7 @@ import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { situacaoDoCadastro } from '../utils/aluguel'
+import { corpoDaTrocaDeSenha, corpoDosDados } from '../utils/perfil'
 import { formatarCelular, formatarCpf } from '../utils/formatar'
 import { enderecoVitrine } from '../utils/vitrine'
 import { linkWhatsApp, mensagemCadastro } from '../utils/whatsapp'
@@ -66,12 +67,16 @@ function Perfil({ setSessao }) {
     setAviso(null)
     setOcupado(trocandoSenha ? 'senha' : 'dados')
     try {
-      const atualizado = await atualizarPerfil({ nome, celular, senhaNova: trocandoSenha ? senhaNova : '' })
+      // "Trocar senha" manda só a senha (nome e celular vão como estão salvos, sem o que foi editado e não salvo)
+      const atualizado = await atualizarPerfil(trocandoSenha ? corpoDaTrocaDeSenha(perfil, senhaNova) : corpoDosDados({ nome, celular }))
       // Com a senha trocada, o api.js já guardou o token novo; o App passa a usar a sessão atualizada
       if (atualizado.token) setSessao(sessaoSalva())
       setPerfil(atualizado)
-      setNome(atualizado.nome)
-      setCelular(formatarCelular(atualizado.celular))
+      // Trocar a senha não mexe no que a pessoa está editando nos dados
+      if (!trocandoSenha) {
+        setNome(atualizado.nome)
+        setCelular(formatarCelular(atualizado.celular))
+      }
       setSenhaNova('')
       mostrar({
         tom: 'ok',

@@ -7,7 +7,7 @@ import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Chip, { Chips } from '../ui/Chip'
 import Icone from '../ui/Icone'
-import { filtrarClientes, situacaoDoCliente, textoBloqueio } from '../utils/equipe'
+import { botaoDeSituacao, filtrarClientes, situacaoDoCliente, textoBloqueio } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
 import { mascararCpf } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
@@ -66,6 +66,7 @@ function Clientes() {
   const [filtro, setFiltro] = useState('')
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
   const [bloqueando, setBloqueando] = useState(null) // cliente com a confirmação aberta
+  const [desbloqueando, setDesbloqueando] = useState(null) // cliente com a confirmação de desbloqueio aberta
   const [gerandoSenha, setGerandoSenha] = useState(null) // cliente com a confirmação da senha provisória aberta
   // Senhas provisórias geradas nesta visita ({ [clienteId]: senha }): só na memória da tela, somem ao sair dela
   const [senhas, setSenhas] = useState({})
@@ -93,13 +94,19 @@ function Clientes() {
       setCarga((atual) => ({ ...atual, clientes: atual.clientes.map((c) => (c.id === cliente.id ? atualizado : c)) }))
       setAviso({
         tom: 'ok',
-        titulo: situacao === 'BLOQUEADO' ? cliente.nome + ' foi bloqueado.' : cliente.nome + ' foi aprovado.',
+        titulo:
+          situacao === 'BLOQUEADO'
+            ? cliente.nome + ' foi bloqueado.'
+            : cliente.situacao === 'BLOQUEADO'
+              ? cliente.nome + ' foi desbloqueado.'
+              : cliente.nome + ' foi aprovado.',
       })
     } catch (e) {
       setAviso({ tom: 'atencao', titulo: 'Não deu para mudar a situação.', texto: e.message })
     } finally {
       setOcupado(false)
       setBloqueando(null)
+      setDesbloqueando(null)
     }
   }
 
@@ -156,6 +163,7 @@ function Clientes() {
       <ul className="ac-clientes" aria-busy={carregando}>
         {visiveis.map((cliente) => {
           const situacao = situacaoDoCliente(cliente.situacao)
+          const botao = botaoDeSituacao(cliente)
           const recado = 'Olá, ' + primeiroNome(cliente.nome) + '! Aqui é da ' + nomeLocadora + '.'
           const senha = senhas[cliente.id]
           return (
@@ -183,9 +191,15 @@ function Clientes() {
                 {situacao.texto}
               </span>
               <div className="ac-cliente-acoes">
-                {cliente.situacao !== 'APROVADO' && (
-                  <Botao className="ac-botao-compacto" disabled={ocupado} onClick={() => mudarSituacao(cliente, 'APROVADO')}>
-                    Aprovar
+                {botao && (
+                  <Botao
+                    className="ac-botao-compacto"
+                    disabled={ocupado}
+                    onClick={() =>
+                      botao.confirmacao ? setDesbloqueando(cliente) : mudarSituacao(cliente, 'APROVADO')
+                    }
+                  >
+                    {botao.rotulo}
                   </Botao>
                 )}
                 {cliente.situacao !== 'BLOQUEADO' && (
@@ -247,6 +261,19 @@ function Clientes() {
           ocupado={ocupado}
           aoConfirmar={() => mudarSituacao(bloqueando, 'BLOQUEADO')}
           aoFechar={() => setBloqueando(null)}
+        />
+      )}
+
+      {desbloqueando && (
+        <Confirmar
+          titulo={botaoDeSituacao(desbloqueando)?.confirmacao || 'Desbloquear ' + desbloqueando.nome + '?'}
+          texto="Ele volta a ser aprovado e pode fazer pedidos de novo."
+          rotulo="Desbloquear"
+          rotuloOcupado="Desbloqueando…"
+          perigo={false}
+          ocupado={ocupado}
+          aoConfirmar={() => mudarSituacao(desbloqueando, 'APROVADO')}
+          aoFechar={() => setDesbloqueando(null)}
         />
       )}
 

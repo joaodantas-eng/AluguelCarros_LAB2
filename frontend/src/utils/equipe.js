@@ -69,12 +69,20 @@ export function linhasDoPedido(pedido) {
 const SITUACOES = {
   APROVADO: { texto: 'Aprovado', icone: 'check', tom: 'ok' },
   AGUARDANDO: { texto: 'Aguardando aprovação', icone: 'relogio', tom: 'espera' },
-  BLOQUEADO: { texto: 'Bloqueado', icone: 'alerta', tom: 'espera' },
+  BLOQUEADO: { texto: 'Bloqueado', icone: 'alerta', tom: 'erro' },
 }
 
 // Situação do cadastro do cliente, como a equipe vê (ícone e texto, nunca só cor)
 export function situacaoDoCliente(situacao) {
   return SITUACOES[situacao] || SITUACOES.AGUARDANDO
+}
+
+// Botão de aprovação do cliente: "Aprovar" para quem aguarda, "Desbloquear" (com confirmação) para quem está
+// bloqueado, nenhum para quem já é aprovado. As duas ações mandam situação APROVADO.
+export function botaoDeSituacao(cliente) {
+  if (cliente.situacao === 'APROVADO') return null
+  if (cliente.situacao === 'BLOQUEADO') return { rotulo: 'Desbloquear', confirmacao: 'Desbloquear ' + cliente.nome + '?' }
+  return { rotulo: 'Aprovar', confirmacao: null }
 }
 
 // Filtro da tela de clientes, feito no front sobre a página carregada ('' = todos)

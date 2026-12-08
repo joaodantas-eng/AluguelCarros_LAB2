@@ -30,3 +30,14 @@ export function periodoDoBloqueio({ inicio, fim }) {
   const ultimo = (horaDoFim || '').startsWith('00:00') ? diaAnterior(diaDoFim) : diaDoFim
   return ultimo <= primeiro ? formatarData(primeiro) : formatarData(primeiro) + ' a ' + formatarData(ultimo)
 }
+
+// Os bloqueios que ainda não terminaram. fim é "2026-12-13T00:00" (hora local, sem fuso)
+export function bloqueiosVigentes(bloqueios, agora) {
+  return bloqueios.filter((b) => new Date(b.fim) > agora)
+}
+
+// O próximo instante em que um bloqueio da lista termina (para a lista se atualizar sozinha), ou null
+export function proximoFimDeBloqueio(bloqueios, agora) {
+  const fins = bloqueios.map((b) => new Date(b.fim)).filter((fim) => fim > agora)
+  return fins.length === 0 ? null : new Date(Math.min(...fins.map((fim) => fim.getTime())))
+}

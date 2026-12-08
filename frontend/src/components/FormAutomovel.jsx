@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import BloqueiosDoCarro from '../equipe/BloqueiosDoCarro'
+import Confirmar from '../equipe/Confirmar'
 import FotosDoCarro from '../equipe/FotosDoCarro'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo, { CaixaMarcar } from '../ui/Campo'
 import Icone from '../ui/Icone'
 import { formatarPreco } from '../utils/formatar'
+import { formularioAlterado } from '../utils/formulario'
 import { corpoDoCarro, MAXIMO_ITENS, mostrarAprovacaoPropria } from '../utils/frota'
 import SeletorFipe from './SeletorFipe'
 
@@ -44,6 +46,15 @@ const CARRO_VAZIO = {
 // Código de ano que a tabela FIPE usa para carro zero km
 const ANO_ZERO_KM_FIPE = 32000
 
+function carroInicial(valoresIniciais) {
+  return {
+    ...CARRO_VAZIO,
+    ...valoresIniciais,
+    caucao: valoresIniciais?.caucao ?? '',
+    itensIncluidos: valoresIniciais?.itensIncluidos ?? [],
+  }
+}
+
 /**
  * Formulário de carro da frota.
  * A FIPE preenche marca, modelo, ano, combustível e código; tudo pode ser corrigido à mão.
@@ -52,12 +63,9 @@ const ANO_ZERO_KM_FIPE = 32000
  * As fotos e o bloqueio por datas ficam logo abaixo e só existem num carro já salvo.
  */
 function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onSalvar, onCancelar }) {
-  const [carro, setCarro] = useState({
-    ...CARRO_VAZIO,
-    ...valoresIniciais,
-    caucao: valoresIniciais?.caucao ?? '',
-    itensIncluidos: valoresIniciais?.itensIncluidos ?? [],
-  })
+  const [carro, setCarro] = useState(() => carroInicial(valoresIniciais))
+  const inicial = useRef(carro).current // para saber se há alterações não salvas ao voltar para a lista
+  const [saindo, setSaindo] = useState(false) // confirmação "Sair sem salvar as alterações?" aberta
   const [valorFipe, setValorFipe] = useState(null)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
@@ -309,7 +317,7 @@ function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onS
           <Botao type="submit" disabled={salvando}>
             {salvando ? 'Salvando…' : textoBotao}
           </Botao>
-          <Botao variante="secundario" onClick={onCancelar}>
+          <Botao variante="secundario" onClick={() => (formularioAlterado(inicial, carro) ? setSaindo(true) : onCancelar())}>
             Voltar para a lista
           </Botao>
         </div>
@@ -324,6 +332,17 @@ function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onS
       />
 
       <BloqueiosDoCarro key={'bloqueios-' + (valoresIniciais?.id || 'novo')} automovelId={valoresIniciais?.id} />
+
+      {saindo && (
+        <Confirmar
+          titulo="Sair sem salvar as alterações?"
+          texto="O que você mudou neste carro e não salvou vai ser perdido."
+          rotulo="Sair sem salvar"
+          rotuloOcupado="Saindo…"
+          aoConfirmar={onCancelar}
+          aoFechar={() => setSaindo(false)}
+        />
+      )}
     </>
   )
 }

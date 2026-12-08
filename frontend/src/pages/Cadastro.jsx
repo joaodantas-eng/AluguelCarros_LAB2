@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { cadastrarCliente, ehEquipe } from '../services/api'
 import AvisoEquipe from '../vitrine/AvisoEquipe'
@@ -7,6 +7,7 @@ import { CamposDeCadastro } from '../vitrine/DadosDoCliente'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import { BarraInterna } from '../ui/TopoLocadora'
+import { criarTrava } from '../utils/envioUnico'
 import { destinoDepoisDoLogin } from '../utils/volta'
 
 const CPF_REPETIDO = 'Já existe uma conta com este CPF'
@@ -22,14 +23,19 @@ function Cadastro({ sessao, setSessao }) {
   const [dados, setDados] = useState(DADOS_VAZIOS)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const trava = useRef(criarTrava()).current // um segundo clique antes da tela redesenhar não cadastra de novo
 
   if (ehEquipe(sessao)) return <AvisoEquipe setSessao={setSessao} />
 
   const volta = parametros.get('volta')
   const entrar = '/l/' + slug + '/entrar' + (volta ? '?volta=' + encodeURIComponent(volta) : '')
 
-  async function cadastrar(evento) {
+  function cadastrar(evento) {
     evento.preventDefault()
+    return trava(() => cadastrarTravado())
+  }
+
+  async function cadastrarTravado() {
     setErro('')
     setEnviando(true)
     try {

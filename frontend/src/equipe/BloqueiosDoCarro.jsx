@@ -3,7 +3,7 @@ import { bloquearCarro, bloqueiosDoCarro, tirarBloqueio } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
-import { corpoDoBloqueio, periodoDoBloqueio } from '../utils/bloqueio'
+import { bloqueiosVigentes, corpoDoBloqueio, periodoDoBloqueio, proximoFimDeBloqueio } from '../utils/bloqueio'
 import Confirmar from './Confirmar'
 
 const VAZIO = { primeiroDia: '', ultimoDia: '', motivo: '' }
@@ -18,6 +18,7 @@ function BloqueiosDoCarro({ automovelId }) {
   const [erro, setErro] = useState('')
   const [tirando, setTirando] = useState(null)
   const [ocupado, setOcupado] = useState(false)
+  const [agora, setAgora] = useState(() => new Date()) // sobe quando um bloqueio termina, para ele sair da lista
 
   useEffect(() => {
     if (!automovelId) return undefined
@@ -30,6 +31,15 @@ function BloqueiosDoCarro({ automovelId }) {
       ativo = false
     }
   }, [automovelId])
+
+  // Um bloqueio que termina com a tela aberta some da lista sem recarregar
+  useEffect(() => {
+    const fim = proximoFimDeBloqueio(bloqueios, new Date())
+    if (!fim) return undefined
+    const espera = Math.min(fim.getTime() - Date.now() + 50, 2147483647)
+    const relogio = setTimeout(() => setAgora(new Date()), espera)
+    return () => clearTimeout(relogio)
+  }, [bloqueios, agora])
 
   if (!automovelId) {
     return (
@@ -73,6 +83,8 @@ function BloqueiosDoCarro({ automovelId }) {
     }
   }
 
+  const vigentes = bloqueiosVigentes(bloqueios, agora)
+
   return (
     <section className="ac-fotos" aria-labelledby="titulo-bloqueios">
       <h3 className="ac-form-secao" id="titulo-bloqueios">Bloquear datas</h3>
@@ -90,9 +102,9 @@ function BloqueiosDoCarro({ automovelId }) {
       {carregando ? (
         <p className="ac-suave ac-texto-sm">Carregando bloqueios…</p>
       ) : (
-        bloqueios.length > 0 && (
+        vigentes.length > 0 && (
           <ul className="ac-bloqueios">
-            {bloqueios.map((b) => (
+            {vigentes.map((b) => (
               <li className="ac-bloqueio" key={b.id}>
                 <div>
                   <strong>{periodoDoBloqueio(b)}</strong>

@@ -1761,6 +1761,10 @@ a.ac-lista-item:hover {
   color: var(--warn);
 }
 
+.ac-aluguel-status-erro {
+  color: var(--erro);
+}
+
 .ac-aluguel-nome {
   margin-top: 10px;
   font-size: 17px;

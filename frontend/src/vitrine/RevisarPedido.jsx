@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { buscarPerfil, cadastrarCliente, criarPedido, detalheAutomovel } from '../services/api'
 import Aviso from '../ui/Aviso'
@@ -9,6 +9,7 @@ import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { saiAprovado } from '../utils/aprovacao'
 import { paraParametro } from '../utils/datas'
+import { criarTrava } from '../utils/envioUnico'
 import { formatarPreco } from '../utils/formatar'
 import { avisoDoPedido, documentosDoCarro, linhasDoResumo } from '../utils/pedido'
 import { enderecoVitrine } from '../utils/vitrine'
@@ -36,6 +37,8 @@ function RevisarPedido({ sessao, setSessao }) {
   const [regrasAbertas, setRegrasAbertas] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState(null) // { tipo: 'cadastro' | 'pedido', mensagem }
+  // Trava síncrona: um segundo clique antes da tela redesenhar não envia o pedido de novo
+  const trava = useRef(criarTrava()).current
 
   const textoRetirada = paraParametro(retirada)
   const textoDevolucao = paraParametro(devolucao)
@@ -110,8 +113,12 @@ function RevisarPedido({ sessao, setSessao }) {
   const temRegras = Boolean(locadora.regrasAluguel)
   const livre = carro.livre !== false
 
-  async function enviar(evento) {
+  function enviar(evento) {
     evento.preventDefault()
+    return trava(() => enviarTravado())
+  }
+
+  async function enviarTravado() {
     setErro(null)
     setEnviando(true)
     try {
