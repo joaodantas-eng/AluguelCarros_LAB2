@@ -89,6 +89,36 @@ public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
             @Param("devolvido") StatusPedido devolvido, @Param("inicio") LocalDateTime inicio,
             @Param("fim") LocalDateTime fim);
 
+    /** Os maiores km de retirada e de devolução de um carro; o km atual é o maior dos dois (nulos sem registro). */
+    interface KmDoCarro {
+        Long getAutomovelId();
+        Integer getMaiorRetirada();
+        Integer getMaiorDevolucao();
+    }
+
+    // Km atual de um carro: uma linha só, com os máximos (nulos quando nenhum pedido tem km)
+    @Query("select p.automovel.id as automovelId, max(p.kmRetirada) as maiorRetirada, "
+            + "max(p.kmDevolucao) as maiorDevolucao from PedidoAluguel p where p.automovel.id = :automovelId "
+            + "group by p.automovel.id")
+    Optional<KmDoCarro> kmDoCarro(@Param("automovelId") Long automovelId);
+
+    // Km atual de todos os carros da locadora numa consulta só (resumo do dia)
+    @Query("select p.automovel.id as automovelId, max(p.kmRetirada) as maiorRetirada, "
+            + "max(p.kmDevolucao) as maiorDevolucao from PedidoAluguel p where p.automovel.locadora.id = :locadoraId "
+            + "and (p.kmRetirada is not null or p.kmDevolucao is not null) group by p.automovel.id")
+    List<KmDoCarro> kmDosCarros(@Param("locadoraId") Long locadoraId);
+
+    // Multa: o pedido em que o carro estava com um cliente na hora da infração. Os instantes exatos da retirada e
+    // da devolução real contam como dentro; um pedido ainda RETIRADO vale até agora
+    @EntityGraph(attributePaths = {"cliente"})
+    @Query("select p from PedidoAluguel p where p.automovel.id = :automovelId and p.status in :status "
+            + "and p.retirada <= :infracao and (p.devolucaoReal >= :infracao "
+            + "or (p.devolucaoReal is null and p.status = :retirado and :agora >= :infracao)) "
+            + "order by p.retirada desc, p.id desc")
+    List<PedidoAluguel> pedidosNaHora(@Param("automovelId") Long automovelId,
+            @Param("status") Collection<StatusPedido> status, @Param("retirado") StatusPedido retirado,
+            @Param("infracao") LocalDateTime infracao, @Param("agora") LocalDateTime agora);
+
     Optional<PedidoAluguel> findByIdAndLocadoraId(Long id, Long locadoraId);
 
     // Trava a linha do pedido até o fim da transação (vistoria: dois envios ao mesmo tempo não passam do limite

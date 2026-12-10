@@ -26,11 +26,13 @@ import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
+import br.pucminas.aluguelcarros.model.SituacaoMulta;
 import br.pucminas.aluguelcarros.model.SituacaoPagamento;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.regras.Extras;
 import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
+import br.pucminas.aluguelcarros.repository.MultaRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
 
@@ -42,18 +44,23 @@ public class PedidoLocadoraService {
     private final FuncionarioRepository funcionarios;
     private final ContratoRepository contratos;
     private final ContratoService contratoService;
+    private final ManutencaoService manutencao;
+    private final MultaRepository multas;
     private final Clock relogio;
 
     public PedidoLocadoraService(PedidoRepository pedidos, FuncionarioRepository funcionarios,
-            ContratoRepository contratos, ContratoService contratoService, Clock relogio) {
+            ContratoRepository contratos, ContratoService contratoService, ManutencaoService manutencao,
+            MultaRepository multas, Clock relogio) {
         this.pedidos = pedidos;
         this.funcionarios = funcionarios;
         this.contratos = contratos;
         this.contratoService = contratoService;
+        this.manutencao = manutencao;
+        this.multas = multas;
         this.relogio = relogio;
     }
 
-    /** Os três números do painel do dia, em consultas agregadas (sem carregar a lista). */
+    /** Os números do painel do dia e os avisos da frota, em consultas agregadas (sem carregar a lista). */
     @Transactional(readOnly = true)
     public ResumoDoDia resumoDoDia(UsuarioLogado logado) {
         LocalDateTime inicio = LocalDate.now(relogio).atStartOfDay();
@@ -64,7 +71,9 @@ public class PedidoLocadoraService {
                         locadoraId, StatusPedido.APROVADO, inicio, fim),
                 pedidos.countByLocadoraIdAndStatusAndDevolucaoGreaterThanEqualAndDevolucaoLessThan(
                         locadoraId, StatusPedido.RETIRADO, inicio, fim),
-                pedidos.countByLocadoraIdAndStatus(locadoraId, StatusPedido.EM_ANALISE));
+                pedidos.countByLocadoraIdAndStatus(locadoraId, StatusPedido.EM_ANALISE),
+                manutencao.contarVencendo(locadoraId),
+                multas.countByAutomovelLocadoraIdAndSituacao(locadoraId, SituacaoMulta.PENDENTE));
     }
 
     // dia = "retirada" (aprovados com retirada hoje) ou "devolucao" (retirados com devolução hoje); vale no lugar do status

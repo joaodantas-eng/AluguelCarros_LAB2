@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { linkWhatsApp, mensagemCadastro, mensagemDocumentos, mensagemEsqueciSenha, mensagemLembrete, mensagemSenhaProvisoria } from './whatsapp'
+import { linkWhatsApp, mensagemCadastro, mensagemDocumentos, mensagemEsqueciSenha, mensagemLembrete, mensagemMulta, mensagemSenhaProvisoria } from './whatsapp'
 
 describe('whatsapp', () => {
   test('acrescenta 55 em número brasileiro', () => {
@@ -71,6 +71,21 @@ describe('whatsapp', () => {
     expect(mensagemLembrete(pedido, { nome: 'Locadora Estrela' })).toBe(
       'Olá, Ana! Lembrete da Locadora Estrela: a retirada do Chevrolet Onix é Sex, 11 dez · 9h30. ' +
         'Qualquer dúvida, é só responder aqui.',
+    )
+  })
+
+  test('mensagem da multa, com o primeiro nome, a data da infração, a descrição e o valor', () => {
+    const multa = {
+      pedidoId: 42,
+      clienteNome: 'Ana Souza',
+      dataInfracao: '2026-12-09T14:30:00',
+      descricao: 'Excesso de velocidade',
+      valor: 195.23,
+    }
+    expect(mensagemMulta(multa, { nome: 'Locadora Estrela' })).toBe(
+      'Olá, Ana! Aqui é da Locadora Estrela. Chegou uma multa do período em que o carro estava com você ' +
+        '(pedido nº 42): Excesso de velocidade, em 09/12/2026 às 14:30, no valor de R$\u00a0195,23. ' +
+        'Podemos combinar o pagamento por aqui?',
     )
   })
 })

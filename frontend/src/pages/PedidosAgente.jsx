@@ -42,6 +42,7 @@ import {
   numeroDaBusca,
   podeCorrigirDevolucao,
 } from '../utils/equipe'
+import { avisoDaFrota } from '../utils/manutencao'
 import { linkWhatsApp, mensagemLembrete } from '../utils/whatsapp'
 import Icone from '../ui/Icone'
 
@@ -459,6 +460,12 @@ function PedidosAgente() {
           </button>
         ))}
       </section>
+
+      {avisoDaFrota(resumo) && (
+        <Aviso tom="atencao" icone="alerta" titulo={avisoDaFrota(resumo)}>
+          <Link to="/equipe/frota">Ver na Frota</Link>
+        </Aviso>
+      )}
 
       <form className="ac-pedidos-busca" role="search" onSubmit={buscar} noValidate>
         <Busca

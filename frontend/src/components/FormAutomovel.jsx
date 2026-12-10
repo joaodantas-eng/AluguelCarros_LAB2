@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import BloqueiosDoCarro from '../equipe/BloqueiosDoCarro'
 import Confirmar from '../equipe/Confirmar'
 import FotosDoCarro from '../equipe/FotosDoCarro'
+import ManutencaoDoCarro from '../equipe/ManutencaoDoCarro'
+import MultasDoCarro from '../equipe/MultasDoCarro'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo, { CaixaMarcar } from '../ui/Campo'
@@ -332,6 +334,10 @@ function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onS
       />
 
       <BloqueiosDoCarro key={'bloqueios-' + (valoresIniciais?.id || 'novo')} automovelId={valoresIniciais?.id} />
+
+      <ManutencaoDoCarro key={'manutencao-' + (valoresIniciais?.id || 'novo')} automovelId={valoresIniciais?.id} />
+
+      <MultasDoCarro key={'multas-' + (valoresIniciais?.id || 'novo')} automovelId={valoresIniciais?.id} />
 
       {saindo && (
         <Confirmar

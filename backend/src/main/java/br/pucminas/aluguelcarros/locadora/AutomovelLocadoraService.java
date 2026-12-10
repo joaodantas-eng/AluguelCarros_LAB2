@@ -31,7 +31,9 @@ import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.BloqueioRepository;
+import br.pucminas.aluguelcarros.repository.LembreteManutencaoRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
+import br.pucminas.aluguelcarros.repository.MultaRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
 
@@ -52,10 +54,13 @@ public class AutomovelLocadoraService {
     private final ContratoService contratos;
     private final Clock relogio;
     private final BloqueioRepository bloqueios;
+    private final LembreteManutencaoRepository lembretes;
+    private final MultaRepository multas;
 
     public AutomovelLocadoraService(AutomovelRepository automoveis, LocadoraRepository locadoras,
             PedidoRepository pedidos, FotoAutomovelRepository fotos, MidiaService midia, ContratoService contratos,
-            Clock relogio, BloqueioRepository bloqueios) {
+            Clock relogio, BloqueioRepository bloqueios, LembreteManutencaoRepository lembretes,
+            MultaRepository multas) {
         this.automoveis = automoveis;
         this.locadoras = locadoras;
         this.pedidos = pedidos;
@@ -64,6 +69,8 @@ public class AutomovelLocadoraService {
         this.contratos = contratos;
         this.relogio = relogio;
         this.bloqueios = bloqueios;
+        this.lembretes = lembretes;
+        this.multas = multas;
     }
 
     @Transactional(readOnly = true)
@@ -140,9 +147,11 @@ public class AutomovelLocadoraService {
             }
             return Optional.of(resposta(automoveis.save(carro), logado));
         }
-        // As fotos e os bloqueios têm chave estrangeira para o carro: saem antes dele
+        // As fotos, os bloqueios, os lembretes e as multas têm chave estrangeira para o carro: saem antes dele
         fotos.apagarTodasDoCarro(id);
         bloqueios.apagarTodosDoCarro(id);
+        lembretes.apagarTodosDoCarro(id);
+        multas.apagarTodasDoCarro(id);
         automoveis.delete(carro);
         return Optional.empty();
     }

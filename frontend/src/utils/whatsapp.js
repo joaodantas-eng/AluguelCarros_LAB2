@@ -1,5 +1,5 @@
 import { rotuloData } from './datas'
-import { formatarCpf } from './formatar'
+import { formatarCpf, formatarDataHora, formatarPreco } from './formatar'
 import { primeiroNome } from './vitrine'
 
 // Número com DDD (10 ou 11 dígitos) ganha o 55 do Brasil; com país, fica como está
@@ -46,5 +46,15 @@ export function mensagemLembrete(pedido, locadora) {
   return (
     'Olá, ' + primeiroNome(pedido.clienteNome) + '! Lembrete da ' + locadora.nome + ': a retirada do ' +
     pedido.automovelDescricao + ' é ' + rotuloData(pedido.retirada) + '. Qualquer dúvida, é só responder aqui.'
+  )
+}
+
+// Mensagem do botão "Avisar pelo WhatsApp" de uma multa ligada a um pedido (o cliente não vê as multas no site)
+export function mensagemMulta(multa, locadora) {
+  return (
+    'Olá, ' + primeiroNome(multa.clienteNome) + '! Aqui é da ' + locadora.nome + '. Chegou uma multa do período ' +
+    'em que o carro estava com você (pedido nº ' + multa.pedidoId + '): ' + multa.descricao + ', em ' +
+    formatarDataHora(multa.dataInfracao) + ', no valor de ' + formatarPreco(multa.valor) + '. ' +
+    'Podemos combinar o pagamento por aqui?'
   )
 }

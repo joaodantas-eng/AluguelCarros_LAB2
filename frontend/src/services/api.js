@@ -505,6 +505,39 @@ export function tirarBloqueio(automovelId, bloqueioId) {
   return requisicao('/locadora/automoveis/' + automovelId + '/bloqueios/' + bloqueioId, 'DELETE')
 }
 
+// ===================== MANUTENÇÃO E MULTAS DO CARRO =====================
+
+// { kmAtual, lembretes: [...] }; kmAtual nulo quando desconhecido
+export function manutencaoDoCarro(automovelId) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/manutencao')
+}
+
+// dados: { tipo, descricao, dataLimite, kmLimite }
+export function criarLembrete(automovelId, dados) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/manutencao', 'POST', dados)
+}
+
+export function concluirLembrete(automovelId, lembreteId) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/manutencao/' + lembreteId + '/concluir', 'PATCH')
+}
+
+export function apagarLembrete(automovelId, lembreteId) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/manutencao/' + lembreteId, 'DELETE')
+}
+
+export function multasDoCarro(automovelId) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/multas')
+}
+
+// dados: { dataInfracao, descricao, valor }
+export function registrarMulta(automovelId, dados) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/multas', 'POST', dados)
+}
+
+export function mudarSituacaoMulta(automovelId, multaId, situacao) {
+  return requisicao('/locadora/automoveis/' + automovelId + '/multas/' + multaId, 'PATCH', { situacao })
+}
+
 // ===================== EQUIPE: CONFIGURAÇÕES DA LOCADORA =====================
 
 export function buscarConfiguracoes() {
