@@ -15,3 +15,8 @@ CREATE TABLE fotos_vistoria (
 );
 
 CREATE INDEX ix_fotos_vistoria_pedido ON fotos_vistoria (pedido_id, momento, ordem);
+
+-- Quando a devolução foi registrada no sistema (a primeira vez; a correção do dono não muda). O prazo de 48 h para
+-- apagar fotos da devolução conta daqui, e não da devolução real, que é digitada e pode ser corrigida.
+-- Anulável: os pedidos já devolvidos ficam sem a data, e a vistoria deles conta como fixa.
+ALTER TABLE pedidos_aluguel ADD COLUMN devolucao_registrada_em timestamp;

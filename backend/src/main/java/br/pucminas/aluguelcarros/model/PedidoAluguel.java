@@ -61,6 +61,10 @@ public class PedidoAluguel {
     // Preenchida quando o pedido passa para DEVOLVIDO
     private LocalDateTime devolucaoReal;
 
+    // Quando a devolução foi registrada no sistema (a primeira vez; a correção do dono não muda). Conta o prazo
+    // de 48 h para apagar fotos da devolução da vistoria. Nula nos pedidos devolvidos antes de existir a coluna.
+    private LocalDateTime devolucaoRegistradaEm;
+
     private String observacao;
 
     @Enumerated(EnumType.STRING)
@@ -197,6 +201,8 @@ public class PedidoAluguel {
 
     public LocalDateTime getDevolucaoReal() { return devolucaoReal; }
     public void setDevolucaoReal(LocalDateTime devolucaoReal) { this.devolucaoReal = devolucaoReal; }
+    public LocalDateTime getDevolucaoRegistradaEm() { return devolucaoRegistradaEm; }
+    public void setDevolucaoRegistradaEm(LocalDateTime devolucaoRegistradaEm) { this.devolucaoRegistradaEm = devolucaoRegistradaEm; }
 
     public String getObservacao() { return observacao; }
     public void setObservacao(String observacao) { this.observacao = observacao; }

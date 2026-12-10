@@ -167,6 +167,11 @@ public class PedidoLocadoraService {
         pedido.setCombustivelDevolucao(dados.combustivel());
         pedido.aplicarExtras(extras);
         pedido.setDevolucaoReal(dados.devolucaoReal());
+        // Só a primeira passagem de RETIRADO para DEVOLVIDO grava a hora do registro; a correção do dono não mexe,
+        // para não reabrir o prazo de apagar as fotos da devolução na vistoria
+        if (pedido.getStatus() == StatusPedido.RETIRADO && pedido.getDevolucaoRegistradaEm() == null) {
+            pedido.setDevolucaoRegistradaEm(LocalDateTime.now(relogio));
+        }
         pedido.setStatus(StatusPedido.DEVOLVIDO);
         contratoService.aoDevolver(pedido);
         return resposta(pedido);

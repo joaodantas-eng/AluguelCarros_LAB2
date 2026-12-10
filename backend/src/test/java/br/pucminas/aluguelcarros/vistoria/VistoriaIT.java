@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,10 +27,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
@@ -87,6 +90,7 @@ class VistoriaIT {
     Cliente ana;
     Cliente bia;
     Funcionario atendente;
+    Funcionario dono;
     String tokenAna;
     String tokenBia;
     String tokenDono;
@@ -103,7 +107,8 @@ class VistoriaIT {
         bia = clientes.save(cliente(locadora, "Bia Lima", "98765432100"));
         tokenAna = tokens.gerar(ana);
         tokenBia = tokens.gerar(bia);
-        tokenDono = tokens.gerar(funcionario(locadora, "dono@vistoria-a.com", PapelFuncionario.DONO));
+        dono = funcionario(locadora, "dono@vistoria-a.com", PapelFuncionario.DONO);
+        tokenDono = tokens.gerar(dono);
         atendente = funcionario(locadora, "atendente@vistoria-a.com", PapelFuncionario.ATENDENTE);
         tokenAtendente = tokens.gerar(atendente);
         tokenOutra = tokens.gerar(funcionario(outra, "dono@vistoria-b.com", PapelFuncionario.DONO));
@@ -287,6 +292,60 @@ class VistoriaIT {
             .andExpect(jsonPath("$.mensagem").value(FIXA));
     }
 
+    @Test
+    void corrigirADevolucaoDepoisDoPrazoNaoReabreAVistoria() throws Exception {
+        PedidoAluguel p = pedidos.save(pedido(ana, StatusPedido.RETIRADO));
+        registrarDevolucao(p, AGORA).andExpect(status().isOk());
+        long foto = enviarEPegarId(p, "DEVOLUCAO");
+
+        avancarPara(AGORA.plusHours(49));
+        // O dono corrige a devolução para "agora": o prazo continua contando do primeiro registro
+        registrarDevolucao(p, AGORA.plusHours(49)).andExpect(status().isOk());
+        assertThat(pedidos.findById(p.getId()).orElseThrow().getDevolucaoRegistradaEm()).isEqualTo(AGORA);
+
+        mvc.perform(comToken(delete(rotaEquipe(p) + "/" + foto), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value(FIXA));
+        mvc.perform(comToken(get(rotaEquipe(p)), tokenDono))
+            .andExpect(jsonPath("$.apagarDevolucaoAte").value("2026-12-14T10:00:00"));
+        assertThat(fotos.findById(foto)).isPresent();
+    }
+
+    @Test
+    void devolucaoRegistradaHojeComDataAntigaAindaDeixaApagarPor48Horas() throws Exception {
+        PedidoAluguel novo = pedido(ana, StatusPedido.RETIRADO);
+        novo.setRetirada(LocalDateTime.parse("2026-12-05T09:00"));
+        PedidoAluguel p = pedidos.save(novo);
+        registrarDevolucao(p, AGORA.minusDays(3)).andExpect(status().isOk());
+        long primeira = enviarEPegarId(p, "DEVOLUCAO");
+        long segunda = enviarEPegarId(p, "DEVOLUCAO");
+
+        mvc.perform(comToken(get(rotaEquipe(p)), tokenDono))
+            .andExpect(jsonPath("$.devolucaoReal").value("2026-12-09T10:00:00"))
+            .andExpect(jsonPath("$.apagarDevolucaoAte").value("2026-12-14T10:00:00"));
+
+        avancarPara(AGORA.plusHours(47));
+        mvc.perform(comToken(delete(rotaEquipe(p) + "/" + primeira), tokenDono)).andExpect(status().isNoContent());
+        avancarPara(AGORA.plusHours(49));
+        mvc.perform(comToken(delete(rotaEquipe(p) + "/" + segunda), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value(FIXA));
+    }
+
+    @Test
+    void pedidoDevolvidoAntigoSemHoraDoRegistroJaTemAVistoriaFixa() throws Exception {
+        PedidoAluguel antigo = pedido(ana, StatusPedido.DEVOLVIDO);
+        antigo.setDevolucaoReal(AGORA.minusHours(1));
+        PedidoAluguel p = pedidos.save(antigo);
+        long foto = enviarEPegarId(p, "DEVOLUCAO");
+
+        mvc.perform(comToken(get(rotaEquipe(p)), tokenDono))
+            .andExpect(jsonPath("$.apagarDevolucaoAte").doesNotExist());
+        mvc.perform(comToken(delete(rotaEquipe(p) + "/" + foto), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value(FIXA));
+    }
+
     // ---------- isolamento ----------
 
     @Test
@@ -372,6 +431,12 @@ class VistoriaIT {
         relogio.parar(agora.atZone(RelogioConfig.FUSO).toInstant());
     }
 
+    // Avança o relógio dias à frente: o token antigo do dono vence, então o dono "entra de novo"
+    private void avancarPara(LocalDateTime agora) {
+        definirAgora(agora);
+        tokenDono = tokens.gerar(dono);
+    }
+
     private void contratoCompleto(PedidoAluguel p) {
         ContratoLocacao c = new ContratoLocacao(p, p.getLocadora().getId(), "VIS" + SEQUENCIA.incrementAndGet());
         c.setSituacao(SituacaoContrato.COMPLETO);
@@ -450,9 +515,17 @@ class VistoriaIT {
         return p;
     }
 
+    // Devolução já registrada: a data real e a hora do registro iguais
     private static PedidoAluguel devolvido(PedidoAluguel p, LocalDateTime devolucaoReal) {
         p.setDevolucaoReal(devolucaoReal);
+        p.setDevolucaoRegistradaEm(devolucaoReal);
         return p;
+    }
+
+    private ResultActions registrarDevolucao(PedidoAluguel p, LocalDateTime devolucaoReal) throws Exception {
+        return mvc.perform(comToken(patch("/api/locadora/pedidos/" + p.getId() + "/devolucao"), tokenDono)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"devolucaoReal\":\"" + devolucaoReal + "\"}"));
     }
 
     private static byte[] png() {
