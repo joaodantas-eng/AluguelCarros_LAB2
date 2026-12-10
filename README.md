@@ -74,7 +74,7 @@ O sistema é dividido em dois subsistemas: **gestão de pedidos e contratos** (b
 **Área da equipe** (`/equipe`, entrada em `/equipe/entrar`):
 - **Pedidos:** avaliar, registrar retirada e devolução, cancelar;
 - **Clientes:** aprovar ou bloquear;
-- **Frota:** cadastrar carro, enviar até 8 fotos (a primeira é a capa), reordenar, desativar e reativar (reativar é só do dono);
+- **Frota:** cadastrar carro, enviar até 8 fotos (a primeira é a capa), reordenar, excluir e reativar (reativar é só do dono). Carro sem pedidos nem multas é excluído de vez; carro que já teve pedidos ou multas (de qualquer situação) só é desativado e sai da vitrine. A equipe continua vendo as fotos do carro desativado;
 - **Locadora:** nome, contato, endereço, intervalo entre aluguéis, regras do aluguel, logo e cor.
 
 **Modo de aprovação** (escolhido na tela Locadora, enum `ModoAprovacao`):
@@ -147,9 +147,9 @@ As regras aparecem na página do carro e na revisão do pedido, numa caixa "Regr
 
 **Adicionais** (seção "Adicionais" na tela Locadora, só o dono): até 10 por locadora, com nome, valor, cobrança por dia ou por aluguel e situação ativo ou inativo. O cliente marca os que quer na revisão do pedido. O total é a soma das diárias, menos o desconto, mais os adicionais: **o desconto por período não vale para os adicionais**. Os adicionais escolhidos ficam gravados no pedido, então mudar o adicional depois não muda pedidos antigos. Aparecem no cartão da equipe, em Meus aluguéis, no comprovante e no contrato (campo `{pedido.adicionais}`). A página do carro na vitrine mostra os disponíveis.
 
-**Vistoria com fotos** (botão "Vistoria" no pedido retirado ou devolvido): até 12 fotos por momento ("Na retirada" e "Na devolução"), com até 5 MB, em JPEG, PNG ou WebP. Fotos da devolução só com o pedido devolvido. A foto da retirada pode ser apagada enquanto o carro está retirado, e a da devolução até 48 horas depois do registro da devolução; depois disso as fotos ficam fixas. O cliente vê as fotos em Meus aluguéis, só para leitura. As fotos não são públicas: precisam do login e seguem o pedido (somem quando o pedido é apagado na exclusão de conta).
+**Vistoria com fotos** (botão "Vistoria" no pedido retirado ou devolvido): até 12 fotos por momento ("Na retirada" e "Na devolução"), com até 5 MB, em JPEG, PNG ou WebP. Fotos da devolução só com o pedido devolvido. A foto da retirada pode ser apagada enquanto o carro está retirado; depois da devolução, a da retirada e a da devolução podem ser apagadas até 48 horas depois do registro da devolução (pedido devolvido sem a hora do registro já tem a vistoria fixa). Depois disso as fotos ficam fixas: a equipe não apaga mais. O cliente vê as fotos em Meus aluguéis, só para leitura. As fotos não são públicas: precisam do login e seguem o pedido. Somem junto quando o pedido é apagado: na exclusão de conta e na limpeza diária dos 5 anos, que apaga o pedido que só tinha ficado por causa do contrato.
 
-**Manutenção e multas** (na página do carro, em Frota): lembretes de troca de óleo, revisão, licenciamento, seguro ou outro, por data e/ou km, com o aviso "vencendo" quando faltam 15 dias ou 500 km. As multas são registradas com data e hora, descrição e valor, e o site acha sozinho o aluguel daquele momento, com o botão "Avisar pelo WhatsApp". O cliente não vê as multas no site. O painel de Pedidos mostra "lembretes vencendo" e "multas pendentes".
+**Manutenção e multas** (na página do carro, em Frota): lembretes de troca de óleo, revisão, licenciamento, seguro ou outro, por data e/ou km, com o aviso "vencendo" quando faltam 15 dias ou 500 km. As multas são registradas com data e hora, descrição e valor, e o site acha sozinho o aluguel daquele momento, com o botão "Avisar pelo WhatsApp". O cliente não vê as multas no site. O painel de Pedidos mostra "lembretes vencendo" e "multas pendentes", e a lista da Frota marca cada carro com as etiquetas "Manutenção vencendo" e "Multa pendente". Carro com multa não é excluído, só desativado (a multa é histórico, como um pedido).
 
 ### 📑 Contrato de locação (etapa 3)
 
@@ -338,12 +338,16 @@ O proxy do Vite usa `xfwd: true`, que manda o IP de quem usa o navegador no `X-F
 | POST | `/api/auth/cadastro` | público | Cadastro de cliente |
 | GET | `/api/auth/me` | logado | Dados do usuário logado (usado no login) |
 | GET / PUT / DELETE | `/api/cliente/perfil` | cliente | Consultar, alterar e excluir a própria conta |
-| GET / POST | `/api/cliente/pedidos` | cliente | Listar e criar pedidos |
-| PUT | `/api/cliente/pedidos/{id}` | cliente | Modificar pedido |
+| GET / POST | `/api/cliente/pedidos` | cliente | Listar e criar pedidos; o POST aceita `adicionais: [ids]` (os adicionais ativos da locadora) |
+| PUT | `/api/cliente/pedidos/{id}` | cliente | Modificar pedido; aceita `adicionais: [ids]` (sem o campo, mantém os que já estão) |
 | PATCH | `/api/cliente/pedidos/{id}/cancelar` | cliente | Cancelar pedido |
 | GET | `/api/automoveis` | logado | Listar automóveis |
-| GET | `/api/l/{slug}/fotos/{fotoId}` | público | Foto de um carro da locadora (404 se não for dela) |
+| GET | `/api/l/{slug}/automoveis/{id}` | público | Detalhe do carro na vitrine, com as fotos e os `adicionais` ativos da locadora |
+| GET | `/api/l/{slug}/fotos/{fotoId}` | público | Foto de um carro da locadora (404 se não for dela, se o carro estiver desativado ou a locadora inativa) |
 | GET | `/api/l/{slug}/logo` | público | Logo da locadora |
+| GET | `/api/locadora/automoveis?page=&size=` | equipe | Listar a frota; cada carro traz as fotos, `lembretesVencendo` e `multasPendentes` |
+| DELETE | `/api/locadora/automoveis/{id}` | equipe | Excluir o carro (204); com pedidos ou multas só desativa e devolve o carro (200) |
+| GET | `/api/locadora/automoveis/{id}/fotos/{fotoId}` | equipe | Bytes da foto para as telas da equipe, também de carro desativado (cache privado; 404 se não for do carro ou da locadora) |
 | POST | `/api/locadora/automoveis/{id}/fotos` | equipe | Enviar foto do carro (campo `arquivo`) |
 | PUT | `/api/locadora/automoveis/{id}/fotos/ordem` | equipe | Reordenar as fotos (a primeira é a capa) |
 | DELETE | `/api/locadora/automoveis/{id}/fotos/{fotoId}` | equipe | Apagar uma foto |
@@ -393,7 +397,7 @@ O proxy do Vite usa `xfwd: true`, que manda o IP de quem usa o navegador no `X-F
 | GET | `/api/locadora/agenda?inicio=&dias=` | equipe | Agenda da frota; `dias` de 7 a 31, fora disso dá 400 |
 | GET / POST / PUT | `/api/locadora/adicionais[/{id}]` | dono | Listar, criar e alterar adicionais (não se apaga, só se desativa) |
 | GET / POST | `/api/locadora/pedidos/{id}/vistoria` | equipe | Listar e enviar fotos de vistoria (campos `arquivo` e `momento`) |
-| GET / DELETE | `/api/locadora/pedidos/{id}/vistoria/{fotoId}` | equipe | Ver ou apagar uma foto de vistoria (400 depois do prazo) |
+| GET / DELETE | `/api/locadora/pedidos/{id}/vistoria/{fotoId}` | equipe | Ver ou apagar uma foto de vistoria (400 depois do prazo: 48 horas depois do registro da devolução) |
 | GET | `/api/cliente/pedidos/{id}/vistoria[/{fotoId}]` | cliente | Ver as fotos da vistoria do próprio pedido |
 | GET / POST | `/api/locadora/automoveis/{id}/manutencao` | equipe | Listar e criar lembretes de manutenção |
 | PATCH | `/api/locadora/automoveis/{id}/manutencao/{lembreteId}/concluir` | equipe | Concluir um lembrete |

@@ -289,7 +289,7 @@ Ficou de fora o endereço próprio por locadora (item 23 da lista), porque preci
 
 O Claude escolheu estas, com a delegação do dono. Cada uma pode ser trocada se não servir.
 
-- **Prazo de 48 horas da vistoria:** a foto da devolução só pode ser apagada até 48 horas depois de registrada a devolução. Depois disso, nenhuma foto some, nem pela equipe nem pela limpeza. A foto da retirada pode ser apagada enquanto o carro está retirado.
+- **Prazo de 48 horas da vistoria:** a foto da retirada pode ser apagada enquanto o carro está retirado. Depois da devolução, a da retirada e a da devolução podem ser apagadas até 48 horas depois de registrada a devolução. Depois disso a equipe não apaga mais nenhuma. As fotos só somem junto com o pedido: na exclusão de conta e na limpeza diária dos 5 anos, que apaga o pedido órfão (o que só tinha ficado pelo contrato), e as fotos vão junto.
 - **Desconto não vale para os adicionais:** o total é as diárias, menos o desconto por período, mais os adicionais.
 - **Limite de 10 adicionais conta os inativos:** um adicional não se apaga. Quem chegou a 10 precisa reaproveitar um inativo.
 - **15 dias e 500 km de antecedência:** um lembrete de manutenção aparece como "vencendo" quando faltam 15 dias ou menos, ou 500 km ou menos.
@@ -297,7 +297,8 @@ O Claude escolheu estas, com a delegação do dono. Cada uma pode ser trocada se
 - **Agenda com 14 dias:** a tela mostra 14 dias por vez, e o dono pode andar de semana em semana.
 - **Agenda com pedido em análise:** o pedido ainda em análise aparece tracejado, com o texto "em análise", junto dos aprovados.
 - **Entrega no endereço como adicional simples:** é um adicional como os outros, com um valor. O site não pede o endereço da entrega.
-- **Foto da retirada enviada com o pedido já devolvido:** fica fixa na hora, sem poder apagar.
+- **Foto da retirada enviada com o pedido já devolvido:** segue a janela da devolução, e pode ser apagada até 48 horas depois do registro da devolução. Sem a hora do registro (pedido antigo), fica fixa.
+- **Carro com multas não é excluído:** multa de qualquer situação conta como histórico, igual a um pedido. Ao excluir, o carro só é desativado, com o mesmo aviso de quem já teve pedidos. Os lembretes de manutenção vão junto quando o carro é excluído de vez.
 - **Contrato próprio sem os adicionais:** o site não recusa um contrato próprio que não cite `{pedido.adicionais}`. A tela Locadora só avisa, quando há adicional ativo, que o total do contrato inclui adicionais que o texto não diz quais são.
 - **Nome do app da equipe:** o nome curto, que aparece no ícone do celular, sai "AlugaCar Equ", cortado em 12 letras. Se não agradar, é só trocar o nome curto.
 
