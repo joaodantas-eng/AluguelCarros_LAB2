@@ -69,21 +69,21 @@ Itens pequenos que as revisões da etapa 2 deixaram para depois. Nenhum é grave
 ### Vitrine
 
 - A página do carro não mostra o endereço de retirada da loja (o mockup mostra).
-- Telefone da ajuda: o link `tel:` só põe o +55 quando o número tem 10 ou 11 dígitos; número já com 55 fica sem o "+".
+- ~~Telefone da ajuda: o link `tel:` só põe o +55 quando o número tem 10 ou 11 dígitos; número já com 55 fica sem o "+".~~ Resolvido: o número com 55 e 12 ou 13 dígitos também ganha o "+".
 - Durante um novo carregamento, a lista ou o erro antigo ainda aparece (Categoria e Início).
 - Se o endereço da locadora não existe, o tema da locadora anterior continua aplicado.
 - A data de "hoje" fica congelada enquanto a página está aberta.
 - O botão "Voltar" empilha histórico a cada passo.
 - A cor de fundo `#f7f9fb` está fixa no CSS, fora dos tokens.
 - Na revisão do pedido, o aviso "não paga nada" pisca antes do perfil chegar, e o carro mostrado pode ficar defasado se as datas mudarem.
-- Dá para enviar o pedido duas vezes se o clique for muito rápido; só o botão desabilitado protege.
+- ~~Dá para enviar o pedido duas vezes se o clique for muito rápido; só o botão desabilitado protege.~~ Resolvido: uma trava no envio barra o clique duplo, no pedido e no cadastro.
 - A galeria de fotos não tem foco por teclado e não volta para a primeira foto ao trocar de carro.
 - O cadastro na hora troca a sessão da equipe sem avisar.
 - Não há teste automático do fluxo cadastro → pedido.
 
 ### Área do cliente
 
-- "Trocar senha" grava junto o nome e o celular que foram editados e não salvos.
+- ~~"Trocar senha" grava junto o nome e o celular que foram editados e não salvos.~~ Resolvido: a troca de senha manda só os dados já salvos.
 - Meus pedidos busca o detalhe de cada carro, um por um, e não mostra "carregando".
 - O erro de CPF repetido é reconhecido pelo texto da mensagem.
 - O CSS do formulário de cadastro tem regras sobrepostas.
@@ -91,22 +91,22 @@ Itens pequenos que as revisões da etapa 2 deixaram para depois. Nenhum é grave
 ### Área da equipe
 
 - O cartão de pedido mostra o CPF mascarado (`***.456.789-**`); na etapa 1 era inteiro. Ver a pergunta ao dono em "Pendências das melhorias rápidas".
-- No cliente bloqueado, o botão "Aprovar" desbloqueia sem confirmar; "Desbloquear" seria mais claro. Bloqueado e Aguardando têm o mesmo tom de cor.
+- ~~No cliente bloqueado, o botão "Aprovar" desbloqueia sem confirmar; "Desbloquear" seria mais claro. Bloqueado e Aguardando têm o mesmo tom de cor.~~ Resolvido: o botão agora é "Desbloquear", com confirmação, e Bloqueado tem cor própria.
 - Se as configurações falham ao carregar, a caixa "Aprovar também o cliente" some sem aviso próximo.
-- O aviso de sucesso da lista de pedidos não some ao trocar o filtro.
+- ~~O aviso de sucesso da lista de pedidos não some ao trocar o filtro.~~ Resolvido: o aviso some ao trocar o filtro.
 - O CSS da barra da equipe tem sobras do modo fixo (`left`, `right`, `bottom`, `z-index`).
 - Ao trocar o logo, a barra usa uma cópia antiga das configurações até recarregar.
-- Durante o envio de fotos, as setas de ordem e o apagar continuam ativos.
-- "Voltar para a lista" na frota descarta o que foi digitado sem avisar.
+- ~~Durante o envio de fotos, as setas de ordem e o apagar continuam ativos.~~ Resolvido: ficam travados durante o envio.
+- ~~"Voltar para a lista" na frota descarta o que foi digitado sem avisar.~~ Resolvido: com alterações não salvas, o site pergunta antes de sair.
 - O rótulo "Desativado" usa a classe de estilo dos pedidos.
 
 ### Back-end
 
-- Aprovar um pedido com "aprovar também o cliente" desbloqueia um cliente que está BLOQUEADO.
+- ~~Aprovar um pedido com "aprovar também o cliente" desbloqueia um cliente que está BLOQUEADO.~~ Resolvido: um cliente bloqueado continua bloqueado, o pedido não é aprovado e a resposta é 400 com a explicação.
 - A regra de situação do cliente fica no próprio `ClienteLocadoraController`, sem service, e o "só dono" de reativar é checado no controller.
-- Foto pública de carro desativado, ou de locadora inativa, continua acessível (o logo já dá 404 nesse caso).
-- Envio de arquivo malformado (sem a parte "arquivo") devolve erro fora do formato `{ "mensagem": "..." }`.
-- `ConfiguracoesService` usa `toUpperCase()` sem `Locale.ROOT`.
+- ~~Foto pública de carro desativado, ou de locadora inativa, continua acessível (o logo já dá 404 nesse caso).~~ Resolvido: a foto passa a dar 404.
+- ~~Envio de arquivo malformado (sem a parte "arquivo") devolve erro fora do formato `{ "mensagem": "..." }`.~~ Resolvido: responde 400 no formato `{ "mensagem": "Envie um arquivo" }`.
+- ~~`ConfiguracoesService` usa `toUpperCase()` sem `Locale.ROOT`.~~ Resolvido: passou a usar `Locale.ROOT`.
 - A página de detalhe do carro faz uma consulta de ocupações a mais, mesmo sem datas.
 - Testes que faltam: os UPDATEs de dados da V4, a caução em `paraEquipe`, o `@EntityGraph` e a contagem de consultas por página.
 - `corDe` e `logoUrlDe` ficaram em `LocadoraPublicaResponse`, mas também são usados pelo pacote `locadora`.
@@ -127,7 +127,7 @@ Itens que as revisões do contrato de locação deixaram para depois. Cada um fo
 
 ### Contrato (back-end)
 
-- O contrato é comparado com o padrão por igualdade exata. Um "\n" a mais no fim, ou CRLF, conta como texto próprio.
+- ~~O contrato é comparado com o padrão por igualdade exata. Um "\n" a mais no fim, ou CRLF, conta como texto próprio.~~ Resolvido: a comparação ignora CRLF e espaços ou linhas em branco no fim.
 - O contrato padrão é lido do disco a cada chamada.
 - `locadora_id`, `final_enviado_por_id` e `balcao_por_id` não têm chave estrangeira.
 - A cláusula 3.2 diz que a retirada é no endereço da locadora, e "Itens incluídos: não se aplica." fica estranho no texto.
@@ -193,7 +193,7 @@ Itens pequenos que as revisões deixaram para depois. Nenhum é grave. Conferido
 
 ### Bloqueio do carro
 
-- Um bloqueio no passado continua na lista da tela até recarregar.
+- ~~Um bloqueio no passado continua na lista da tela até recarregar.~~ Resolvido: o bloqueio já terminado sai da lista sozinho.
 - Com corpo inválido, outra locadora recebe 400 em vez de 404.
 - Os testes de integração não cobrem os casos de borda.
 - Não há teste de componente da tela de bloqueios.
@@ -234,7 +234,7 @@ Itens pequenos que as revisões da segunda leva deixaram para depois. Nenhum é 
 
 ### Minha conta
 
-- Dá para trocar a senha por uma igual à atual.
+- ~~Dá para trocar a senha por uma igual à atual.~~ Resolvido: a senha nova igual à atual dá 400, para a equipe e para o cliente.
 - O campo da senha nova não limita o tamanho nem avisa dos 72 bytes antes de enviar; o aviso só vem do servidor.
 - Uma sessão aberta em outro aparelho no mesmo segundo da troca continua valendo.
 - O botão "Minha conta" só com ícone no celular usa `:has()` no CSS, que só funciona em navegador moderno.
@@ -269,3 +269,91 @@ Itens pequenos que as revisões da segunda leva deixaram para depois. Nenhum é 
 - O seletor de ano mostra só os últimos 5 anos.
 - A tela do relatório faz o `Navigate` do atendente depois do `useEffect`; funciona, mas é fora da ordem de leitura.
 - Falta teste do item "Relatório" que só aparece na barra lateral e do link na tela Locadora.
+
+## Terceira leva de melhorias (dezembro de 2026)
+
+Feito nesta leva:
+
+- ~~Correções pequenas do back-end e do front-end~~ Feito: os itens riscados acima, das etapas 1 e 2 e da segunda leva.
+- ~~Instalar como app~~ Feito: a vitrine de cada locadora e a área da equipe viram app, com botão "Instalar no celular".
+- ~~Primeiros passos da locadora nova~~ Feito: cartão com 5 passos no topo de Pedidos, só para o dono.
+- ~~Agenda da frota~~ Feito: 14 dias, com pedidos, bloqueios e devoluções atrasadas, para o dono e o atendente.
+- ~~Adicionais~~ Feito: cadeirinha, motorista extra, entrega e outros, com preço por dia ou por aluguel.
+- ~~Vistoria com fotos~~ Feito: fotos na retirada e na devolução, que o cliente vê e ninguém apaga depois do prazo.
+- ~~Manutenção e multas~~ Feito: lembretes por data e km, e multas ligadas ao aluguel certo.
+- Migrações novas: V16 (primeiros passos), V17 (adicionais), V18 (fotos de vistoria) e V19 (manutenção e multas).
+
+Ficou de fora o endereço próprio por locadora (item 23 da lista), porque precisa de um domínio comprado pelo dono.
+
+### Decisões do dono para revisar
+
+O Claude escolheu estas, com a delegação do dono. Cada uma pode ser trocada se não servir.
+
+- **Prazo de 48 horas da vistoria:** a foto da devolução só pode ser apagada até 48 horas depois de registrada a devolução. Depois disso, nenhuma foto some, nem pela equipe nem pela limpeza. A foto da retirada pode ser apagada enquanto o carro está retirado.
+- **Desconto não vale para os adicionais:** o total é as diárias, menos o desconto por período, mais os adicionais.
+- **Limite de 10 adicionais conta os inativos:** um adicional não se apaga. Quem chegou a 10 precisa reaproveitar um inativo.
+- **15 dias e 500 km de antecedência:** um lembrete de manutenção aparece como "vencendo" quando faltam 15 dias ou menos, ou 500 km ou menos.
+- **Cliente não vê as multas:** a equipe avisa pelo WhatsApp. Multa com data no futuro é recusada. Multa em horário entre dois aluguéis fica sem pedido ("o carro estava com a locadora").
+- **Agenda com 14 dias:** a tela mostra 14 dias por vez, e o dono pode andar de semana em semana.
+- **Agenda com pedido em análise:** o pedido ainda em análise aparece tracejado, com o texto "em análise", junto dos aprovados.
+- **Entrega no endereço como adicional simples:** é um adicional como os outros, com um valor. O site não pede o endereço da entrega.
+- **Foto da retirada enviada com o pedido já devolvido:** fica fixa na hora, sem poder apagar.
+- **Nome do app da equipe:** o nome curto, que aparece no ícone do celular, sai "AlugaCar Equ", cortado em 12 letras. Se não agradar, é só trocar o nome curto.
+
+## Pendências da terceira leva
+
+Itens pequenos que as revisões da terceira leva deixaram para depois. Nenhum é grave. Cada um foi conferido no código antes de entrar aqui.
+
+### Correções pequenas
+
+- Um erro de envio malformado que não seja de arquivo vira 400 sem ficar no log.
+- Falta teste de "aprovar também o cliente" com cliente bloqueado quando o pedido não pede a aprovação.
+- A comparação de alterações do formulário do carro depende da ordem dos campos.
+- O texto de confirmação em Clientes repete a mesma informação.
+
+### Instalar como app
+
+- O botão "Instalar no celular" pode perder o aviso do navegador se ele chegar antes da tela estar pronta.
+- O servidor libera todo o caminho `/api/app/`, e deveria liberar só o manifesto e os ícones.
+- O ícone é desenhado com uma conexão do banco aberta.
+- A busca da locadora está escrita em dois lugares.
+- O tamanho do ícone aceita zero à esquerda.
+- O service worker também passa pelas chamadas da API. Convém ter um jeito de desligá-lo se der problema.
+
+### Primeiros passos
+
+- Se a leitura dos passos falha, a tela não avisa.
+- Um teste apaga os dados lendo todas as linhas e filtrando na memória.
+- Em bancos de dev novos, o passo 5 já nasce pendente.
+
+### Agenda da frota
+
+- O subtítulo "próximos 14 dias" é fixo, e a legenda não tem "Devolvido" nem "Atrasado".
+- O dia de "hoje" fica congelado enquanto a tela está aberta.
+- Ao abrir Pedidos pela agenda, a busca e o endereço podem ficar fora de sincronia depois.
+- Faltam testes de devolvido cortado à esquerda e de período futuro com carro atrasado.
+- Um comentário no código fala em "cache da sessão" e engana.
+
+### Adicionais
+
+- O botão de ativar e desativar manda o valor como texto, sem passar pelo mesmo ajuste do formulário.
+- Dois adicionais com o mesmo nome podem aparecer se forem alterados ao mesmo tempo.
+- Alterar as datas de um pedido, sem enviar os adicionais, dá "Adicional indisponível" se um deles foi desativado depois.
+- Em Meus pedidos, o nome "com desconto" engana quando há adicionais.
+- Se a carga dos adicionais falha, a tela mostra o formulário com a lista vazia.
+- O teste do limite de 10 no front só confere a constante, e o valor "1.000,00" é recusado.
+
+### Vistoria
+
+- Meus pedidos faz uma consulta de fotos por cartão e mais uma por miniatura.
+- Se a lista de fotos falha, a tela não avisa.
+- A foto da retirada enviada com o pedido já devolvido fica fixa na hora, sem aviso na tela.
+- O servidor faz uma consulta a mais ao buscar a foto do cliente.
+
+### Manutenção e multas
+
+- Um valor de multa acima do limite responde "precisa ser maior que zero".
+- Excluir um carro sem pedidos apaga as multas dele em silêncio.
+- O "vencendo" é recalculado no front com o dia do computador, em vez de usar o do servidor.
+- Um lembrete novo entra fora de ordem na lista até recarregar.
+- O aviso da frota é calculado duas vezes.

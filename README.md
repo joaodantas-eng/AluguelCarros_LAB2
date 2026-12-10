@@ -135,6 +135,22 @@ As regras aparecem na página do carro e na revisão do pedido, numa caixa "Regr
 
 **Relatório do mês** (só o dono, `/equipe/relatorio`): escolha de mês e ano e, para a locadora, o **faturamento** (soma do total mais os extras dos pedidos devolvidos com devolução real naquele mês), o **número de aluguéis devolvidos** e a **ocupação por carro ativo** (dias alugados no mês ÷ dias do mês, em %, da maior para a menor). Contam os pedidos aprovados, retirados e devolvidos que cruzam o mês; um carro ainda não devolvido conta só até a devolução prevista. São 3 consultas, sem importar o tamanho da frota. No computador, o "Relatório" fica na barra lateral; no **celular** o acesso é pelo link "Ver o relatório do mês" na tela **Locadora**, porque 7 abas não cabem na barra a 375 px.
 
+### 🧰 Terceira leva de melhorias
+
+**Correções pequenas:** aprovar um pedido "e o cliente" não desbloqueia mais um cliente bloqueado (dá 400 e o pedido continua em análise); foto de carro desativado ou de locadora inativa dá 404; envio de arquivo sem a parte `arquivo` responde 400 no formato `{ "mensagem": ... }`; senha nova igual à atual é recusada; o contrato próprio igual ao padrão é reconhecido mesmo com fim de linha diferente. No front: o clique duplo no envio do pedido e do cadastro é barrado, o telefone com 55 ganha o "+", o cliente bloqueado mostra "Desbloquear", "Trocar senha" não grava campos editados, as fotos do carro travam durante o envio, "Voltar para a lista" pergunta antes de descartar, bloqueios já terminados saem da lista e o aviso de sucesso de Pedidos some ao trocar o filtro.
+
+**Instalar como app:** cada locadora vira um app com o nome e o logo dela (manifesto e ícones 192 e 512 gerados pelo servidor), e a equipe tem o app "AlugaCar Equipe". O botão "Instalar no celular" fica na tela Ajuda da vitrine e na tela Locadora; no iPhone aparece a explicação de "Adicionar à Tela de Início". Há um service worker mínimo, que não guarda nada em cache e só vale no build de produção.
+
+**Primeiros passos da locadora nova** (só o dono): um cartão no topo de Pedidos com 5 passos (logo, WhatsApp, primeiro carro, fotos e revisão das configurações), com barra de progresso. Some quando os 5 estão feitos, e o dono pode escondê-lo.
+
+**Agenda da frota** (`/equipe/agenda`, dono e atendente): 14 dias a partir de hoje, com "Semana anterior", "Próxima semana" e "Hoje". No computador é uma grade com uma linha por carro; no celular, uma lista por carro. Mostra pedidos (aprovado e retirado cheios, em análise tracejado), bloqueios e a devolução atrasada, que vai até hoje com a etiqueta "Atrasado". Tocar num pedido abre Pedidos já buscando o número. São 3 consultas, sem importar o tamanho da frota. No celular, o acesso é pelo link "Ver a agenda da frota" na tela Frota.
+
+**Adicionais** (seção "Adicionais" na tela Locadora, só o dono): até 10 por locadora, com nome, valor, cobrança por dia ou por aluguel e situação ativo ou inativo. O cliente marca os que quer na revisão do pedido. O total é a soma das diárias, menos o desconto, mais os adicionais: **o desconto por período não vale para os adicionais**. Os adicionais escolhidos ficam gravados no pedido, então mudar o adicional depois não muda pedidos antigos. Aparecem no cartão da equipe, em Meus aluguéis, no comprovante e no contrato (campo `{pedido.adicionais}`). A página do carro na vitrine mostra os disponíveis.
+
+**Vistoria com fotos** (botão "Vistoria" no pedido retirado ou devolvido): até 12 fotos por momento ("Na retirada" e "Na devolução"), com até 5 MB, em JPEG, PNG ou WebP. Fotos da devolução só com o pedido devolvido. A foto da retirada pode ser apagada enquanto o carro está retirado, e a da devolução até 48 horas depois do registro da devolução; depois disso as fotos ficam fixas. O cliente vê as fotos em Meus aluguéis, só para leitura. As fotos não são públicas: precisam do login e seguem o pedido (somem quando o pedido é apagado na exclusão de conta).
+
+**Manutenção e multas** (na página do carro, em Frota): lembretes de troca de óleo, revisão, licenciamento, seguro ou outro, por data e/ou km, com o aviso "vencendo" quando faltam 15 dias ou 500 km. As multas são registradas com data e hora, descrição e valor, e o site acha sozinho o aluguel daquele momento, com o botão "Avisar pelo WhatsApp". O cliente não vê as multas no site. O painel de Pedidos mostra "lembretes vencendo" e "multas pendentes".
+
 ### 📑 Contrato de locação (etapa 3)
 
 O contrato é assinado pelo **gov.br**, sem custo para a locadora. O site gera o PDF e confere o que volta assinado.
@@ -247,7 +263,7 @@ Copie `backend/.env.example` para `backend/.env` (ele está no `.gitignore`) e p
 ### 🗄️ Banco de dados
 Hoje o projeto usa o **PostgreSQL local**, com o perfil `local` (veja "Banco local" abaixo). O **Supabase** fica para quando o produto for vendido; nesse caso basta preencher as variáveis `SUPABASE_DB_*` e subir sem o perfil `local`.
 
-As tabelas são criadas pelas migrações do Flyway em `backend/src/main/resources/db/migration` (V1 a V14, incluindo a V8.1). Os dados de exemplo (V900, em `db/dev`) só entram no perfil `dev`. Não é preciso criar tabelas à mão.
+As tabelas são criadas pelas migrações do Flyway em `backend/src/main/resources/db/migration` (V1 a V19, incluindo a V8.1). Os dados de exemplo (V900, em `db/dev`) só entram no perfil `dev`. Não é preciso criar tabelas à mão.
 
 ### 🧪 Dados de exemplo (perfil dev)
 
@@ -357,8 +373,8 @@ O proxy do Vite usa `xfwd: true`, que manda o IP de quem usa o navegador no `X-F
 | PATCH | `/api/locadora/equipe/{id}/ativo` | dono | Desativar ou reativar atendente (corpo: `ativo`); o dono não pode ser desativado |
 | POST | `/api/locadora/equipe/{id}/senha-provisoria` | dono | Gerar a senha provisória de um atendente (a senha sai só nesta resposta; para o próprio dono dá 400) |
 | POST | `/api/locadora/clientes/{id}/senha-provisoria` | equipe | Gerar a senha provisória do cliente (a senha sai só nesta resposta) |
-| GET | `/api/locadora/pedidos/resumo-do-dia` | equipe | Números do painel do dia (retiradas, devoluções e pedidos esperando resposta) |
-| GET | `/api/locadora/pedidos?status=&dia=retirada\|devolucao&page=` | equipe | Listar pedidos; `status` é uma lista separada por vírgula e `dia` (só os de hoje) vale no lugar dele |
+| GET | `/api/locadora/pedidos/resumo-do-dia` | equipe | Números do painel do dia (retiradas, devoluções, pedidos esperando resposta, lembretes de manutenção vencendo e multas pendentes) |
+| GET | `/api/locadora/pedidos?status=&dia=retirada\|devolucao&numero=&page=` | equipe | Listar pedidos (`numero` busca um pedido só); `status` é uma lista separada por vírgula e `dia` (só os de hoje) vale no lugar dele |
 | GET | `/api/locadora/automoveis/{id}/bloqueios` | equipe | Listar os bloqueios do carro |
 | POST | `/api/locadora/automoveis/{id}/bloqueios` | equipe | Bloquear o carro entre duas datas (`inicio`, `fim`, `motivo`) |
 | DELETE | `/api/locadora/automoveis/{id}/bloqueios/{bloqueioId}` | equipe | Remover um bloqueio |
@@ -368,6 +384,22 @@ O proxy do Vite usa `xfwd: true`, que manda o IP de quem usa o navegador no `X-F
 | PATCH | `/api/locadora/pedidos/{id}/devolucao` | equipe | Registrar a devolução (`devolucaoReal`; `km` e `combustivel` opcionais); calcula os extras |
 | PATCH | `/api/locadora/pedidos/{id}/pagamento` | equipe | Marcar o pedido como pago ou desfazer (corpo: `pago`); 400 se o pedido não está aprovado, retirado nem devolvido |
 | GET | `/api/locadora/relatorio?ano=&mes=` | dono | Relatório do mês: faturamento, aluguéis devolvidos e ocupação por carro |
+| GET | `/api/l/{slug}/manifest.webmanifest` | público | Manifesto do app da locadora |
+| GET | `/api/l/{slug}/icone-{tamanho}.png` | público | Ícone do app da locadora (192 ou 512) |
+| GET | `/api/app/equipe.webmanifest` | público | Manifesto do app da equipe |
+| GET | `/api/app/icone-{tamanho}.png` | público | Ícone do app da equipe (192 ou 512) |
+| GET | `/api/locadora/primeiros-passos` | dono | Os 5 passos da locadora nova e quantos estão feitos |
+| PUT | `/api/locadora/primeiros-passos/oculto` | dono | Esconder o cartão de primeiros passos |
+| GET | `/api/locadora/agenda?inicio=&dias=` | equipe | Agenda da frota; `dias` de 7 a 31, fora disso dá 400 |
+| GET / POST / PUT | `/api/locadora/adicionais[/{id}]` | dono | Listar, criar e alterar adicionais (não se apaga, só se desativa) |
+| GET / POST | `/api/locadora/pedidos/{id}/vistoria` | equipe | Listar e enviar fotos de vistoria (campos `arquivo` e `momento`) |
+| GET / DELETE | `/api/locadora/pedidos/{id}/vistoria/{fotoId}` | equipe | Ver ou apagar uma foto de vistoria (400 depois do prazo) |
+| GET | `/api/cliente/pedidos/{id}/vistoria[/{fotoId}]` | cliente | Ver as fotos da vistoria do próprio pedido |
+| GET / POST | `/api/locadora/automoveis/{id}/manutencao` | equipe | Listar e criar lembretes de manutenção |
+| PATCH | `/api/locadora/automoveis/{id}/manutencao/{lembreteId}/concluir` | equipe | Concluir um lembrete |
+| DELETE | `/api/locadora/automoveis/{id}/manutencao/{lembreteId}` | equipe | Apagar um lembrete |
+| GET / POST | `/api/locadora/automoveis/{id}/multas` | equipe | Listar e registrar multas (data no futuro dá 400) |
+| PATCH | `/api/locadora/automoveis/{id}/multas/{multaId}` | equipe | Mudar a situação da multa |
 
 ---
 
