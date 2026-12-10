@@ -115,3 +115,26 @@ export function avisoDaFrota(resumo) {
   }
   return partes.length === 0 ? null : partes.join(' · ')
 }
+
+// Etiquetas de um carro na lista da Frota (lembretesVencendo e multasPendentes vêm do servidor): ícone e texto,
+// nunca só cor. rotulo é o texto completo, com a quantidade, para o leitor de tela.
+export function etiquetasDoCarro(carro) {
+  const etiquetas = []
+  if (carro.lembretesVencendo > 0) {
+    etiquetas.push({
+      chave: 'manutencao',
+      texto: 'Manutenção vencendo',
+      icone: 'relogio',
+      rotulo: contar(carro.lembretesVencendo, 'lembrete de manutenção vencendo', 'lembretes de manutenção vencendo'),
+    })
+  }
+  if (carro.multasPendentes > 0) {
+    etiquetas.push({
+      chave: 'multa',
+      texto: 'Multa pendente',
+      icone: 'alerta',
+      rotulo: contar(carro.multasPendentes, 'multa pendente', 'multas pendentes'),
+    })
+  }
+  return etiquetas
+}

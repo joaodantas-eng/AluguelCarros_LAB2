@@ -8,6 +8,7 @@ import {
   nomeDoLembrete,
   textoDoPedidoDaMulta,
   textosDoVencimento,
+  etiquetasDoCarro,
 } from './manutencao'
 
 const HOJE = '2026-12-10'
@@ -100,5 +101,24 @@ describe('manutenção', () => {
 
   test('dia local de uma data', () => {
     expect(diaLocal(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05')
+  })
+})
+
+describe('etiquetasDoCarro', () => {
+  test('carro com lembrete vencendo e multa pendente: as duas etiquetas, com ícone e texto', () => {
+    expect(etiquetasDoCarro({ lembretesVencendo: 2, multasPendentes: 1 })).toEqual([
+      { chave: 'manutencao', texto: 'Manutenção vencendo', icone: 'relogio', rotulo: '2 lembretes de manutenção vencendo' },
+      { chave: 'multa', texto: 'Multa pendente', icone: 'alerta', rotulo: '1 multa pendente' },
+    ])
+  })
+
+  test('só uma das duas', () => {
+    expect(etiquetasDoCarro({ lembretesVencendo: 1, multasPendentes: 0 }).map((e) => e.chave)).toEqual(['manutencao'])
+    expect(etiquetasDoCarro({ lembretesVencendo: 0, multasPendentes: 3 }).map((e) => e.rotulo)).toEqual(['3 multas pendentes'])
+  })
+
+  test('sem avisos, ou resposta antiga sem os campos: nenhuma', () => {
+    expect(etiquetasDoCarro({ lembretesVencendo: 0, multasPendentes: 0 })).toEqual([])
+    expect(etiquetasDoCarro({})).toEqual([])
   })
 })

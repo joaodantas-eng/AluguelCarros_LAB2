@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -28,6 +29,7 @@ import br.pucminas.aluguelcarros.model.Automovel;
 import br.pucminas.aluguelcarros.model.DocumentoExigido;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
+import br.pucminas.aluguelcarros.model.SituacaoMulta;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.BloqueioRepository;
@@ -56,11 +58,12 @@ public class AutomovelLocadoraService {
     private final BloqueioRepository bloqueios;
     private final LembreteManutencaoRepository lembretes;
     private final MultaRepository multas;
+    private final ManutencaoService manutencao;
 
     public AutomovelLocadoraService(AutomovelRepository automoveis, LocadoraRepository locadoras,
             PedidoRepository pedidos, FotoAutomovelRepository fotos, MidiaService midia, ContratoService contratos,
             Clock relogio, BloqueioRepository bloqueios, LembreteManutencaoRepository lembretes,
-            MultaRepository multas) {
+            MultaRepository multas, ManutencaoService manutencao) {
         this.automoveis = automoveis;
         this.locadoras = locadoras;
         this.pedidos = pedidos;
@@ -71,6 +74,7 @@ public class AutomovelLocadoraService {
         this.bloqueios = bloqueios;
         this.lembretes = lembretes;
         this.multas = multas;
+        this.manutencao = manutencao;
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +84,11 @@ public class AutomovelLocadoraService {
         // Fotos de todos os carros da página numa consulta só
         Map<Long, List<FotoResponse>> fotosDosCarros = midia.fotosDe(
                 carros.getContent().stream().map(Automovel::getId).toList(), logado.slug());
-        return carros.map(c -> AutomovelLocadoraResponse.de(c, fotosDosCarros.get(c.getId())));
+        // Avisos de manutenção e multas de todos os carros da locadora em consultas agregadas (sem uma por carro)
+        Map<Long, Long> vencendo = manutencao.vencendoPorCarro(logado.locadoraId());
+        Map<Long, Long> pendentes = multasPendentesPorCarro(logado.locadoraId());
+        return carros.map(c -> AutomovelLocadoraResponse.de(c, fotosDosCarros.get(c.getId()),
+                vencendo.getOrDefault(c.getId(), 0L), pendentes.getOrDefault(c.getId(), 0L)));
     }
 
     // Página nunca negativa e tamanho entre 1 e 100
@@ -166,6 +174,12 @@ public class AutomovelLocadoraService {
         return resposta(automoveis.save(carro), logado);
     }
 
+    private Map<Long, Long> multasPendentesPorCarro(Long locadoraId) {
+        return multas.contarPorCarro(locadoraId, SituacaoMulta.PENDENTE).stream()
+                .collect(Collectors.toMap(MultaRepository.ContagemPorCarro::getAutomovelId,
+                        MultaRepository.ContagemPorCarro::getQuantas));
+    }
+
     // Id de outra locadora responde 404, igual a um id que não existe
     private Automovel carroDaLocadora(UsuarioLogado logado, Long id) {
         return automoveis.findByIdAndLocadoraId(id, logado.locadoraId())
@@ -173,7 +187,9 @@ public class AutomovelLocadoraService {
     }
 
     private AutomovelLocadoraResponse resposta(Automovel carro, UsuarioLogado logado) {
-        return AutomovelLocadoraResponse.de(carro, midia.fotosDe(carro.getId(), logado.slug()));
+        return AutomovelLocadoraResponse.de(carro, midia.fotosDe(carro.getId(), logado.slug()),
+                manutencao.vencendoPorCarro(logado.locadoraId()).getOrDefault(carro.getId(), 0L),
+                multas.countByAutomovelIdAndSituacao(carro.getId(), SituacaoMulta.PENDENTE));
     }
 
     private AutomovelLocadoraResponse salvar(Automovel carro, UsuarioLogado logado) {

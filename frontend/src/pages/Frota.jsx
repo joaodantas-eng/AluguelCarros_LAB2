@@ -16,6 +16,7 @@ import FotoCarroEquipe from '../ui/FotoCarroEquipe'
 import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import { formatarPreco } from '../utils/formatar'
+import { etiquetasDoCarro } from '../utils/manutencao'
 
 function nomeDoCarro(carro) {
   return carro.marca + ' ' + carro.modelo + ' ' + carro.ano
@@ -182,6 +183,20 @@ function Frota() {
                         Desativado
                       </span>
                     )}
+                    {etiquetasDoCarro(carro).map((etiqueta) => (
+                      <span
+                        key={etiqueta.chave}
+                        className={
+                          'ac-aluguel-status ' +
+                          (etiqueta.chave === 'multa' ? 'ac-aluguel-status-erro' : 'ac-aluguel-status-espera')
+                        }
+                        title={etiqueta.rotulo}
+                      >
+                        <Icone nome={etiqueta.icone} tamanho={16} />
+                        {etiqueta.texto}
+                        <span className="ac-so-leitor">{': ' + etiqueta.rotulo}</span>
+                      </span>
+                    ))}
                   </div>
                   <b className="ac-frota-nome">{nomeDoCarro(carro)}</b>
                   <span className="ac-frota-dados">

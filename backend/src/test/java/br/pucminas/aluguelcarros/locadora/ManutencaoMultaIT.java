@@ -16,6 +16,8 @@ import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
 
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,9 +55,12 @@ import br.pucminas.aluguelcarros.seguranca.RelogioConfig;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTeste;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTesteConfig;
 import br.pucminas.aluguelcarros.seguranca.TokenService;
+import jakarta.persistence.EntityManagerFactory;
 
 /** Lembretes de manutenção e multas do carro: vencimento, pedido da multa, resumo do dia, isolamento e exclusão. */
-@SpringBootTest
+// Estatísticas ligadas para o teste de consultas da Frota (mesmas propriedades do AgendaIT: o contexto é reaproveitado)
+@SpringBootTest(properties = {"spring.jpa.properties.hibernate.generate_statistics=true",
+        "aluguelcarros.seguranca.cache-locadora-ativa-segundos=3600"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(RelogioDeTesteConfig.class)
@@ -75,6 +80,7 @@ class ManutencaoMultaIT {
     @Autowired PasswordEncoder encoder;
     @Autowired TokenService tokens;
     @Autowired RelogioDeTeste relogio;
+    @Autowired EntityManagerFactory fabrica;
 
     Locadora locadoraA;
     Locadora locadoraB;
@@ -106,7 +112,8 @@ class ManutencaoMultaIT {
     void apagarDados() {
         relogio.voltarAoNormal();
         List<Long> minhas = List.of(locadoraA.getId(), locadoraB.getId());
-        List<Long> carros = List.of(onix.getId(), hb20.getId(), carroDeB.getId());
+        List<Long> carros = automoveis.findAll().stream()
+                .filter(a -> minhas.contains(a.getLocadora().getId())).map(Automovel::getId).toList();
         multas.deleteAll(multas.findAll().stream().filter(m -> carros.contains(m.getAutomovel().getId())).toList());
         lembretes.deleteAll(lembretes.findAll().stream().filter(l -> carros.contains(l.getAutomovel().getId())).toList());
         pedidos.deleteAll(pedidos.findAll().stream().filter(p -> minhas.contains(p.getLocadora().getId())).toList());
@@ -308,6 +315,58 @@ class ManutencaoMultaIT {
             .andExpect(jsonPath("$.multasPendentes").value(1));
     }
 
+    // ---------- frota com etiquetas ----------
+
+    @Test
+    void listaDaFrotaContaLembretesVencendoEMultasPendentesDeCadaCarro() throws Exception {
+        PedidoAluguel p = pedido(hb20, StatusPedido.DEVOLVIDO, "2026-11-01T09:00", "2026-11-03T09:00");
+        p.setKmRetirada(10000);
+        p.setKmDevolucao(10300);
+        pedidos.save(p);
+        criarLembrete(onix, "{\"tipo\":\"REVISAO\",\"dataLimite\":\"2026-12-20\"}");        // vencendo
+        criarLembrete(onix, "{\"tipo\":\"LICENCIAMENTO\",\"dataLimite\":\"2026-12-01\"}");  // vencido
+        criarLembrete(onix, "{\"tipo\":\"SEGURO\",\"dataLimite\":\"2027-03-01\"}");         // não
+        criarLembrete(hb20, "{\"tipo\":\"TROCA_OLEO\",\"kmLimite\":10800}");               // vencendo por km
+        Long concluido = criarLembrete(hb20, "{\"tipo\":\"OUTRO\",\"dataLimite\":\"2026-12-01\"}");
+        mvc.perform(comToken(patch(rotaManutencao(hb20) + "/" + concluido + "/concluir"), tokenDono));
+        criarMulta(hb20, "2026-12-09T10:00");
+        criarMulta(hb20, "2026-12-09T11:00");
+        Long paga = criarMulta(onix, "2026-12-09T12:00");
+        mvc.perform(comToken(patch(rotaMultas(onix) + "/" + paga), tokenDono)
+                .content("{\"situacao\":\"PAGA_PELA_LOCADORA\"}"));
+        // Outra locadora não conta
+        criarLembreteB("{\"tipo\":\"REVISAO\",\"dataLimite\":\"2026-12-11\"}");
+
+        mvc.perform(comToken(get("/api/locadora/automoveis"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].id").value(onix.getId()))
+            .andExpect(jsonPath("$.content[0].lembretesVencendo").value(2))
+            .andExpect(jsonPath("$.content[0].multasPendentes").value(0))
+            .andExpect(jsonPath("$.content[1].id").value(hb20.getId()))
+            .andExpect(jsonPath("$.content[1].lembretesVencendo").value(1))
+            .andExpect(jsonPath("$.content[1].multasPendentes").value(2));
+        mvc.perform(comToken(get("/api/locadora/automoveis/" + hb20.getId()), tokenDono))
+            .andExpect(jsonPath("$.lembretesVencendo").value(1))
+            .andExpect(jsonPath("$.multasPendentes").value(2));
+    }
+
+    @Test
+    void listaDaFrotaNaoFazUmaConsultaPorCarro() throws Exception {
+        criarLembrete(onix, "{\"tipo\":\"REVISAO\",\"kmLimite\":5000}");
+        criarMulta(onix, "2026-12-09T10:00");
+        long comDois = comandosDe(get("/api/locadora/automoveis"));
+
+        for (int i = 3; i <= 8; i++) {
+            Automovel extra = automoveis.save(carro(locadoraA, "MXA" + i + "A1" + i, i));
+            criarLembrete(extra, "{\"tipo\":\"REVISAO\",\"dataLimite\":\"2026-12-12\"}");
+            criarLembrete(extra, "{\"tipo\":\"TROCA_OLEO\",\"kmLimite\":5000}");
+            criarMulta(extra, "2026-12-09T10:00");
+        }
+        long comOito = comandosDe(get("/api/locadora/automoveis"));
+
+        assertThat(comOito).isEqualTo(comDois);
+    }
+
     // ---------- isolamento ----------
 
     @Test
@@ -404,6 +463,13 @@ class ManutencaoMultaIT {
     }
 
     // ---------- apoio ----------
+
+    private long comandosDe(MockHttpServletRequestBuilder requisicao) throws Exception {
+        Statistics estatisticas = fabrica.unwrap(SessionFactory.class).getStatistics();
+        estatisticas.clear();
+        mvc.perform(comToken(requisicao, tokenDono)).andExpect(status().isOk());
+        return estatisticas.getPrepareStatementCount();
+    }
 
     private Long pedidoDaMulta(Long multaId) {
         return jdbc.queryForObject("select pedido_id from multas where id = ?", Long.class, multaId);

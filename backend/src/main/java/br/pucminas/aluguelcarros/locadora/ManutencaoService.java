@@ -93,17 +93,24 @@ public class ManutencaoService {
         lembretes.delete(lembreteDoCarro(logado, automovelId, lembreteId));
     }
 
-    /**
-     * Resumo do dia: quantos lembretes abertos dos carros ativos da locadora estão vencendo. Duas consultas
-     * (os lembretes que podem vencer e o km atual de todos os carros), sem uma por carro.
-     */
+    /** Resumo do dia: quantos lembretes abertos dos carros ativos da locadora estão vencendo. */
     @Transactional(readOnly = true)
     public long contarVencendo(Long locadoraId) {
+        return vencendoPorCarro(locadoraId).values().stream().mapToLong(Long::longValue).sum();
+    }
+
+    /**
+     * Quantos lembretes abertos estão vencendo em cada carro ativo da locadora (carro sem nenhum fica fora do mapa).
+     * Duas consultas (os lembretes que podem vencer e o km atual de todos os carros), sem uma por carro. A mesma
+     * conta do resumo do dia, para a Frota mostrar qual carro tem o aviso.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Long> vencendoPorCarro(Long locadoraId) {
         LocalDate hoje = LocalDate.now(relogio);
         List<LembreteManutencaoRepository.LembreteAberto> abertos = lembretes.abertosQuePodemVencer(locadoraId,
                 hoje.plusDays(VencimentoManutencao.DIAS_DE_AVISO));
         if (abertos.isEmpty()) {
-            return 0;
+            return Map.of();
         }
         boolean precisaDoKm = abertos.stream().anyMatch(l -> l.getKmLimite() != null);
         Map<Long, Integer> kmPorCarro = !precisaDoKm ? Map.of()
@@ -112,7 +119,8 @@ public class ManutencaoService {
         return abertos.stream()
                 .filter(l -> VencimentoManutencao.vencendo(l.getDataLimite(), l.getKmLimite(), hoje,
                         kmPorCarro.get(l.getAutomovelId())))
-                .count();
+                .collect(Collectors.groupingBy(LembreteManutencaoRepository.LembreteAberto::getAutomovelId,
+                        Collectors.counting()));
     }
 
     private Integer kmAtual(Long automovelId) {
