@@ -240,7 +240,7 @@ class VistoriaIT {
     // ---------- apagar ----------
 
     @Test
-    void fotoDaRetiradaSoPodeSerApagadaComOPedidoRetirado() throws Exception {
+    void fotoDaRetiradaPodeSerApagadaComOPedidoRetiradoOuAte48HorasDepoisDaDevolucao() throws Exception {
         PedidoAluguel p = pedidos.save(pedido(ana, StatusPedido.RETIRADO));
         long primeira = enviarEPegarId(p, "RETIRADA");
         long segunda = enviarEPegarId(p, "RETIRADA");
@@ -252,15 +252,40 @@ class VistoriaIT {
         assertThat(fotos.findById(segunda).orElseThrow().getOrdem()).isZero();
         assertThat(fotos.findById(terceira).orElseThrow().getOrdem()).isEqualTo(1);
 
+        // Devolvido há 1 hora: ainda dentro das 48 horas do registro
         PedidoAluguel atualizado = pedidos.findById(p.getId()).orElseThrow();
         devolvido(atualizado, AGORA.minusHours(1));
         atualizado.setStatus(StatusPedido.DEVOLVIDO);
         pedidos.save(atualizado);
+        mvc.perform(comToken(delete(rotaEquipe(p) + "/" + segunda), tokenDono)).andExpect(status().isNoContent());
 
-        mvc.perform(comToken(delete(rotaEquipe(p) + "/" + segunda), tokenDono))
+        // Passadas as 48 horas, fixa
+        avancarPara(AGORA.plusHours(47).plusSeconds(1));
+        mvc.perform(comToken(delete(rotaEquipe(p) + "/" + terceira), tokenDono))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value(FIXA));
-        assertThat(fotos.findById(segunda)).isPresent();
+        assertThat(fotos.findById(terceira)).isPresent();
+    }
+
+    @Test
+    void fotoDaRetiradaEnviadaDepoisDaDevolucaoAindaPodeSerApagadaNoPrazo() throws Exception {
+        PedidoAluguel p = pedidos.save(devolvido(pedido(ana, StatusPedido.DEVOLVIDO), AGORA.minusHours(2)));
+        long foto = enviarEPegarId(p, "RETIRADA");
+
+        mvc.perform(comToken(delete(rotaEquipe(p) + "/" + foto), tokenDono)).andExpect(status().isNoContent());
+        assertThat(fotos.findById(foto)).isEmpty();
+    }
+
+    @Test
+    void fotoDaRetiradaDePedidoDevolvidoSemHoraDoRegistroEFixa() throws Exception {
+        PedidoAluguel antigo = pedido(ana, StatusPedido.DEVOLVIDO);
+        antigo.setDevolucaoReal(AGORA.minusHours(1));
+        PedidoAluguel p = pedidos.save(antigo);
+        long foto = enviarEPegarId(p, "RETIRADA");
+
+        mvc.perform(comToken(delete(rotaEquipe(p) + "/" + foto), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value(FIXA));
     }
 
     @Test

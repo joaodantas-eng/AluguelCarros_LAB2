@@ -25,8 +25,14 @@ describe('podeApagarFoto', () => {
     expect(podeApagarFoto(daRetirada, retirado, agora)).toBe(true)
   })
 
-  it('a da retirada fica fixa depois da devolução', () => {
-    expect(podeApagarFoto(daRetirada, devolvido, agora)).toBe(false)
+  it('a da retirada também pode até 48 horas depois de registrada a devolução, o próprio limite incluído', () => {
+    expect(podeApagarFoto(daRetirada, devolvido, agora)).toBe(true)
+    expect(podeApagarFoto(daRetirada, devolvido, new Date(2026, 11, 12, 10, 0))).toBe(true)
+    expect(podeApagarFoto(daRetirada, devolvido, new Date(2026, 11, 12, 10, 1))).toBe(false)
+  })
+
+  it('a da retirada de pedido devolvido sem a hora do registro fica fixa', () => {
+    expect(podeApagarFoto(daRetirada, { ...devolvido, apagarDevolucaoAte: null }, agora)).toBe(false)
   })
 
   it('a da devolução pode até 48 horas depois da devolução, o próprio limite incluído', () => {
@@ -42,15 +48,15 @@ describe('podeApagarFoto', () => {
 })
 
 describe('textoDoPrazo', () => {
-  it('retirado: as fotos da retirada podem ser apagadas até registrar a devolução', () => {
+  it('retirado: as fotos da retirada podem ser apagadas até 48 horas depois de registrar a devolução', () => {
     expect(textoDoPrazo(retirado, new Date(2026, 11, 11, 9, 0))).toBe(
-      'As fotos da retirada podem ser apagadas até a devolução ser registrada.',
+      'As fotos da retirada podem ser apagadas até 48 horas depois de registrada a devolução.',
     )
   })
 
   it('devolvido dentro do prazo: diz até quando', () => {
     expect(textoDoPrazo(devolvido, new Date(2026, 11, 11, 9, 0))).toBe(
-      'As fotos da devolução podem ser apagadas até Sáb, 12 dez · 10h. Depois disso a vistoria fica fixa.',
+      'As fotos da retirada e da devolução podem ser apagadas até Sáb, 12 dez · 10h. Depois disso a vistoria fica fixa.',
     )
   })
 

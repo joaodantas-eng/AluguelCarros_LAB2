@@ -20,10 +20,11 @@ export function podeEnviarNoMomento(momento, status) {
   return temVistoria(status)
 }
 
-// A da retirada pode ser apagada enquanto o carro está retirado; a da devolução, até 48 horas depois de
-// registrada a devolução (apagarDevolucaoAte, que vem do servidor; o próprio instante do limite ainda vale)
+// A da retirada pode ser apagada enquanto o carro está retirado; depois da devolução, ela e a da devolução
+// podem até 48 horas depois de registrada a devolução (apagarDevolucaoAte, que vem do servidor; o próprio
+// instante do limite ainda vale). Sem esse limite, a vistoria já está fixa.
 export function podeApagarFoto(foto, vistoria, agora) {
-  if (foto.momento === 'RETIRADA') return vistoria.status === 'RETIRADO'
+  if (foto.momento === 'RETIRADA' && vistoria.status === 'RETIRADO') return true
   const limite = lerData(vistoria.apagarDevolucaoAte)
   return vistoria.status === 'DEVOLVIDO' && Boolean(limite) && agora <= limite
 }
@@ -31,11 +32,11 @@ export function podeApagarFoto(foto, vistoria, agora) {
 // Explica até quando as fotos podem ser apagadas
 export function textoDoPrazo(vistoria, agora) {
   if (vistoria.status === 'RETIRADO') {
-    return 'As fotos da retirada podem ser apagadas até a devolução ser registrada.'
+    return 'As fotos da retirada podem ser apagadas até 48 horas depois de registrada a devolução.'
   }
   const limite = lerData(vistoria.apagarDevolucaoAte)
   if (vistoria.status === 'DEVOLVIDO' && limite && agora <= limite) {
-    return 'As fotos da devolução podem ser apagadas até ' + rotuloData(limite) + '. Depois disso a vistoria fica fixa.'
+    return 'As fotos da retirada e da devolução podem ser apagadas até ' + rotuloData(limite) + '. Depois disso a vistoria fica fixa.'
   }
   return 'A vistoria está fechada: as fotos não podem mais ser apagadas.'
 }

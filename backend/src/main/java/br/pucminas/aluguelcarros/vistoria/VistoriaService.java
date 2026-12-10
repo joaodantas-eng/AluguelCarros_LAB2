@@ -109,14 +109,15 @@ public class VistoriaService {
     }
 
     /**
-     * A foto da retirada pode ser apagada enquanto o carro está RETIRADO; a da devolução, até 48 horas depois de
-     * registrada a devolução no sistema (o próprio instante do limite ainda vale). Depois disso a vistoria fica fixa.
-     * O prazo não conta da devolução real, que é digitada e pode ser corrigida pelo dono: corrigir não reabre nada.
-     * Pedido devolvido antes de existir a hora do registro já tem a vistoria fixa.
+     * A foto da retirada pode ser apagada enquanto o carro está RETIRADO; depois da devolução, ela e a da devolução
+     * podem ser apagadas até 48 horas depois de registrada a devolução no sistema (o próprio instante do limite ainda
+     * vale). Depois disso a vistoria fica fixa. O prazo não conta da devolução real, que é digitada e pode ser
+     * corrigida pelo dono: corrigir não reabre nada. Pedido devolvido antes de existir a hora do registro já tem a
+     * vistoria fixa.
      */
     static boolean podeApagar(PedidoAluguel pedido, MomentoVistoria momento, LocalDateTime agora) {
-        if (momento == MomentoVistoria.RETIRADA) {
-            return pedido.getStatus() == StatusPedido.RETIRADO;
+        if (momento == MomentoVistoria.RETIRADA && pedido.getStatus() == StatusPedido.RETIRADO) {
+            return true;
         }
         LocalDateTime limite = limiteDevolucao(pedido);
         return pedido.getStatus() == StatusPedido.DEVOLVIDO && limite != null && !agora.isAfter(limite);
