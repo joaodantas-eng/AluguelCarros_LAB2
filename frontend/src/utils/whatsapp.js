@@ -49,10 +49,13 @@ export function mensagemLembrete(pedido, locadora) {
   )
 }
 
-// Mensagem do botão "Avisar pelo WhatsApp" de uma multa ligada a um pedido (o cliente não vê as multas no site)
+// Mensagem do botão "Avisar pelo WhatsApp" de uma multa ligada a um pedido (o cliente não vê as multas no site).
+// Sem o nome da locadora (configurações ainda carregando), a mensagem sai sem o "Aqui é da ...".
 export function mensagemMulta(multa, locadora) {
+  const nome = String(locadora?.nome || '').trim()
   return (
-    'Olá, ' + primeiroNome(multa.clienteNome) + '! Aqui é da ' + locadora.nome + '. Chegou uma multa do período ' +
+    'Olá, ' + primeiroNome(multa.clienteNome) + '! ' + (nome ? 'Aqui é da ' + nome + '. ' : '') +
+    'Chegou uma multa do período ' +
     'em que o carro estava com você (pedido nº ' + multa.pedidoId + '): ' + multa.descricao + ', em ' +
     formatarDataHora(multa.dataInfracao) + ', no valor de ' + formatarPreco(multa.valor) + '. ' +
     'Podemos combinar o pagamento por aqui?'

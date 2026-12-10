@@ -88,4 +88,21 @@ describe('whatsapp', () => {
         'Podemos combinar o pagamento por aqui?',
     )
   })
+
+  test('mensagem da multa sem o nome da locadora (configurações ainda carregando) omite o "Aqui é da"', () => {
+    const multa = {
+      clienteNome: 'Ana Souza',
+      pedidoId: 42,
+      descricao: 'Radar',
+      dataInfracao: '2026-12-09T14:30',
+      valor: 100,
+    }
+    const esperado =
+      'Olá, Ana! Chegou uma multa do período em que o carro estava com você (pedido nº 42): Radar, em ' +
+      '09/12/2026 às 14:30, no valor de R$\u00a0100. Podemos combinar o pagamento por aqui?'
+    expect(mensagemMulta(multa, { nome: '' })).toBe(esperado)
+    expect(mensagemMulta(multa, { nome: '   ' })).toBe(esperado)
+    expect(mensagemMulta(multa, undefined)).toBe(esperado)
+    expect(mensagemMulta(multa, null)).toBe(esperado)
+  })
 })

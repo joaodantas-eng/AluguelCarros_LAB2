@@ -129,7 +129,7 @@ function MultasDoCarro({ automovelId }) {
                       como="a"
                       variante="secundario"
                       className="ac-botao-compacto"
-                      href={linkWhatsApp(m.clienteCelular, mensagemMulta(m, configuracoes || { nome: '' }))}
+                      href={linkWhatsApp(m.clienteCelular, mensagemMulta(m, configuracoes))}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
