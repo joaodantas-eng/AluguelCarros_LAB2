@@ -453,6 +453,12 @@ export function ordenarFotos(automovelId, ids) {
   return requisicao('/locadora/automoveis/' + automovelId + '/fotos/ordem', 'PUT', { ids })
 }
 
+// Bytes da foto do carro para as telas da equipe, com o token (Blob). Ao contrário da rota pública da vitrine,
+// mostra também a foto de carro desativado.
+export function fotoDoCarroDaEquipe(automovelId, fotoId) {
+  return requisicaoArquivo('/locadora/automoveis/' + automovelId + '/fotos/' + fotoId)
+}
+
 export function apagarFoto(automovelId, fotoId) {
   return requisicao('/locadora/automoveis/' + automovelId + '/fotos/' + fotoId, 'DELETE')
 }

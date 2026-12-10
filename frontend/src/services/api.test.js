@@ -5,6 +5,7 @@ import {
   enviarFotoVistoria,
   fotoDaMinhaVistoria,
   fotoDaVistoria,
+  fotoDoCarroDaEquipe,
   minhaVistoria,
   trocarSenhaDaConta,
   sair,
@@ -144,6 +145,14 @@ describe('vistoria', () => {
     expect(doCliente).toBeInstanceOf(Blob)
     expect(chamadas.map((c) => c.url)).toEqual(['/api/locadora/pedidos/7/vistoria/3', '/api/cliente/pedidos/7/vistoria/3'])
     expect(chamadas.every((c) => c.opcoes.headers.Authorization === 'Bearer tk')).toBe(true)
+  })
+
+  test('a foto do carro na equipe vem como Blob, com o token, pela rota da locadora', async () => {
+    const foto = await fotoDoCarroDaEquipe(12, 40)
+    expect(foto).toBeInstanceOf(Blob)
+    expect(chamadas[0].url).toBe('/api/locadora/automoveis/12/fotos/40')
+    expect(chamadas[0].opcoes.method).toBe('GET')
+    expect(chamadas[0].opcoes.headers.Authorization).toBe('Bearer tk')
   })
 
   test('listar e apagar usam as rotas certas', async () => {

@@ -85,6 +85,17 @@ public class MidiaService {
 
     // ---------- fotos: equipe ----------
 
+    /**
+     * Bytes da foto para as telas da equipe (com token). Vale para carro desativado, que a vitrine não mostra;
+     * foto de outro carro ou de outra locadora é 404.
+     */
+    @Transactional(readOnly = true)
+    public ArquivoDeImagem fotoDaEquipe(Long locadoraId, Long automovelId, Long fotoId) {
+        return fotos.findByIdAndAutomovelIdAndAutomovelLocadoraId(fotoId, automovelId, locadoraId)
+                .map(f -> new ArquivoDeImagem(f.getTipo(), f.getBytes()))
+                .orElseThrow(() -> new NaoEncontradoException("Foto não encontrada"));
+    }
+
     @Transactional
     public FotoResponse adicionarFoto(Long locadoraId, Long automovelId, MultipartFile arquivo) {
         Automovel carro = carroTravado(locadoraId, automovelId);

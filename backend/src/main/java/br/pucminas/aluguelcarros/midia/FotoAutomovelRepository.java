@@ -23,6 +23,9 @@ public interface FotoAutomovelRepository extends JpaRepository<FotoAutomovel, Lo
     Optional<FotoAutomovel> findByIdAndAutomovelLocadoraSlugAndAutomovelAtivoTrueAndAutomovelLocadoraAtivaTrue(
             Long id, String slug);
 
+    // Para a equipe: a foto tem de ser do carro pedido e o carro, da locadora do token. Carro desativado também vale.
+    Optional<FotoAutomovel> findByIdAndAutomovelIdAndAutomovelLocadoraId(Long id, Long automovelId, Long locadoraId);
+
     @Query("""
             select f.id as id, f.automovel.id as automovelId, f.ordem as ordem
               from FotoAutomovel f

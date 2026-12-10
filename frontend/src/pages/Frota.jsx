@@ -12,7 +12,7 @@ import Confirmar from '../equipe/Confirmar'
 import Paginacao from '../equipe/Paginacao'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
-import FotoCarro from '../ui/FotoCarro'
+import FotoCarroEquipe from '../ui/FotoCarroEquipe'
 import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import { formatarPreco } from '../utils/formatar'
@@ -165,8 +165,9 @@ function Frota() {
             {carros.map((carro) => (
               <li className={'ac-frota-item' + (carro.ativo ? '' : ' ac-frota-desativado')} key={carro.id}>
                 <div className="ac-frota-capa">
-                  <FotoCarro
-                    url={carro.fotos && carro.fotos[0] ? carro.fotos[0].url : null}
+                  <FotoCarroEquipe
+                    automovelId={carro.id}
+                    fotoId={carro.fotos && carro.fotos[0] ? carro.fotos[0].id : null}
                     categoria={carro.categoria}
                     nome={nomeDoCarro(carro)}
                     aviso={false}

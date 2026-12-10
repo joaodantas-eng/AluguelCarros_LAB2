@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { apagarFoto, enviarFoto, ordenarFotos } from '../services/api'
 import Aviso from '../ui/Aviso'
-import FotoCarro from '../ui/FotoCarro'
+import FotoCarroEquipe from '../ui/FotoCarroEquipe'
 import Icone from '../ui/Icone'
 import { reduzirImagem } from '../utils/reduzirImagem'
 import { erroDoArquivo, MAXIMO_FOTOS, moverFoto, TIPOS_DE_IMAGEM } from '../utils/frota'
@@ -116,7 +116,13 @@ function FotosDoCarro({ automovelId, fotosIniciais = [], categoria, nome }) {
           {fotos.map((foto, indice) => (
             <li className="ac-foto-item" key={foto.id}>
               <div className="ac-foto-item-imagem">
-                <FotoCarro url={foto.url} categoria={categoria} nome={'Foto ' + (indice + 1) + ' de ' + nome} aviso={false} />
+                <FotoCarroEquipe
+                  automovelId={automovelId}
+                  fotoId={foto.id}
+                  categoria={categoria}
+                  nome={'Foto ' + (indice + 1) + ' de ' + nome}
+                  aviso={false}
+                />
                 {indice === 0 && <span className="ac-foto-capa">Capa</span>}
               </div>
               <div className="ac-foto-item-acoes">

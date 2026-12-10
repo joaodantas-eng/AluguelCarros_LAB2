@@ -292,6 +292,43 @@ class MidiaIT {
     }
 
     @Test
+    void equipeVeFotoDeCarroDesativadoPelaRotaComToken() throws Exception {
+        byte[] png = png();
+        String corpo = mvc.perform(enviarFoto(onix.getId(), "carro.png", png, tokenDono))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long foto = json.readTree(corpo).get("id").asLong();
+        onix.setAtivo(false);
+        automoveis.save(onix);
+        String rota = "/api/locadora/automoveis/" + onix.getId() + "/fotos/" + foto;
+
+        mvc.perform(comToken(get(rota), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("image/png"))
+            .andExpect(header().string("Cache-Control", startsWith("private")))
+            .andExpect(content().bytes(png));
+        // Sem token não entra; a vitrine continua sem mostrar a foto do carro desativado
+        mvc.perform(get(rota)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/l/midia-a/fotos/" + foto)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void fotoPelaRotaDaEquipeDeOutraLocadoraOuDeOutroCarroDa404() throws Exception {
+        long fotoDeA = enviar(onix.getId(), tokenDono);
+        long fotoDeB = enviar(carroDeB.getId(), tokenDonoB);
+
+        mvc.perform(comToken(get("/api/locadora/automoveis/" + carroDeB.getId() + "/fotos/" + fotoDeB), tokenDono))
+            .andExpect(status().isNotFound());
+        mvc.perform(comToken(get("/api/locadora/automoveis/" + onix.getId() + "/fotos/" + fotoDeB), tokenDono))
+            .andExpect(status().isNotFound());
+        mvc.perform(comToken(get("/api/locadora/automoveis/" + argo.getId() + "/fotos/" + fotoDeA), tokenDono))
+            .andExpect(status().isNotFound());
+        mvc.perform(comToken(get("/api/locadora/automoveis/" + onix.getId() + "/fotos/" + fotoDeA), tokenDonoB))
+            .andExpect(status().isNotFound());
+        mvc.perform(comToken(get("/api/locadora/automoveis/" + onix.getId() + "/fotos/" + fotoDeA), tokenDono))
+            .andExpect(status().isOk());
+    }
+
+    @Test
     void equipeNaoMexeEmFotoDeCarroDeOutraLocadora() throws Exception {
         long fotoDeA = enviar(onix.getId(), tokenDono);
         long fotoDeB = enviar(carroDeB.getId(), tokenDonoB);
