@@ -74,6 +74,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
   const [logoOcupado, setLogoOcupado] = useState(false)
   const [erroLogo, setErroLogo] = useState('')
   const [removendoLogo, setRemovendoLogo] = useState(false)
+  const [adicionais, setAdicionais] = useState([])
 
   useEffect(() => {
     let ativo = true
@@ -101,6 +102,8 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
   }
 
   const corEscolhida = cores.find((c) => c.codigo === dados.cor)
+  // O modelo é o padrão do site só enquanto o texto é o mesmo que veio do servidor como padrão
+  const modeloPadrao = configuracoes.modeloContratoPadrao && dados.modeloContrato === configuracoes.modeloContrato
 
   async function salvar(evento) {
     evento.preventDefault()
@@ -426,7 +429,13 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
           />
         </section>
 
-        <ContratoDaLocadora exigir={dados.exigirContrato} modelo={dados.modeloContrato} aoMudar={alterar} />
+        <ContratoDaLocadora
+          exigir={dados.exigirContrato}
+          modelo={dados.modeloContrato}
+          padrao={modeloPadrao}
+          adicionais={adicionais}
+          aoMudar={alterar}
+        />
 
         {erro && (
           <Aviso tom="atencao" icone="alerta" titulo="Não deu para salvar." role="alert">
@@ -453,7 +462,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
         </p>
       </form>
 
-      <AdicionaisDaLocadora />
+      <AdicionaisDaLocadora aoMudarLista={setAdicionais} />
 
       {removendoLogo && (
         <Confirmar

@@ -118,6 +118,15 @@ export function preencherPrevia(texto, exemplo) {
   })
 }
 
+// Modelo próprio (não o padrão) que não cita {pedido.adicionais}, com algum adicional ativo: o total do contrato
+// inclui os adicionais, mas o texto não diz quais são. Devolve o aviso, ou null.
+export function avisoContratoSemAdicionais({ modelo, padrao, adicionais }) {
+  if (padrao) return null
+  if (String(modelo || '').includes('{pedido.adicionais}')) return null
+  if (!(adicionais || []).some((a) => a.ativo)) return null
+  return 'Seu contrato não cita os adicionais. Insira o campo {pedido.adicionais} para o total fechar no papel.'
+}
+
 const ROTULOS_EQUIPE = {
   AGUARDANDO_CLIENTE: { texto: 'Aguardando o cliente', tom: 'espera' },
   ASSINADO_CLIENTE: { texto: 'Assinado pelo cliente — falta a locadora', tom: 'atencao' },

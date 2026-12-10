@@ -298,6 +298,7 @@ O Claude escolheu estas, com a delegação do dono. Cada uma pode ser trocada se
 - **Agenda com pedido em análise:** o pedido ainda em análise aparece tracejado, com o texto "em análise", junto dos aprovados.
 - **Entrega no endereço como adicional simples:** é um adicional como os outros, com um valor. O site não pede o endereço da entrega.
 - **Foto da retirada enviada com o pedido já devolvido:** fica fixa na hora, sem poder apagar.
+- **Contrato próprio sem os adicionais:** o site não recusa um contrato próprio que não cite `{pedido.adicionais}`. A tela Locadora só avisa, quando há adicional ativo, que o total do contrato inclui adicionais que o texto não diz quais são.
 - **Nome do app da equipe:** o nome curto, que aparece no ícone do celular, sai "AlugaCar Equ", cortado em 12 letras. Se não agradar, é só trocar o nome curto.
 
 ## Pendências da terceira leva

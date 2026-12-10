@@ -3,14 +3,17 @@ import { contratoPadrao } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo, { CaixaMarcar } from '../ui/Campo'
-import { CAMPOS_CONTRATO, EXEMPLO_PREVIA, LIMITE_MODELO, preencherPrevia } from '../utils/contrato'
+import { avisoContratoSemAdicionais, CAMPOS_CONTRATO, EXEMPLO_PREVIA, LIMITE_MODELO, preencherPrevia } from '../utils/contrato'
 
 // Seção "Contrato" da tela da locadora (só o dono): exigir o contrato, o texto do modelo, os campos
 // {...} que o site preenche e a prévia com dados de exemplo. Tudo é salvo junto no "Salvar" do formulário.
-function ContratoDaLocadora({ exigir, modelo, aoMudar }) {
+// padrao: o texto é o contrato padrão do site; adicionais: a lista da seção Adicionais (para o aviso de que o
+// modelo próprio não cita os adicionais).
+function ContratoDaLocadora({ exigir, modelo, padrao = false, adicionais = [], aoMudar }) {
   const caixa = useRef(null)
   const [erro, setErro] = useState('')
   const [buscando, setBuscando] = useState(false)
+  const semAdicionais = avisoContratoSemAdicionais({ modelo, padrao, adicionais })
 
   // Põe o {campo} onde está o cursor (ou no lugar do trecho selecionado) e devolve o foco à caixa
   function inserirCampo(campo) {
@@ -80,6 +83,12 @@ function ContratoDaLocadora({ exigir, modelo, aoMudar }) {
           </ul>
         </div>
       </div>
+
+      {semAdicionais && (
+        <Aviso tom="atencao" icone="alerta" titulo="Os adicionais ficaram fora do contrato.">
+          {semAdicionais}
+        </Aviso>
+      )}
 
       <div className="ac-equipe-acoes">
         <Botao variante="secundario" className="ac-botao-compacto" disabled={buscando} onClick={voltarAoPadrao}>

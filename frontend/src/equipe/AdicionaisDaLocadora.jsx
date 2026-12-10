@@ -101,8 +101,8 @@ function FormularioAdicional({ idBase, inicial, rotuloSalvar, aoSalvar, aoCancel
 
 // Seção "Adicionais" da tela Locadora (só o dono): até 10 adicionais que o cliente marca na revisão do pedido.
 // Cada mudança é salva na hora, sem o "Salvar" do formulário de cima. Não há exclusão: o adicional é desativado,
-// e os pedidos já feitos guardam o adicional como era.
-function AdicionaisDaLocadora() {
+// e os pedidos já feitos guardam o adicional como era. aoMudarLista(lista) avisa a tela de cada mudança na lista.
+function AdicionaisDaLocadora({ aoMudarLista }) {
   const [adicionais, setAdicionais] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
@@ -119,6 +119,10 @@ function AdicionaisDaLocadora() {
       ativo = false
     }
   }, [])
+
+  useEffect(() => {
+    if (aoMudarLista) aoMudarLista(adicionais)
+  }, [adicionais, aoMudarLista])
 
   function trocar(salvo) {
     setAdicionais((atuais) => atuais.map((a) => (a.id === salvo.id ? salvo : a)))

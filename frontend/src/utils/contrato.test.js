@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   AVISO_CONFERIDO_POR_CODIGO,
   avisoConferenciaEquipe,
+  avisoContratoSemAdicionais,
   CAMPOS_CONTRATO,
   EXEMPLO_PREVIA,
   chaveContrato,
@@ -226,5 +227,29 @@ describe('avisoConferenciaEquipe', () => {
     for (const situacao of ['AGUARDANDO_CLIENTE', 'ASSINADO_BALCAO', null]) {
       expect(avisoConferenciaEquipe({ situacaoContrato: situacao, contratoConferidoPorCodigo: true })).toBeNull()
     }
+  })
+})
+
+describe('avisoContratoSemAdicionais', () => {
+  const ativos = [{ id: 1, ativo: true }, { id: 2, ativo: false }]
+  const AVISO = 'Seu contrato não cita os adicionais. Insira o campo {pedido.adicionais} para o total fechar no papel.'
+
+  test('modelo próprio sem o campo e com adicional ativo: avisa', () => {
+    expect(avisoContratoSemAdicionais({ modelo: 'Total: {pedido.total}', padrao: false, adicionais: ativos })).toBe(AVISO)
+  })
+
+  test('modelo próprio com o campo: nada', () => {
+    const modelo = 'Adicionais: {pedido.adicionais}. Total: {pedido.total}'
+    expect(avisoContratoSemAdicionais({ modelo, padrao: false, adicionais: ativos })).toBeNull()
+  })
+
+  test('sem adicional ativo (nenhum, ou só desativados): nada', () => {
+    expect(avisoContratoSemAdicionais({ modelo: 'Total', padrao: false, adicionais: [] })).toBeNull()
+    expect(avisoContratoSemAdicionais({ modelo: 'Total', padrao: false, adicionais: [{ id: 2, ativo: false }] })).toBeNull()
+    expect(avisoContratoSemAdicionais({ modelo: 'Total', padrao: false, adicionais: undefined })).toBeNull()
+  })
+
+  test('modelo padrão: nada', () => {
+    expect(avisoContratoSemAdicionais({ modelo: 'Total', padrao: true, adicionais: ativos })).toBeNull()
   })
 })
