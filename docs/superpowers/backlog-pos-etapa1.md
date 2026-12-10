@@ -300,6 +300,8 @@ O Claude escolheu estas, com a delegação do dono. Cada uma pode ser trocada se
 - **Foto da retirada enviada com o pedido já devolvido:** segue a janela da devolução, e pode ser apagada até 48 horas depois do registro da devolução. Sem a hora do registro (pedido antigo), fica fixa.
 - **Carro com multas não é excluído:** multa de qualquer situação conta como histórico, igual a um pedido. Ao excluir, o carro só é desativado, com o mesmo aviso de quem já teve pedidos. Os lembretes de manutenção vão junto quando o carro é excluído de vez.
 - **Contrato próprio sem os adicionais:** o site não recusa um contrato próprio que não cite `{pedido.adicionais}`. A tela Locadora só avisa, quando há adicional ativo, que o total do contrato inclui adicionais que o texto não diz quais são.
+- **Cliente que exclui a conta leva as fotos da vistoria:** um pedido devolvido sem contrato assinado é apagado com a conta, e as fotos da vistoria vão junto. As multas desse pedido ficam guardadas, sem o cliente. Segue a regra de que a exclusão apaga tudo menos os contratos completos. Se a locadora precisar guardar a prova de dano, a regra tem de mudar.
+- **Km digitado errado:** o km atual do carro é o maior km já anotado num pedido. Um erro de digitação (por exemplo, 999999) deixa os lembretes por km sempre como "vencendo" até o pedido ser corrigido.
 - **Nome do app da equipe:** o nome curto, que aparece no ícone do celular, sai "AlugaCar Equ", cortado em 12 letras. Se não agradar, é só trocar o nome curto.
 
 ## Pendências da terceira leva
