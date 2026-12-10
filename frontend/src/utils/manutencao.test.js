@@ -79,6 +79,13 @@ describe('manutenção', () => {
     })
   })
 
+  test('corpo da multa: aceita ponto de milhar e ponto decimal', () => {
+    expect(corpoDaMulta({ dataInfracao: '2026-12-09T14:30', descricao: 'Radar', valor: '2.934,70' }).valor).toBe(2934.7)
+    expect(corpoDaMulta({ dataInfracao: '2026-12-09T14:30', descricao: 'Radar', valor: '1.000,00' }).valor).toBe(1000)
+    expect(corpoDaMulta({ dataInfracao: '2026-12-09T14:30', descricao: 'Radar', valor: '15.5' }).valor).toBe(15.5)
+    expect(corpoDaMulta({ dataInfracao: '2026-12-09T14:30', descricao: 'Radar', valor: 'xyz' }).valor).toBeNaN()
+  })
+
   test('com quem estava o carro na multa', () => {
     expect(textoDoPedidoDaMulta({ pedidoId: 42, clienteNome: 'Ana Souza' })).toBe(
       'Com o carro: Ana Souza, pedido nº 42',

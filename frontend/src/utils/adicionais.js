@@ -1,7 +1,7 @@
 // Adicionais do pedido (cadeirinha, motorista extra, entrega...), sem React, para testar.
 // O cálculo é o mesmo do back-end (RegrasAluguel.valorDoAdicional): valor × diárias (POR_DIA) ou o valor uma vez
 // (POR_ALUGUEL), e o desconto por período não vale para os adicionais.
-import { formatarMoeda } from './formatar'
+import { formatarMoeda, lerReais } from './formatar'
 
 export const MAXIMO_ADICIONAIS = 10
 
@@ -44,26 +44,20 @@ export function comAdicionais(carro, ids) {
   }
 }
 
-// "15,50" ou "15.5" -> 15.5; vazio ou inválido -> NaN
-function lerValor(texto) {
-  const limpo = String(texto ?? '').trim().replace(',', '.')
-  return limpo === '' ? NaN : Number(limpo)
-}
-
 // Mesmas regras e mensagens do back-end (AdicionalService); null quando está tudo certo
 export function erroDoAdicional({ nome, valor, cobranca }) {
   const nomeLimpo = String(nome || '').trim()
   if (nomeLimpo.length < 2 || nomeLimpo.length > 40) return 'O nome do adicional precisa ter de 2 a 40 caracteres'
-  const numero = lerValor(valor)
-  const comMaisDeDuasCasas = !/^\d+([.,]\d{1,2})?$/.test(String(valor ?? '').trim())
-  if (!(numero >= 0.01 && numero <= 9999.99) || comMaisDeDuasCasas) return 'O valor vai de R$ 0,01 a R$ 9.999,99'
+  // lerReais dá NaN para mais de duas casas ou texto que não é valor
+  const numero = lerReais(valor)
+  if (!(numero >= 0.01 && numero <= 9999.99)) return 'O valor vai de R$ 0,01 a R$ 9.999,99'
   if (!COBRANCAS[cobranca]) return 'Escolha se a cobrança é por dia ou por aluguel'
   return null
 }
 
 // Do formulário para o corpo do POST/PUT de /locadora/adicionais
 export function adicionalDoFormulario({ nome, valor, cobranca, ativo }) {
-  return { nome: String(nome || '').trim(), valor: lerValor(valor), cobranca, ativo: Boolean(ativo) }
+  return { nome: String(nome || '').trim(), valor: lerReais(valor), cobranca, ativo: Boolean(ativo) }
 }
 
 // Do adicional salvo para o formulário de edição

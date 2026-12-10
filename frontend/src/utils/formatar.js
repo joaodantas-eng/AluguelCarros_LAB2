@@ -5,6 +5,19 @@ export function formatarMoeda(valor) {
   return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
+// Valor em reais digitado: "15", "15,5", "15.50", "2.934,70", "1.000" (ponto de milhar só em grupos de 3, com
+// vírgula decimal). Até duas casas decimais. O que não for valor vira NaN (quem chama mostra o erro).
+export function lerReais(texto) {
+  const limpo = String(texto ?? '').trim()
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(limpo)) {
+    return Number(limpo.replaceAll('.', '').replace(',', '.'))
+  }
+  if (/^\d+([.,]\d{1,2})?$/.test(limpo)) {
+    return Number(limpo.replace(',', '.'))
+  }
+  return NaN
+}
+
 // "2026-11-05" -> "05/11/2026"
 export function formatarData(data) {
   return data ? data.split('T')[0].split('-').reverse().join('/') : ''

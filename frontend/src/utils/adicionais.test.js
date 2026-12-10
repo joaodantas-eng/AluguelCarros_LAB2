@@ -66,6 +66,10 @@ describe('adicionais', () => {
     expect(erroDoAdicional({ ...certo, valor: '10000' })).toBe('O valor vai de R$ 0,01 a R$ 9.999,99')
     expect(erroDoAdicional({ ...certo, valor: '1,001' })).toBe('O valor vai de R$ 0,01 a R$ 9.999,99')
     expect(erroDoAdicional({ ...certo, valor: '9999,99' })).toBeNull()
+    expect(erroDoAdicional({ ...certo, valor: '9.999,99' })).toBeNull()
+    expect(erroDoAdicional({ ...certo, valor: '1.000,00' })).toBeNull()
+    expect(erroDoAdicional({ ...certo, valor: '15.5' })).toBeNull()
+    expect(erroDoAdicional({ ...certo, valor: '10.000,00' })).toBe('O valor vai de R$ 0,01 a R$ 9.999,99')
     expect(erroDoAdicional({ ...certo, cobranca: '' })).toBe('Escolha se a cobrança é por dia ou por aluguel')
   })
 
@@ -76,6 +80,7 @@ describe('adicionais', () => {
       cobranca: 'POR_DIA',
       ativo: true,
     })
+    expect(adicionalDoFormulario({ nome: 'Entrega', valor: '1.000,00', cobranca: 'POR_ALUGUEL', ativo: true }).valor).toBe(1000)
     expect(adicionalParaFormulario({ id: 3, nome: 'GPS', valor: 5, cobranca: 'POR_DIA', ativo: false })).toEqual({
       nome: 'GPS',
       valor: '5',

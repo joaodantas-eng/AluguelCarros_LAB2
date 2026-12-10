@@ -49,10 +49,15 @@ function MultasDoCarro({ automovelId }) {
 
   async function registrar(evento) {
     evento.preventDefault()
+    const corpo = corpoDaMulta(nova)
+    if (!(corpo.valor > 0)) {
+      setErro('Informe o valor da multa em reais, como 195,23 ou 1.234,56.')
+      return
+    }
     setSalvando(true)
     setErro('')
     try {
-      const criada = await registrarMulta(automovelId, corpoDaMulta(nova))
+      const criada = await registrarMulta(automovelId, corpo)
       setMultas((atuais) =>
         [...atuais, criada].sort((a, b) => b.dataInfracao.localeCompare(a.dataInfracao) || b.id - a.id),
       )
@@ -150,10 +155,8 @@ function MultasDoCarro({ automovelId }) {
           />
           <Campo
             rotulo="Valor (R$)"
-            type="number"
             inputMode="decimal"
-            min="0.01"
-            step="0.01"
+            placeholder="Ex.: 1.234,56"
             value={nova.valor}
             onChange={(e) => alterar('valor', e.target.value)}
             required

@@ -1,4 +1,4 @@
-import { formatarData } from './formatar'
+import { formatarData, lerReais } from './formatar'
 
 // Mesmos números do back-end (regras.VencimentoManutencao)
 export const DIAS_DE_AVISO = 15
@@ -83,12 +83,13 @@ export function corpoDoLembrete({ tipo, descricao, dataLimite, kmLimite }) {
   }
 }
 
-// dataInfracao vem do campo datetime-local ("2026-12-09T14:30"); o valor aceita vírgula
+// dataInfracao vem do campo datetime-local ("2026-12-09T14:30"); o valor aceita vírgula e ponto de milhar
+// ("2.934,70"). Valor que não dá para ler vira NaN (a tela avisa antes de enviar).
 export function corpoDaMulta({ dataInfracao, descricao, valor }) {
   return {
     dataInfracao,
     descricao: (descricao || '').trim(),
-    valor: Number(String(valor).replace(',', '.')),
+    valor: lerReais(valor),
   }
 }
 
