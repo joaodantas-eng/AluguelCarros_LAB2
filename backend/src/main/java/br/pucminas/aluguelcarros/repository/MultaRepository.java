@@ -5,9 +5,6 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 import br.pucminas.aluguelcarros.model.Multa;
 import br.pucminas.aluguelcarros.model.SituacaoMulta;
@@ -23,8 +20,6 @@ public interface MultaRepository extends JpaRepository<Multa, Long> {
 
     long countByAutomovelLocadoraIdAndSituacao(Long locadoraId, SituacaoMulta situacao);
 
-    // Usado ao excluir o carro (só acontece sem pedidos), antes da chave estrangeira reclamar
-    @Modifying
-    @Query("delete from Multa m where m.automovel.id = :automovelId")
-    void apagarTodasDoCarro(@Param("automovelId") Long automovelId);
+    // Carro com multa (de qualquer situação) tem histórico: ao "excluir", só é desativado
+    boolean existsByAutomovelId(Long automovelId);
 }

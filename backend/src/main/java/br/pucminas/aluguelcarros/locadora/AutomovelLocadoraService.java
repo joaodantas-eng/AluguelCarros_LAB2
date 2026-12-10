@@ -131,13 +131,13 @@ public class AutomovelLocadoraService {
     }
 
     /**
-     * Vazio quando o carro foi excluído; com o carro (desativado) quando ele já teve pedidos.
-     * Ao desativar, os pedidos ainda em aberto (em análise ou aprovados) são cancelados.
+     * Vazio quando o carro foi excluído; com o carro (desativado) quando ele já teve pedidos ou multas
+     * (multas de qualquer situação são histórico, como os pedidos). Ao desativar, os pedidos ainda em aberto (em análise ou aprovados) são cancelados.
      */
     @Transactional
     public Optional<AutomovelLocadoraResponse> excluir(UsuarioLogado logado, Long id) {
         Automovel carro = carroDaLocadora(logado, id);
-        if (pedidos.existsByAutomovelId(id)) {
+        if (pedidos.existsByAutomovelId(id) || multas.existsByAutomovelId(id)) {
             carro.setAtivo(false);
             for (PedidoAluguel pedido : pedidos.findByAutomovelIdAndStatusIn(id,
                     EnumSet.of(StatusPedido.EM_ANALISE, StatusPedido.APROVADO))) {
@@ -147,11 +147,11 @@ public class AutomovelLocadoraService {
             }
             return Optional.of(resposta(automoveis.save(carro), logado));
         }
-        // As fotos, os bloqueios, os lembretes e as multas têm chave estrangeira para o carro: saem antes dele
+        // As fotos, os bloqueios e os lembretes têm chave estrangeira para o carro: saem antes dele
+        // (multa não há: com multa o carro só é desativado, acima)
         fotos.apagarTodasDoCarro(id);
         bloqueios.apagarTodosDoCarro(id);
         lembretes.apagarTodosDoCarro(id);
-        multas.apagarTodasDoCarro(id);
         automoveis.delete(carro);
         return Optional.empty();
     }

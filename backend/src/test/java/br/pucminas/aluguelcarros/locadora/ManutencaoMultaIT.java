@@ -379,14 +379,28 @@ class ManutencaoMultaIT {
     }
 
     @Test
-    void excluirCarroSemPedidosLevaLembretesEMultas() throws Exception {
+    void excluirCarroSemPedidosNemMultasLevaOsLembretes() throws Exception {
         Long lembrete = criarLembrete(onix, "{\"tipo\":\"REVISAO\",\"dataLimite\":\"2026-12-12\"}");
-        Long multa = criarMulta(onix, "2026-12-09T10:00");
 
         mvc.perform(comToken(delete("/api/locadora/automoveis/" + onix.getId()), tokenDono))
             .andExpect(status().isNoContent());
         assertThat(lembretes.findById(lembrete)).isEmpty();
-        assertThat(multas.findById(multa)).isEmpty();
+        assertThat(automoveis.findById(onix.getId())).isEmpty();
+    }
+
+    @Test
+    void excluirCarroComMultaSoDesativaEGuardaAMulta() throws Exception {
+        // Multa de qualquer situação conta como histórico, igual a um pedido
+        Long multa = criarMulta(onix, "2026-12-09T10:00");
+        mvc.perform(comToken(patch(rotaMultas(onix) + "/" + multa), tokenDono)
+                .content("{\"situacao\":\"PAGA_PELA_LOCADORA\"}"))
+            .andExpect(status().isOk());
+
+        mvc.perform(comToken(delete("/api/locadora/automoveis/" + onix.getId()), tokenDono))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.ativo").value(false));
+        assertThat(multas.findById(multa)).isPresent();
+        assertThat(automoveis.findById(onix.getId())).get().extracting(Automovel::isAtivo).isEqualTo(false);
     }
 
     // ---------- apoio ----------

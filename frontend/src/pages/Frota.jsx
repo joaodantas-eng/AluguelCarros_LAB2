@@ -73,7 +73,7 @@ function Frota() {
         desativado
           ? {
               tom: 'ok',
-              titulo: 'Este carro já teve pedidos, então foi desativado e não aparece mais na vitrine.',
+              titulo: 'Este carro já teve pedidos ou multas, então foi desativado e não aparece mais na vitrine.',
               texto: 'Os pedidos dele que estavam em análise ou aprovados foram cancelados.',
             }
           : { tom: 'ok', titulo: 'Carro excluído.' },
@@ -214,7 +214,7 @@ function Frota() {
       {excluindo && (
         <Confirmar
           titulo={'Excluir ' + nomeDoCarro(excluindo) + ' (frota ' + excluindo.numeroFrota + ')?'}
-          texto="Sem pedidos, o carro é excluído de vez. Se já teve pedidos, ele é só desativado e sai da vitrine, e os pedidos dele em análise ou aprovados são cancelados."
+          texto="Sem pedidos nem multas, o carro é excluído de vez. Se já teve pedidos ou multas, ele é só desativado e sai da vitrine, e os pedidos dele em análise ou aprovados são cancelados."
           rotulo="Excluir"
           rotuloOcupado="Excluindo…"
           ocupado={ocupado}

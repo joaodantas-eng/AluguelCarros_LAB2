@@ -63,7 +63,7 @@ public class AutomovelLocadoraController {
         return service.reativar(logado, id);
     }
 
-    // Sem pedidos: exclui (204). Com pedidos: só desativa e devolve o carro (200)
+    // Sem pedidos nem multas: exclui (204). Com pedidos ou multas: só desativa e devolve o carro (200)
     @DeleteMapping("/{id}")
     public ResponseEntity<AutomovelLocadoraResponse> excluir(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return service.excluir(UsuarioLogado.de(jwt), id)
