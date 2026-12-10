@@ -8,12 +8,14 @@ import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import { BarraInterna } from '../ui/TopoLocadora'
 import CaixaPix from '../vitrine/CaixaPix'
+import FotosVistoria from '../vitrine/FotosVistoria'
 import ResumoExtras from '../components/ResumoExtras'
 import { acoesDoAluguel, separarAlugueis, statusDoAluguel } from '../utils/aluguel'
 import { baixarArquivo, etapaDoContratoCliente } from '../utils/contrato'
 import { comprovanteDisponivel, situacaoDoPagamento, situacaoDosExtras, textoDoPagamento, tituloDoPix } from '../utils/pagamento'
 import { linhasDoValor } from '../utils/pedido'
 import { rotuloData } from '../utils/datas'
+import { temVistoria } from '../utils/vistoria'
 import { formatarPreco } from '../utils/formatar'
 import { enderecoVitrine, primeiroNome } from '../utils/vitrine'
 import { linkWhatsApp, mensagemDocumentos } from '../utils/whatsapp'
@@ -89,6 +91,8 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
       </dl>
 
       <ResumoExtras pedido={pedido} />
+
+      {temVistoria(pedido.status) && <FotosVistoria pedidoId={pedido.id} />}
 
       {pagamento && (
         <p className={'ac-aluguel-status ac-aluguel-status-' + pagamento.tom + ' ac-pagamento-etiqueta'}>

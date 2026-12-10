@@ -26,6 +26,7 @@ import Equipe from './equipe/Equipe'
 import MinhaConta from './equipe/MinhaConta'
 import Relatorio from './equipe/Relatorio'
 import Agenda from './equipe/Agenda'
+import Vistoria from './equipe/Vistoria'
 
 // Página de revisão visual dos componentes: só existe em desenvolvimento (fica fora do build)
 const PaginaComponentes = import.meta.env.DEV ? lazy(() => import('./dev/PaginaComponentes')) : null
@@ -141,6 +142,7 @@ function App() {
       >
         <Route index element={<Navigate to="pedidos" replace />} />
         <Route path="pedidos" element={<PedidosAgente />} />
+        <Route path="pedidos/:id/vistoria" element={<Vistoria />} />
         <Route path="contratos" element={<Contratos />} />
         <Route path="clientes" element={<Clientes />} />
         <Route path="frota" element={<Frota />} />

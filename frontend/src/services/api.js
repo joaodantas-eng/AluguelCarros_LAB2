@@ -457,6 +457,38 @@ export function apagarFoto(automovelId, fotoId) {
   return requisicao('/locadora/automoveis/' + automovelId + '/fotos/' + fotoId, 'DELETE')
 }
 
+// ===================== VISTORIA COM FOTOS =====================
+// As fotos da vistoria não são públicas: os bytes vêm com o token, como Blob, e a tela mostra com
+// URL.createObjectURL (revogado ao sair). A vistoria: { pedidoId, status, devolucaoReal, apagarDevolucaoAte,
+// fotos: [{ id, momento, ordem, criadaEm }] }; momento: 'RETIRADA' | 'DEVOLUCAO'.
+
+export function vistoriaDoPedido(pedidoId) {
+  return requisicao('/locadora/pedidos/' + pedidoId + '/vistoria')
+}
+
+export function enviarFotoVistoria(pedidoId, momento, arquivo) {
+  const formulario = formularioDoArquivo(arquivo)
+  formulario.append('momento', momento)
+  return requisicao('/locadora/pedidos/' + pedidoId + '/vistoria', 'POST', formulario)
+}
+
+export function fotoDaVistoria(pedidoId, fotoId) {
+  return requisicaoArquivo('/locadora/pedidos/' + pedidoId + '/vistoria/' + fotoId)
+}
+
+export function apagarFotoVistoria(pedidoId, fotoId) {
+  return requisicao('/locadora/pedidos/' + pedidoId + '/vistoria/' + fotoId, 'DELETE')
+}
+
+// O cliente só vê as do próprio pedido
+export function minhaVistoria(pedidoId) {
+  return requisicao('/cliente/pedidos/' + pedidoId + '/vistoria')
+}
+
+export function fotoDaMinhaVistoria(pedidoId, fotoId) {
+  return requisicaoArquivo('/cliente/pedidos/' + pedidoId + '/vistoria/' + fotoId)
+}
+
 // ===================== BLOQUEIO POR DATAS =====================
 
 // Bloqueios do carro que ainda não terminaram

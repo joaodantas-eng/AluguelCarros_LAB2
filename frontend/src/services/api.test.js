@@ -1,5 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { atualizarPerfil, trocarSenhaDaConta, sair, sessaoSalva } from './api'
+import {
+  apagarFotoVistoria,
+  atualizarPerfil,
+  enviarFotoVistoria,
+  fotoDaMinhaVistoria,
+  fotoDaVistoria,
+  minhaVistoria,
+  trocarSenhaDaConta,
+  sair,
+  sessaoSalva,
+  vistoriaDoPedido,
+} from './api'
 
 // Ambiente de teste sem navegador: um localStorage de mentira
 function falsoLocalStorage(inicial) {
@@ -89,5 +100,60 @@ describe('trocarSenhaDaConta', () => {
     expect(fetch.mock.calls[0][1].method).toBe('PUT')
     expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer antigo')
     expect(sessaoSalva()).toEqual({ ...SESSAO, token: 'novo' })
+  })
+})
+
+describe('vistoria', () => {
+  let chamadas
+
+  beforeEach(() => {
+    chamadas = []
+    vi.stubGlobal('localStorage', falsoLocalStorage({ sessao: JSON.stringify({ token: 'tk', perfil: 'DONO' }) }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, opcoes) => {
+        chamadas.push({ url, opcoes })
+        return {
+          ok: true,
+          status: opcoes.method === 'DELETE' ? 204 : 200,
+          json: async () => ({ id: 5 }),
+          blob: async () => new Blob(['img'], { type: 'image/jpeg' }),
+        }
+      }),
+    )
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('envia a foto em multipart, com o arquivo e o momento, e o token', async () => {
+    const arquivo = new Blob(['x'], { type: 'image/jpeg' })
+    await enviarFotoVistoria(7, 'DEVOLUCAO', arquivo)
+    const { url, opcoes } = chamadas[0]
+    expect(url).toBe('/api/locadora/pedidos/7/vistoria')
+    expect(opcoes.method).toBe('POST')
+    expect(opcoes.body).toBeInstanceOf(FormData)
+    expect(opcoes.body.get('momento')).toBe('DEVOLUCAO')
+    expect(opcoes.body.get('arquivo')).toBeInstanceOf(Blob)
+    expect(opcoes.headers.Authorization).toBe('Bearer tk')
+    expect(opcoes.headers['Content-Type']).toBeUndefined()
+  })
+
+  test('as fotos vêm como Blob, com o token, na rota da equipe e na do cliente', async () => {
+    const daEquipe = await fotoDaVistoria(7, 3)
+    const doCliente = await fotoDaMinhaVistoria(7, 3)
+    expect(daEquipe).toBeInstanceOf(Blob)
+    expect(doCliente).toBeInstanceOf(Blob)
+    expect(chamadas.map((c) => c.url)).toEqual(['/api/locadora/pedidos/7/vistoria/3', '/api/cliente/pedidos/7/vistoria/3'])
+    expect(chamadas.every((c) => c.opcoes.headers.Authorization === 'Bearer tk')).toBe(true)
+  })
+
+  test('listar e apagar usam as rotas certas', async () => {
+    await vistoriaDoPedido(7)
+    await minhaVistoria(7)
+    await apagarFotoVistoria(7, 3)
+    expect(chamadas.map((c) => c.opcoes.method + ' ' + c.url)).toEqual([
+      'GET /api/locadora/pedidos/7/vistoria',
+      'GET /api/cliente/pedidos/7/vistoria',
+      'DELETE /api/locadora/pedidos/7/vistoria/3',
+    ])
   })
 })

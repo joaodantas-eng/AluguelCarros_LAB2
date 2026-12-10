@@ -10,11 +10,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
+import jakarta.persistence.LockModeType;
 
 public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
 
@@ -88,6 +90,12 @@ public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
             @Param("fim") LocalDateTime fim);
 
     Optional<PedidoAluguel> findByIdAndLocadoraId(Long id, Long locadoraId);
+
+    // Trava a linha do pedido até o fim da transação (vistoria: dois envios ao mesmo tempo não passam do limite
+    // nem repetem a ordem). Pedido de outra locadora não é encontrado.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from PedidoAluguel p where p.id = :id and p.locadora.id = :locadoraId")
+    Optional<PedidoAluguel> travarDaLocadora(@Param("id") Long id, @Param("locadoraId") Long locadoraId);
 
     Optional<PedidoAluguel> findByIdAndClienteId(Long id, Long clienteId);
 

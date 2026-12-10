@@ -39,10 +39,12 @@ export function corpoDaAvaliacao(aprovado, parecer, caixaVisivel, caixaMarcada) 
 const ACOES = {
   EM_ANALISE: ['avaliar'],
   APROVADO: ['retirada', 'cancelar'],
-  RETIRADO: ['devolver'],
+  RETIRADO: ['devolver', 'vistoria'],
+  DEVOLVIDO: ['vistoria'],
 }
 
-// O que a equipe pode fazer com o pedido em cada status (as mesmas regras da etapa 1)
+// O que a equipe pode fazer com o pedido em cada status (as mesmas regras da etapa 1).
+// "vistoria" abre a tela das fotos da retirada e da devolução.
 export function acoesDoPedido(status) {
   return ACOES[status] || []
 }

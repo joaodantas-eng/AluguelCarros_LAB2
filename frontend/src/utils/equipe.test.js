@@ -144,12 +144,15 @@ describe('acoesDoPedido', () => {
     expect(acoesDoPedido('APROVADO')).toEqual(['retirada', 'cancelar'])
   })
 
-  it('retirado: devolução', () => {
-    expect(acoesDoPedido('RETIRADO')).toEqual(['devolver'])
+  it('retirado: devolução e vistoria', () => {
+    expect(acoesDoPedido('RETIRADO')).toEqual(['devolver', 'vistoria'])
   })
 
-  it('encerrados não têm ação', () => {
-    expect(acoesDoPedido('DEVOLVIDO')).toEqual([])
+  it('devolvido: só a vistoria', () => {
+    expect(acoesDoPedido('DEVOLVIDO')).toEqual(['vistoria'])
+  })
+
+  it('os outros encerrados não têm ação', () => {
     expect(acoesDoPedido('REPROVADO')).toEqual([])
     expect(acoesDoPedido('CANCELADO')).toEqual([])
   })

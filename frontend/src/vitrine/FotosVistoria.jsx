@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react'
+import { fotoDaMinhaVistoria, minhaVistoria } from '../services/api'
+import FotoAmpliada from '../ui/FotoAmpliada'
+import FotoProtegida from '../ui/FotoProtegida'
+import { fotosDoMomento, MOMENTOS } from '../utils/vistoria'
+
+// "Fotos da vistoria" no cartão de Meus aluguéis: as fotos que a locadora tirou na retirada e na devolução,
+// em miniaturas que ampliam. Só leitura. Sem nenhuma foto, não aparece.
+function FotosVistoria({ pedidoId }) {
+  const [carga, setCarga] = useState({ id: null, vistoria: null })
+  const [ampliada, setAmpliada] = useState(null) // { url, rotulo }
+
+  useEffect(() => {
+    let ativo = true
+    minhaVistoria(pedidoId)
+      .then((vistoria) => ativo && setCarga({ id: pedidoId, vistoria }))
+      .catch(() => ativo && setCarga({ id: pedidoId, vistoria: null }))
+    return () => {
+      ativo = false
+    }
+  }, [pedidoId])
+
+  const vistoria = carga.id === pedidoId ? carga.vistoria : null
+  if (!vistoria || vistoria.fotos.length === 0) return null
+
+  const idTitulo = 'titulo-vistoria-' + pedidoId
+  return (
+    <section className="ac-aluguel-vistoria" aria-labelledby={idTitulo}>
+      <h4 id={idTitulo}>Fotos da vistoria</h4>
+      {MOMENTOS.map((momento) => {
+        const fotos = fotosDoMomento(vistoria.fotos, momento.codigo)
+        if (fotos.length === 0) return null
+        return (
+          <div key={momento.codigo}>
+            <p className="ac-suave ac-texto-sm">{momento.titulo}</p>
+            <ul className="ac-vistoria-miniaturas">
+              {fotos.map((foto, indice) => {
+                const rotulo = momento.titulo + ', foto ' + (indice + 1) + ' de ' + fotos.length
+                return (
+                  <li key={foto.id}>
+                    <FotoProtegida
+                      buscar={fotoDaMinhaVistoria}
+                      pedidoId={pedidoId}
+                      fotoId={foto.id}
+                      rotulo={rotulo}
+                      aoAmpliar={(url) => setAmpliada({ url, rotulo })}
+                    />
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )
+      })}
+      {ampliada && <FotoAmpliada url={ampliada.url} rotulo={ampliada.rotulo} aoFechar={() => setAmpliada(null)} />}
+    </section>
+  )
+}
+
+export default FotosVistoria

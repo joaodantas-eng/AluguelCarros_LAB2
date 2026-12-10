@@ -29,10 +29,10 @@ import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 public class MidiaService {
 
     static final int MAXIMO_FOTOS_POR_CARRO = 8;
-    static final long TAMANHO_MAXIMO_FOTO = 5L * 1024 * 1024;
+    public static final long TAMANHO_MAXIMO_FOTO = 5L * 1024 * 1024;
     static final long TAMANHO_MAXIMO_LOGO = 1024L * 1024;
     static final String TIPO_INVALIDO = "Envie uma foto em JPEG, PNG ou WebP";
-    static final String FOTO_GRANDE_DEMAIS = "A foto pode ter no máximo 5 MB";
+    public static final String FOTO_GRANDE_DEMAIS = "A foto pode ter no máximo 5 MB";
     static final String LOGO_GRANDE_DEMAIS = "O logo pode ter no máximo 1 MB";
 
     private final FotoAutomovelRepository fotos;
@@ -168,8 +168,8 @@ public class MidiaService {
                 .mapToObj(ordem -> FotoResponse.de(ids.get(ordem), slug, ordem)).toList();
     }
 
-    // Tamanho primeiro (barato), depois o tipo pelos bytes mágicos
-    private static byte[] bytesValidos(MultipartFile arquivo, long maximo, String mensagemGrande) {
+    /** Tamanho primeiro (barato), depois o tipo pelos bytes mágicos. Também usado pelas fotos da vistoria. */
+    public static byte[] bytesValidos(MultipartFile arquivo, long maximo, String mensagemGrande) {
         if (arquivo.getSize() > maximo) {
             throw new RegraNegocioException(mensagemGrande);
         }

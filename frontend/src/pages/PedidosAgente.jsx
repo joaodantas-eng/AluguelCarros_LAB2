@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext, useSearchParams } from 'react-router-dom'
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import {
   pedidosDaLocadora,
   avaliarPedido,
@@ -605,6 +605,12 @@ function PedidosAgente() {
                   {acoes.includes('devolver') && (
                     <Botao className="ac-botao-compacto" onClick={() => abrir('devolver')}>
                       Registrar devolução
+                    </Botao>
+                  )}
+                  {acoes.includes('vistoria') && (
+                    <Botao como={Link} variante="secundario" className="ac-botao-compacto" to={'/equipe/pedidos/' + pedido.id + '/vistoria'}>
+                      <Icone nome="documento" tamanho={18} />
+                      Vistoria
                     </Botao>
                   )}
                 </div>
