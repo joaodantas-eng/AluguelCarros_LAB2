@@ -1,6 +1,9 @@
 package br.pucminas.aluguelcarros.locadora;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -68,8 +71,13 @@ public class MultaService {
             throw new RegraNegocioException("O valor precisa ser maior que zero");
         }
         BigDecimal valor = dados.valor().setScale(2, RoundingMode.HALF_UP);
-        if (valor.signum() <= 0 || valor.compareTo(VALOR_MAXIMO) > 0) {
+        if (valor.signum() <= 0) {
             throw new RegraNegocioException("O valor precisa ser maior que zero");
+        }
+        if (valor.compareTo(VALOR_MAXIMO) > 0) {
+            throw new RegraNegocioException("O valor da multa pode ser no máximo R$ "
+                    + new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.of("pt", "BR")))
+                            .format(VALOR_MAXIMO) + ".");
         }
         if (dados.dataInfracao().isAfter(agora)) {
             throw new RegraNegocioException("A data da infração não pode ser no futuro");

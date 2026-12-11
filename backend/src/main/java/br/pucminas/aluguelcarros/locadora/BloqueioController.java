@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
-import jakarta.validation.Valid;
 
 /** Bloqueio do carro por datas (dono e atendente). Sempre filtrado pela locadora do token. */
 @RestController
@@ -35,7 +34,7 @@ public class BloqueioController {
 
     @PostMapping
     public ResponseEntity<BloqueioResponse> criar(@AuthenticationPrincipal Jwt jwt, @PathVariable Long automovelId,
-            @Valid @RequestBody BloqueioRequest dados) {
+            @RequestBody BloqueioRequest dados) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(UsuarioLogado.de(jwt), automovelId, dados));
     }
 

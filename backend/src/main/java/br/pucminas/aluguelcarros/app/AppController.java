@@ -63,7 +63,7 @@ public class AppController {
 
     // Tamanho que não é número (ou não é 192/512) é 404, não 400: a URL simplesmente não existe
     private static int tamanho(String texto) {
-        if (!texto.matches("\\d{1,4}")) {
+        if (!texto.matches("[1-9]\\d{0,3}")) {
             throw new NaoEncontradoException("Ícone não encontrado");
         }
         return Integer.parseInt(texto);

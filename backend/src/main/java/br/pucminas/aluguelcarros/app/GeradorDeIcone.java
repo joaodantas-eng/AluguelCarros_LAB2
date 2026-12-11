@@ -19,7 +19,8 @@ import java.util.function.Supplier;
 import javax.imageio.ImageIO;
 
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.model.Locadora;
@@ -56,11 +57,20 @@ public class GeradorDeIcone {
 
     private final LocadoraRepository locadoras;
     private final LocadoraLogoRepository logos;
-    private final Map<String, Gerado> cache = new ConcurrentHashMap<>();
+    /** O que o desenho precisa da locadora, lido de uma vez; o logo só é lido quando o ícone precisa ser refeito. */
+    private record DadosDoIcone(Long locadoraId, String versao, Color cor, String inicial, boolean temLogo) {
+    }
 
-    public GeradorDeIcone(LocadoraRepository locadoras, LocadoraLogoRepository logos) {
+    private final Map<String, Gerado> cache = new ConcurrentHashMap<>();
+    private final TransactionTemplate leitura;
+
+    public GeradorDeIcone(LocadoraRepository locadoras, LocadoraLogoRepository logos,
+            PlatformTransactionManager transacoes) {
         this.locadoras = locadoras;
         this.logos = logos;
+        // Leituras curtas: a conexão com o banco não fica presa enquanto o PNG é desenhado
+        this.leitura = new TransactionTemplate(transacoes);
+        this.leitura.setReadOnly(true);
     }
 
     public static boolean tamanhoValido(int tamanho) {
@@ -68,9 +78,20 @@ public class GeradorDeIcone {
     }
 
     /** Ícone da vitrine; locadora inexistente ou inativa, ou tamanho fora de 192/512, é 404. */
-    @Transactional(readOnly = true)
     public byte[] daLocadora(String slug, int tamanho) {
         exigirTamanho(tamanho);
+        DadosDoIcone dados = leitura.execute(status -> dadosDoIcone(slug));
+        return doCache("l:" + slug + ":" + tamanho, dados.versao(), () -> {
+            BufferedImage logo = dados.temLogo()
+                    ? leitura.execute(status -> logos.findById(dados.locadoraId()))
+                            .map(LocadoraLogo::getBytes).map(GeradorDeIcone::ler).orElse(null)
+                    : null;
+            return logo != null ? comLogo(logo, tamanho) : comLetras(dados.inicial(), dados.cor(), tamanho);
+        });
+    }
+
+    // Roda dentro da leitura curta (TransactionTemplate); nada de desenho aqui
+    private DadosDoIcone dadosDoIcone(String slug) {
         Locadora locadora = locadoras.findBySlugAndAtivaTrue(slug)
                 .orElseThrow(() -> new NaoEncontradoException("Locadora não encontrada"));
         Color cor = Color.decode(LocadoraPublicaResponse.corDe(locadora).brand());
@@ -78,12 +99,7 @@ public class GeradorDeIcone {
         boolean temLogo = locadora.getLogoTipo() != null && locadora.getLogoAtualizadoEm() != null;
         String versao = (temLogo ? locadora.getLogoAtualizadoEm().toString() : "sem-logo")
                 + "|" + cor.getRGB() + "|" + inicial;
-        return doCache("l:" + slug + ":" + tamanho, versao, () -> {
-            BufferedImage logo = temLogo
-                    ? logos.findById(locadora.getId()).map(LocadoraLogo::getBytes).map(GeradorDeIcone::ler).orElse(null)
-                    : null;
-            return logo != null ? comLogo(logo, tamanho) : comLetras(inicial, cor, tamanho);
-        });
+        return new DadosDoIcone(locadora.getId(), versao, cor, inicial, temLogo);
     }
 
     /** Ícone da área da equipe: "AC" em branco sobre #111111. */

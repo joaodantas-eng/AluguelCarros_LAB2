@@ -243,6 +243,12 @@ class BloqueioIT {
         mvc.perform(comToken(post(rota(onix)), tokenDonoB)
                 .content(bloqueio("2026-12-20T00:00", "2026-12-21T00:00", "Revisão")))
             .andExpect(status().isNotFound());
+        // Corpo inválido num carro de outra locadora também é 404 (o carro é conferido antes do corpo)
+        mvc.perform(comToken(post(rota(onix)), tokenDonoB).content("{\"motivo\":\"Revisão\"}"))
+            .andExpect(status().isNotFound());
+        mvc.perform(comToken(post(rota(onix)), tokenDonoB)
+                .content(bloqueio("2026-12-13T00:00", "2026-12-13T00:00", "ab")))
+            .andExpect(status().isNotFound());
         mvc.perform(comToken(delete(rota(onix) + "/" + id), tokenDonoB)).andExpect(status().isNotFound());
         // O id do bloqueio com o carro de B na rota também não serve
         mvc.perform(comToken(delete(rota(carroDeB) + "/" + id), tokenDonoB)).andExpect(status().isNotFound());

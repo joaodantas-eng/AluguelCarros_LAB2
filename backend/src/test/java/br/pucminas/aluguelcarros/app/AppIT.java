@@ -140,6 +140,19 @@ class AppIT {
     }
 
     @Test
+    void soOManifestEOsIconesDaEquipeSaoPublicos() throws Exception {
+        mvc.perform(get("/api/app/qualquer-coisa")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/app/equipe.webmanifest")).andExpect(status().isOk());
+        mvc.perform(get("/api/app/icone-192.png")).andExpect(status().isOk());
+    }
+
+    @Test
+    void tamanhoComZeroNaFrenteDa404() throws Exception {
+        mvc.perform(get("/api/app/icone-0192.png")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/l/app-estrela/icone-0512.png")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void slugInexistenteOuLocadoraInativaDa404() throws Exception {
         mvc.perform(get("/api/l/nao-existe/manifest.webmanifest")).andExpect(status().isNotFound());
         mvc.perform(get("/api/l/nao-existe/icone-192.png")).andExpect(status().isNotFound());

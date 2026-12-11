@@ -270,6 +270,14 @@ class ManutencaoMultaIT {
     }
 
     @Test
+    void multaAcimaDoLimiteDa400ComOMaximo() throws Exception {
+        mvc.perform(comToken(post(rotaMultas(onix)), tokenDono)
+                .content(multa("2026-12-09T10:00", "Radar", "100000000")))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("O valor da multa pode ser no máximo R$ 99.999.999,99."));
+    }
+
+    @Test
     void trocarASituacaoDaMulta() throws Exception {
         Long id = criarMulta(onix, "2026-12-09T10:00");
 

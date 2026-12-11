@@ -91,6 +91,7 @@ public class TratadorDeErros {
     // Envio de arquivo sem a parte "arquivo" ou com multipart malformado (a de tamanho tem tratador próprio, mais específico)
     @ExceptionHandler({ MissingServletRequestPartException.class, MultipartException.class })
     public ResponseEntity<Map<String, String>> envioSemArquivo(Exception e) {
+        log.warn("Envio malformado: {}", e.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("mensagem", "Envie um arquivo"));
     }
 

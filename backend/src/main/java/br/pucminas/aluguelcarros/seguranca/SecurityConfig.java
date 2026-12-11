@@ -62,7 +62,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(regras -> regras
                 .requestMatchers("/error").permitAll()
                 .requestMatchers("/api/l/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/app/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/app/equipe.webmanifest", "/api/app/icone-*.png").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/equipe/login").permitAll()
                 .requestMatchers("/api/cliente/**").hasRole(UsuarioLogado.CLIENTE)
                 .requestMatchers("/api/locadora/**").hasAnyRole(UsuarioLogado.DONO, UsuarioLogado.ATENDENTE)
@@ -84,7 +84,8 @@ public class SecurityConfig {
     private static BearerTokenResolver tokenSoEmRotaLogada() {
         RequestMatcher rotasPublicas = new OrRequestMatcher(
                 PathPatternRequestMatcher.withDefaults().matcher("/api/l/**"),
-                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/app/**"),
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/app/equipe.webmanifest"),
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/app/icone-*.png"),
                 PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/equipe/login"));
         DefaultBearerTokenResolver padrao = new DefaultBearerTokenResolver();
         return requisicao -> rotasPublicas.matches(requisicao) ? null : padrao.resolve(requisicao);

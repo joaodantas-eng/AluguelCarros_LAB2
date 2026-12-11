@@ -60,6 +60,18 @@ public class BloqueioService {
 
     @Transactional
     public BloqueioResponse criar(UsuarioLogado logado, Long automovelId, BloqueioRequest dados) {
+        // Primeiro o carro (404 se for de outra locadora), depois o corpo.
+        // Mesma trava do pedido (DisponibilidadeService.reservar): um pedido e um bloqueio
+        // simultâneos no mesmo carro esperam um pelo outro, e o segundo enxerga o primeiro
+        Automovel carro = automoveis.travarPorId(automovelId)
+                .filter(a -> a.getLocadora().getId().equals(logado.locadoraId()))
+                .orElseThrow(() -> new NaoEncontradoException("Carro não encontrado"));
+        if (dados.inicio() == null) {
+            throw new RegraNegocioException("Informe a data inicial");
+        }
+        if (dados.fim() == null) {
+            throw new RegraNegocioException("Informe a data final");
+        }
         String motivo = dados.motivo() == null ? "" : dados.motivo().trim();
         if (motivo.length() < MOTIVO_MINIMO || motivo.length() > MOTIVO_MAXIMO) {
             throw new RegraNegocioException("O motivo precisa ter de 3 a 80 caracteres");
@@ -67,11 +79,6 @@ public class BloqueioService {
         if (!dados.fim().isAfter(dados.inicio())) {
             throw new RegraNegocioException("A data final precisa ser depois da inicial");
         }
-        // Mesma trava do pedido (DisponibilidadeService.reservar): um pedido e um bloqueio
-        // simultâneos no mesmo carro esperam um pelo outro, e o segundo enxerga o primeiro
-        Automovel carro = automoveis.travarPorId(automovelId)
-                .filter(a -> a.getLocadora().getId().equals(logado.locadoraId()))
-                .orElseThrow(() -> new NaoEncontradoException("Carro não encontrado"));
         boolean cobre = pedidos.findByAutomovelIdAndStatusIn(carro.getId(), ATIVOS).stream()
                 .anyMatch(p -> RegrasAluguel.bloqueioCobre(dados.inicio(), dados.fim(), p));
         if (cobre) {
