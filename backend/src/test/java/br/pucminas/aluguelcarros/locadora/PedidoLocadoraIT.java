@@ -655,6 +655,46 @@ class PedidoLocadoraIT {
         assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.BLOQUEADO);
     }
 
+    // Comportamento atual: sem "aprovarCliente" a trava do bloqueado não vale; o pedido é aprovado (200) e o
+    // cliente segue BLOQUEADO, sem aviso algum na resposta. Regra de negócio a confirmar com o dono.
+    @Test
+    void aprovarSemAprovarClienteComClienteBloqueadoAprovaOPedidoEMantemOBloqueio() throws Exception {
+        ana.setSituacao(SituacaoCliente.BLOQUEADO);
+        clientes.save(ana);
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true,\"aprovarCliente\":false}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("APROVADO"))
+            .andExpect(jsonPath("$.mensagem").doesNotExist());
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.APROVADO);
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.BLOQUEADO);
+    }
+
+    // A retirada não registrou km: a devolução com km é aceita e não cobra km extra, mesmo com limite no pedido
+    @Test
+    void devolucaoComKmQuandoARetiradaNaoRegistrouKmNaoCobraKmExtra() throws Exception {
+        Long id = pedidoComRegrasGravadas();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.kmRetirada").doesNotExist());
+        definirAgora(LocalDateTime.parse("2026-11-26T10:00"));
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T08:30\",\"km\":987654}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("DEVOLVIDO"))
+            .andExpect(jsonPath("$.kmDevolucao").value(987654))
+            .andExpect(jsonPath("$.kmExcedente").doesNotExist())
+            .andExpect(jsonPath("$.valorKmExtra").doesNotExist())
+            .andExpect(jsonPath("$.valorExtras").value(0))
+            .andExpect(jsonPath("$.totalGeral").value(438.00));
+        PedidoAluguel gravado = pedidos.findById(id).orElseThrow();
+        assertThat(gravado.getKmDevolucao()).isEqualTo(987654);
+        assertThat(gravado.getValorExtras()).isEqualByComparingTo("0.00");
+    }
+
     @Test
     void reprovarExigeMotivo() throws Exception {
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();

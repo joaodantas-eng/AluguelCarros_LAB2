@@ -530,6 +530,66 @@ class PedidoClienteIT {
             .andExpect(jsonPath("$[0].valorTotal").value(1379.70));
     }
 
+    // As regras, os descontos e a chave Pix da locadora A não vazam para a vitrine nem para o pedido da B
+    @Test
+    void regrasDescontosEPixDaLocadoraANaoApareceNaVitrineNemNoPedidoDaB() throws Exception {
+        locadoraA.setRegraCombustivel(RegraCombustivel.TANQUE_CHEIO);
+        locadoraA.setKmLivre(false);
+        locadoraA.setKmLimiteDia(200);
+        locadoraA.setValorKmExcedente(new BigDecimal("0.80"));
+        locadoraA.setFranquiaSeguro(new BigDecimal("2000.00"));
+        locadoraA.setTaxaAtrasoHora(new BigDecimal("25.00"));
+        locadoraA.setDescontoSemanaPct(10);
+        locadoraA.setDescontoMesPct(20);
+        locadoraA.setChavePix("pix@locadora-a.com");
+        locadoras.save(locadoraA);
+        Automovel polo = automoveis.save(carro(locadoraB, 1, "Polo", "100.00", true, "CCC3C33"));
+        Cliente carla = clientes.save(cliente(locadoraB, "Carla", "11122233344"));
+        String tokenCarla = tokens.gerar(carla);
+
+        // Vitrine da B: regras padrão, sem desconto (7 diárias) e nada da A
+        String vitrineB = mvc.perform(get("/api/l/pedidos-b"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.regras.combustivel").value("MESMO_NIVEL"))
+            .andExpect(jsonPath("$.regras.kmLivre").value(true))
+            .andExpect(jsonPath("$.regras.kmLimiteDia").value((Object) null))
+            .andExpect(jsonPath("$.regras.valorKmExcedente").value((Object) null))
+            .andExpect(jsonPath("$.regras.franquiaSeguro").value((Object) null))
+            .andExpect(jsonPath("$.regras.taxaAtrasoHora").value((Object) null))
+            .andReturn().getResponse().getContentAsString();
+        assertThat(vitrineB).doesNotContain("pix@locadora-a.com");
+
+        String carroB = mvc.perform(get("/api/l/pedidos-b/automoveis/" + polo.getId())
+                .param("retirada", "2026-12-12T09:00").param("devolucao", "2026-12-19T09:00"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.descontoPct").value(0))
+            .andExpect(jsonPath("$.valorTotal").value(700.00))
+            .andReturn().getResponse().getContentAsString();
+        assertThat(carroB).doesNotContain("pix@locadora-a.com");
+
+        // Pedido na B: sem desconto e com as regras padrão gravadas
+        Long id = mvc.perform(comToken(post("/api/cliente/pedidos"), tokenCarla)
+                .content(pedido(polo.getId(), "2026-12-12T09:00", "2026-12-19T09:00", null)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.descontoPct").value(0))
+            .andExpect(jsonPath("$.valorTotal").value(700.00))
+            .andExpect(jsonPath("$.regras.kmLivre").value(true))
+            .andExpect(jsonPath("$.regras.kmLimiteDia").value((Object) null))
+            .andExpect(jsonPath("$.regras.franquiaSeguro").value((Object) null))
+            .andExpect(jsonPath("$.chavePix").value((Object) null))
+            .andReturn().getResponse().getContentAsString().transform(c -> ((Number) JsonPath.read(c, "$.id")).longValue());
+        PedidoAluguel salvo = pedidos.findById(id).orElseThrow();
+        assertThat(salvo.getLocadora().getId()).isEqualTo(locadoraB.getId());
+        assertThat(salvo.getRegraCombustivel()).isEqualTo(RegraCombustivel.MESMO_NIVEL);
+        assertThat(salvo.getKmLimiteDia()).isNull();
+        assertThat(salvo.getValorKmExcedente()).isNull();
+        assertThat(salvo.getFranquiaSeguro()).isNull();
+        assertThat(salvo.getTaxaAtrasoHora()).isNull();
+        assertThat(salvo.getDescontoPct()).isZero();
+        mvc.perform(comToken(get("/api/cliente/pedidos"), tokenCarla))
+            .andExpect(jsonPath("$[0].chavePix").value((Object) null));
+    }
+
     // Só o desconto da semana e 30+ diárias: o pedido grava a faixa 7, que é a que deu o desconto
     @Test
     void pedidoGravaAFaixaQueDeuODesconto() throws Exception {
