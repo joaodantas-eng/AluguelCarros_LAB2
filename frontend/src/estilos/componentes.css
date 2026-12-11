@@ -1011,7 +1011,7 @@ button.ac-cartao-carro:hover {
 }
 
 a.ac-lista-item:hover {
-  background: #f7f9fb;
+  background: var(--fundo-suave);
 }
 
 .ac-lista-texto {
@@ -1340,6 +1340,47 @@ a.ac-lista-item:hover {
   right: 14px;
 }
 
+.ac-galeria-pontos {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  translate: -50% 0;
+}
+
+/* Área de toque de 24px; o ponto desenhado é menor */
+.ac-galeria-ponto {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ac-galeria-ponto::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 0 1px rgba(21, 25, 31, 0.25);
+}
+
+.ac-galeria-ponto[aria-current='true']::after {
+  background: var(--paper);
+}
+
+.ac-galeria-ponto:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: -2px;
+  border-radius: var(--r-pill);
+}
+
 .ac-galeria-contador {
   position: absolute;
   right: 14px;
@@ -1354,6 +1395,21 @@ a.ac-lista-item:hover {
 }
 
 /* ===================== PÁGINA DO CARRO ===================== */
+.ac-retirada {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.ac-retirada a {
+  color: var(--brand);
+  font-weight: 600;
+}
+
 .ac-carro-sec {
   padding: 16px 18px 0;
 }

@@ -4,6 +4,7 @@ import FotoCarro from '../ui/FotoCarro'
 import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import { categoriaPorCodigo } from '../utils/categorias'
+import { fotoVizinha } from '../utils/galeria'
 
 function semMovimento() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -31,8 +32,17 @@ function GaleriaFotos({ carro, aoVoltar }) {
     elemento.scrollTo({ left: indice * elemento.clientWidth, behavior: semMovimento() ? 'auto' : 'smooth' })
   }
 
+  // ← e → trocam a foto quando o foco está dentro da galeria
+  function aoTeclar(evento) {
+    if (fotos.length < 2) return
+    const passo = evento.key === 'ArrowLeft' ? -1 : evento.key === 'ArrowRight' ? 1 : 0
+    if (!passo) return
+    evento.preventDefault()
+    irPara(fotoVizinha(atual, fotos.length, passo))
+  }
+
   return (
-    <div className={'ac-galeria ' + classeCategoria}>
+    <div className={'ac-galeria ' + classeCategoria} onKeyDown={aoTeclar}>
       {fotos.length === 0 ? (
         <FotoCarro categoria={carro.categoria} nome={nome} />
       ) : (
@@ -75,6 +85,20 @@ function GaleriaFotos({ carro, aoVoltar }) {
             <Icone nome="avancar" espessura={2.2} />
           </Botao>
         </>
+      )}
+      {fotos.length > 1 && (
+        <div className="ac-galeria-pontos">
+          {fotos.map((url, i) => (
+            <button
+              type="button"
+              key={url}
+              className="ac-galeria-ponto"
+              aria-label={'Foto ' + (i + 1) + ' de ' + fotos.length}
+              aria-current={i === atual}
+              onClick={() => irPara(i)}
+            />
+          ))}
+        </div>
       )}
       {fotos.length > 0 && (
         <span className="ac-galeria-contador" aria-live="polite">

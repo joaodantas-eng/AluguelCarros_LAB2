@@ -9,6 +9,7 @@ import { rotuloDoAdicional } from '../utils/adicionais'
 import { categoriaPorCodigo } from '../utils/categorias'
 import { paraParametro, rotuloData, rotuloDia } from '../utils/datas'
 import { formatarPreco } from '../utils/formatar'
+import { enderecoNoMapa } from '../utils/galeria'
 import { documentosDoCarro, textoDisponibilidade } from '../utils/pedido'
 import { enderecoVitrine } from '../utils/vitrine'
 import CaixaRegras from './CaixaRegras'
@@ -85,11 +86,13 @@ function PaginaCarro() {
   const itens = carro.itensIncluidos || []
   const adicionais = carro.adicionais || []
   const quantidade = carro.quantidadeDiarias
+  const endereco = (locadora?.endereco || '').trim()
 
   return (
     <main className="ac-com-doca" aria-busy={carga.chave !== chave}>
       <div className="ac-coluna">
         <GaleriaFotos
+          key={carro.id}
           carro={carro}
           aoVoltar={() =>
             navigate(enderecoVitrine(base + '/carros', retirada, devolucao, { categoria: carro.categoria }))
@@ -169,6 +172,18 @@ function PaginaCarro() {
                 ))}
               </ul>
               <p className="ac-nota">Você escolhe os adicionais na revisão do pedido.</p>
+            </>
+          )}
+
+          {endereco && (
+            <>
+              <h2 className="ac-bloco">Retirada e devolução</h2>
+              <p className="ac-retirada">
+                <span>{endereco}</span>
+                <a href={enderecoNoMapa(endereco)} target="_blank" rel="noopener noreferrer">
+                  Ver no mapa
+                </a>
+              </p>
             </>
           )}
 
