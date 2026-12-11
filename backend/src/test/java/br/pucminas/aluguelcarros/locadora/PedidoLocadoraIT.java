@@ -655,20 +655,34 @@ class PedidoLocadoraIT {
         assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.BLOQUEADO);
     }
 
-    // Comportamento atual: sem "aprovarCliente" a trava do bloqueado não vale; o pedido é aprovado (200) e o
-    // cliente segue BLOQUEADO, sem aviso algum na resposta. Regra de negócio a confirmar com o dono.
+    // Cliente bloqueado depois de pedir: aprovar o pedido dá 400, com aprovarCliente true, false ou ausente
     @Test
-    void aprovarSemAprovarClienteComClienteBloqueadoAprovaOPedidoEMantemOBloqueio() throws Exception {
+    void aprovarPedidoDeClienteBloqueadoDa400MesmoSemAprovarCliente() throws Exception {
+        ana.setSituacao(SituacaoCliente.BLOQUEADO);
+        clientes.save(ana);
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
+
+        for (String corpo : new String[] {"{\"aprovado\":true,\"aprovarCliente\":false}", "{\"aprovado\":true}",
+                "{\"aprovado\":true,\"aprovarCliente\":true}"}) {
+            mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente).content(corpo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem")
+                    .value("Este cliente está bloqueado. Desbloqueie o cadastro antes de aprovar o pedido"));
+        }
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.EM_ANALISE);
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.BLOQUEADO);
+    }
+
+    @Test
+    void reprovarPedidoDeClienteBloqueadoFunciona() throws Exception {
         ana.setSituacao(SituacaoCliente.BLOQUEADO);
         clientes.save(ana);
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
 
         mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
-                .content("{\"aprovado\":true,\"aprovarCliente\":false}"))
+                .content("{\"aprovado\":false,\"parecer\":\"Cadastro bloqueado\"}"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value("APROVADO"))
-            .andExpect(jsonPath("$.mensagem").doesNotExist());
-        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.APROVADO);
+            .andExpect(jsonPath("$.status").value("REPROVADO"));
         assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.BLOQUEADO);
     }
 
