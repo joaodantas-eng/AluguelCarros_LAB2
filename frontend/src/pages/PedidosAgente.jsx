@@ -360,6 +360,22 @@ function PedidosAgente() {
   const [textoBusca, setTextoBusca] = useState(() => numeroDaBusca(searchParams.get('busca')) || '')
   const [erroBusca, setErroBusca] = useState('')
   const [numeroPagina, setNumeroPagina] = useState(0)
+  // Se o endereço muda com a tela aberta (um link da agenda para outro pedido), a busca exibida acompanha
+  const buscaDoEndereco = searchParams.get('busca')
+  const [buscaVista, setBuscaVista] = useState(buscaDoEndereco)
+  if (buscaVista !== buscaDoEndereco) {
+    setBuscaVista(buscaDoEndereco)
+    const numeroDoEndereco = numeroDaBusca(buscaDoEndereco)
+    if (numeroDoEndereco && filtro !== 'numero:' + numeroDoEndereco) {
+      setFiltro('numero:' + numeroDoEndereco)
+      setTextoBusca(numeroDoEndereco)
+      setErroBusca('')
+      setNumeroPagina(0)
+      setAviso(null)
+      setAcao(null)
+      setErroAcao('')
+    }
+  }
   const [versao, setVersao] = useState(0) // sobe depois de cada ação, para buscar a lista de novo
   const [carga, setCarga] = useState(() => ({ chave: null, pedidos: [], pagina: null, agora: new Date() }))
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
@@ -439,6 +455,7 @@ function PedidosAgente() {
     trocarFiltro('numero:' + numero)
   }
 
+  const avisoDaFrotaTexto = avisoDaFrota(resumo)
   const numeroBuscado = filtro.startsWith('numero:') ? filtro.slice(7) : null
 
   function avaliar(pedido, corpo) {
@@ -471,8 +488,8 @@ function PedidosAgente() {
         ))}
       </section>
 
-      {avisoDaFrota(resumo) && (
-        <Aviso tom="atencao" icone="alerta" titulo={avisoDaFrota(resumo)}>
+      {avisoDaFrotaTexto && (
+        <Aviso tom="atencao" icone="alerta" titulo={avisoDaFrotaTexto}>
           <Link to="/equipe/frota">Ver na Frota</Link>
         </Aviso>
       )}

@@ -12,6 +12,7 @@ import {
   linkDoPedido,
   posicaoDaFaixa,
   rotuloDaFaixa,
+  periodoComoTexto,
   rotuloDoPeriodo,
   somarDias,
   textoDaFaixa,
@@ -203,6 +204,8 @@ function Agenda() {
     }
   }, [inicio])
 
+  // A resposta guarda o início que pediu: se a pessoa já navegou para outro período, ela é de um período antigo
+  // e a tela fica em "carregando" até chegar a resposta do período atual
   const carregando = carga.inicio !== inicio
   const agenda = carregando ? null : carga.agenda
   const colunas = agenda ? colunasDosDias(agenda.inicio, agenda.dias, hoje) : []
@@ -211,7 +214,7 @@ function Agenda() {
     <main className="ac-equipe-pagina">
       <header className="ac-equipe-cabecalho">
         <h1 className="ac-titulo">Agenda</h1>
-        <p className="ac-suave ac-texto-sm">Os pedidos e os bloqueios de cada carro nos próximos {DIAS} dias.</p>
+        <p className="ac-suave ac-texto-sm">Os pedidos e os bloqueios de cada carro, de {periodoComoTexto(inicio, DIAS)}.</p>
       </header>
 
       <nav className="ac-agenda-navegacao" aria-label="Período da agenda">
@@ -235,6 +238,12 @@ function Agenda() {
         </li>
         <li>
           <span className="ac-agenda-amostra ac-agenda-faixa-em-analise" aria-hidden="true" /> Em análise
+        </li>
+        <li>
+          <span className="ac-agenda-amostra ac-agenda-faixa-devolvido" aria-hidden="true" /> Devolvido
+        </li>
+        <li>
+          <span className="ac-agenda-amostra ac-agenda-faixa-atrasada" aria-hidden="true" /> Atrasado
         </li>
         <li>
           <span className="ac-agenda-amostra ac-agenda-faixa-bloqueio" aria-hidden="true" /> Bloqueado

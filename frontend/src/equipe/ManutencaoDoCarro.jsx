@@ -11,6 +11,7 @@ import {
   diaLocal,
   estaVencendo,
   nomeDoLembrete,
+  ordenarLembretes,
   textosDoVencimento,
 } from '../utils/manutencao'
 import Confirmar from './Confirmar'
@@ -37,7 +38,7 @@ function ManutencaoDoCarro({ automovelId }) {
       .then((dados) => {
         if (!ativo) return
         setKmAtual(dados.kmAtual ?? null)
-        setLembretes(dados.lembretes)
+        setLembretes(ordenarLembretes(dados.lembretes))
       })
       .catch((e) => ativo && setErro(e.message))
       .finally(() => ativo && setCarregando(false))
@@ -69,7 +70,7 @@ function ManutencaoDoCarro({ automovelId }) {
     setErro('')
     try {
       const criado = await criarLembrete(automovelId, corpoDoLembrete(novo))
-      setLembretes((atuais) => [...atuais, criado])
+      setLembretes((atuais) => ordenarLembretes([...atuais, criado]))
       setNovo(VAZIO)
     } catch (e) {
       setErro(e.message)
@@ -83,7 +84,7 @@ function ManutencaoDoCarro({ automovelId }) {
     setErro('')
     try {
       const concluido = await concluirLembrete(automovelId, lembrete.id)
-      setLembretes((atuais) => atuais.map((l) => (l.id === concluido.id ? concluido : l)))
+      setLembretes((atuais) => ordenarLembretes(atuais.map((l) => (l.id === concluido.id ? concluido : l))))
     } catch (e) {
       setErro(e.message)
     } finally {
@@ -104,10 +105,6 @@ function ManutencaoDoCarro({ automovelId }) {
       setApagando(null)
     }
   }
-
-  // Abertos antes dos concluídos (a ordem do servidor; os novos entram no fim dos abertos)
-  const abertos = lembretes.filter((l) => !l.concluidoEm)
-  const concluidos = lembretes.filter((l) => l.concluidoEm)
 
   return (
     <section className="ac-fotos" aria-labelledby="titulo-manutencao">
@@ -130,7 +127,7 @@ function ManutencaoDoCarro({ automovelId }) {
       ) : (
         lembretes.length > 0 && (
           <ul className="ac-bloqueios">
-            {[...abertos, ...concluidos].map((l) => {
+            {lembretes.map((l) => {
               const vencendo = estaVencendo(l, hoje, kmAtual)
               return (
                 <li className="ac-bloqueio" key={l.id}>

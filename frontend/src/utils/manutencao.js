@@ -72,6 +72,27 @@ export function textosDoVencimento(lembrete, hoje, kmAtual) {
   return textos
 }
 
+// Mesma ordem do servidor (ManutencaoService): abertos antes dos concluídos; depois a data limite mais próxima
+// (sem data, por último); entre os concluídos, o mais recente primeiro; por fim, o id. Não muda a lista recebida.
+export function ordenarLembretes(lista) {
+  return [...lista].sort((a, b) => {
+    const concluidoA = a.concluidoEm ? 1 : 0
+    const concluidoB = b.concluidoEm ? 1 : 0
+    if (concluidoA !== concluidoB) return concluidoA - concluidoB
+    if (a.dataLimite !== b.dataLimite) {
+      if (!a.dataLimite) return 1
+      if (!b.dataLimite) return -1
+      return a.dataLimite < b.dataLimite ? -1 : 1
+    }
+    if (a.concluidoEm !== b.concluidoEm) {
+      if (!a.concluidoEm) return -1
+      if (!b.concluidoEm) return 1
+      return a.concluidoEm < b.concluidoEm ? 1 : -1
+    }
+    return a.id - b.id
+  })
+}
+
 // Campos do formulário -> corpo do POST (vazio vira nulo)
 export function corpoDoLembrete({ tipo, descricao, dataLimite, kmLimite }) {
   const texto = (descricao || '').trim()

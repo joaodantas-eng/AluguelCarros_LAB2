@@ -6,6 +6,7 @@ import {
   diaLocal,
   estaVencendo,
   nomeDoLembrete,
+  ordenarLembretes,
   textoDoPedidoDaMulta,
   textosDoVencimento,
   etiquetasDoCarro,
@@ -127,5 +128,45 @@ describe('etiquetasDoCarro', () => {
   test('sem avisos, ou resposta antiga sem os campos: nenhuma', () => {
     expect(etiquetasDoCarro({ lembretesVencendo: 0, multasPendentes: 0 })).toEqual([])
     expect(etiquetasDoCarro({})).toEqual([])
+  })
+})
+
+describe('ordenarLembretes', () => {
+  const ids = (lista) => lista.map((l) => l.id)
+
+  test('lembrete novo com data anterior entra antes dos existentes', () => {
+    const existentes = [
+      { id: 1, dataLimite: '2026-12-20', concluidoEm: null },
+      { id: 2, dataLimite: '2027-02-01', concluidoEm: null },
+    ]
+    const novo = { id: 3, dataLimite: '2026-12-15', concluidoEm: null }
+    expect(ids(ordenarLembretes([...existentes, novo]))).toEqual([3, 1, 2])
+  })
+
+  test('abertos antes dos concluídos; sem data depois das datas; empate pelo id', () => {
+    const lista = [
+      { id: 5, dataLimite: null, kmLimite: 90000, concluidoEm: null },
+      { id: 4, dataLimite: '2026-12-20', concluidoEm: '2026-12-01T10:00:00' },
+      { id: 3, dataLimite: '2026-12-20', concluidoEm: null },
+      { id: 2, dataLimite: '2026-12-20', concluidoEm: null },
+    ]
+    expect(ids(ordenarLembretes(lista))).toEqual([2, 3, 5, 4])
+  })
+
+  test('concluídos: o concluído mais recente primeiro, depois do critério da data', () => {
+    const lista = [
+      { id: 1, dataLimite: null, concluidoEm: '2026-11-01T10:00:00' },
+      { id: 2, dataLimite: null, concluidoEm: '2026-12-01T10:00:00' },
+    ]
+    expect(ids(ordenarLembretes(lista))).toEqual([2, 1])
+  })
+
+  test('não muda a lista recebida', () => {
+    const lista = [
+      { id: 2, dataLimite: '2026-12-20', concluidoEm: null },
+      { id: 1, dataLimite: '2026-12-10', concluidoEm: null },
+    ]
+    ordenarLembretes(lista)
+    expect(ids(lista)).toEqual([2, 1])
   })
 })

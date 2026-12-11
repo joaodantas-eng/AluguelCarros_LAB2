@@ -6,6 +6,21 @@ const DIA_EM_MS = 24 * 60 * 60 * 1000
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
+const NOMES_DOS_MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+]
+
 const STATUS = {
   EM_ANALISE: 'Em análise',
   APROVADO: 'Aprovado',
@@ -50,6 +65,16 @@ export function somarDias(texto, dias) {
 // "8 dez a 21 dez"
 export function rotuloDoPeriodo(inicio, dias) {
   return rotuloDia(inicio) + ' a ' + rotuloDia(somarDias(inicio, dias - 1))
+}
+
+// "10 a 23 de dezembro"; atravessando o mês, "25 de dezembro a 7 de janeiro". O ano não aparece.
+export function periodoComoTexto(inicio, dias) {
+  const fim = somarDias(inicio, dias - 1)
+  const [, mesInicio, diaInicio] = inicio.split('-').map(Number)
+  const [, mesFim, diaFim] = fim.split('-').map(Number)
+  if (inicio === fim) return diaInicio + ' de ' + NOMES_DOS_MESES[mesInicio - 1]
+  if (mesInicio === mesFim) return diaInicio + ' a ' + diaFim + ' de ' + NOMES_DOS_MESES[mesFim - 1]
+  return diaInicio + ' de ' + NOMES_DOS_MESES[mesInicio - 1] + ' a ' + diaFim + ' de ' + NOMES_DOS_MESES[mesFim - 1]
 }
 
 // Uma coluna por dia: { data, semana: 'Ter', dia: 8, mes: 'dez', hoje, fimDeSemana }

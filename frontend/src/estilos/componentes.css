@@ -2265,6 +2265,15 @@ a.ac-lista-item:hover {
   background: var(--line);
 }
 
+.ac-agenda-amostra.ac-agenda-faixa-devolvido {
+  background: var(--brand-soft);
+}
+
+.ac-agenda-amostra.ac-agenda-faixa-atrasada {
+  border: 2px solid var(--erro);
+  background: var(--paper);
+}
+
 /* Celular: um cartão por carro, com as faixas em texto */
 .ac-agenda-lista {
   display: grid;

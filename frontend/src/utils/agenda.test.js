@@ -5,6 +5,7 @@ import {
   etiquetaDeAtraso,
   hojeComoTexto,
   linkDoPedido,
+  periodoComoTexto,
   posicaoDaFaixa,
   rotuloDaFaixa,
   rotuloDoPeriodo,
@@ -170,5 +171,19 @@ describe('etiquetaDeAtraso', () => {
   it('faixa de 3 dias ou mais: o texto "Atrasado" por inteiro', () => {
     const atrasado = pedido({ status: 'RETIRADO', atrasado: true })
     expect(etiquetaDeAtraso(atrasado, 3)).toEqual({ compacta: false, texto: 'Atrasado', rotulo: 'Atrasado' })
+  })
+})
+
+describe('periodoComoTexto', () => {
+  it('dentro do mesmo mês', () => {
+    expect(periodoComoTexto('2026-12-10', 14)).toBe('10 a 23 de dezembro')
+  })
+
+  it('atravessando o mês', () => {
+    expect(periodoComoTexto('2026-12-25', 14)).toBe('25 de dezembro a 7 de janeiro')
+  })
+
+  it('um dia só', () => {
+    expect(periodoComoTexto('2026-12-10', 1)).toBe('10 de dezembro')
   })
 })
