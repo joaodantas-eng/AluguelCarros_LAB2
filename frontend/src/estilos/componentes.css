@@ -1328,7 +1328,7 @@ a.ac-lista-item:hover {
   z-index: 1;
 }
 
-.ac-galeria-seta:disabled {
+.ac-galeria-seta[aria-disabled='true'] {
   opacity: 0.4;
 }
 

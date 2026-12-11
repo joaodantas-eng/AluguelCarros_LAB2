@@ -6,6 +6,9 @@ import NumeroFrota from '../ui/NumeroFrota'
 import { categoriaPorCodigo } from '../utils/categorias'
 import { fotoVizinha } from '../utils/galeria'
 
+// Acima disso os pontos não cabem ao lado do contador no celular: fica só o contador
+const MAXIMO_DE_PONTOS = 7
+
 function semMovimento() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 }
@@ -42,7 +45,7 @@ function GaleriaFotos({ carro, aoVoltar }) {
   }
 
   return (
-    <div className={'ac-galeria ' + classeCategoria} onKeyDown={aoTeclar}>
+    <div className={'ac-galeria ' + classeCategoria} role="group" aria-label="Fotos do carro" onKeyDown={aoTeclar}>
       {fotos.length === 0 ? (
         <FotoCarro categoria={carro.categoria} nome={nome} />
       ) : (
@@ -70,8 +73,8 @@ function GaleriaFotos({ carro, aoVoltar }) {
             variante="flutuante"
             className="ac-galeria-seta ac-galeria-anterior"
             aria-label="Foto anterior"
-            disabled={atual === 0}
-            onClick={() => irPara(atual - 1)}
+            aria-disabled={atual === 0}
+            onClick={() => atual > 0 && irPara(atual - 1)}
           >
             <Icone nome="voltar" espessura={2.2} />
           </Botao>
@@ -79,14 +82,14 @@ function GaleriaFotos({ carro, aoVoltar }) {
             variante="flutuante"
             className="ac-galeria-seta ac-galeria-proxima"
             aria-label="Próxima foto"
-            disabled={atual === fotos.length - 1}
-            onClick={() => irPara(atual + 1)}
+            aria-disabled={atual === fotos.length - 1}
+            onClick={() => atual < fotos.length - 1 && irPara(atual + 1)}
           >
             <Icone nome="avancar" espessura={2.2} />
           </Botao>
         </>
       )}
-      {fotos.length > 1 && (
+      {fotos.length > 1 && fotos.length <= MAXIMO_DE_PONTOS && (
         <div className="ac-galeria-pontos">
           {fotos.map((url, i) => (
             <button
