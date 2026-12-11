@@ -41,6 +41,12 @@ export function lerDatas(searchParams, agora) {
   return datasSugeridas(agora)
 }
 
+// Milissegundos até a próxima meia-noite (fuso do computador), com 1 s de folga para já cair no dia novo
+export function msAteOProximoDia(agora) {
+  const meiaNoite = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1)
+  return meiaNoite.getTime() - agora.getTime() + 1000
+}
+
 // Date -> "2026-12-12T09:00"
 export function paraParametro(data) {
   return (

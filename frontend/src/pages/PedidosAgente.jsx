@@ -45,6 +45,7 @@ import {
 import { avisoDaFrota } from '../utils/manutencao'
 import { linkWhatsApp, mensagemLembrete } from '../utils/whatsapp'
 import Icone from '../ui/Icone'
+import useHoje from '../ui/useHoje'
 
 // valor enviado ao servidor, texto do chip
 const FILTROS = [
@@ -342,6 +343,7 @@ function Confirmar({ titulo, texto, botao, perigo, ocupado, aoConfirmar, aoVolta
 // Página da EQUIPE: avaliar pedidos, marcar retirada e devolução, cancelar aprovados
 function PedidosAgente() {
   const { configuracoes, sessao, resumo, atualizarResumo } = useOutletContext()
+  const hoje = useHoje() // troca na virada do dia: a lista e o resumo do painel são buscados de novo
   const perfil = sessao ? sessao.perfil : null
   const modoAprovacao = configuracoes ? configuracoes.modoAprovacao : null
   // ?busca=42 (a agenda abre a tela assim) já chega filtrado pelo número do pedido
@@ -376,12 +378,12 @@ function PedidosAgente() {
     return () => {
       ativo = false
     }
-  }, [filtro, numeroPagina, chave])
+  }, [filtro, numeroPagina, chave, hoje])
 
   // Depois de cada ação (e ao abrir a tela), os números do painel e do menu são buscados de novo
   useEffect(() => {
     atualizarResumo()
-  }, [versao, atualizarResumo])
+  }, [versao, atualizarResumo, hoje])
 
   const carregando = carga.chave !== chave
   const { pedidos, pagina, agora } = carga

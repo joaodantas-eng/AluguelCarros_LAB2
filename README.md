@@ -315,6 +315,8 @@ npm run dev
 ```
 Aplicação em `http://localhost:5173`.
 
+Para desligar o service worker (o que deixa o site instalável como app), faça o build com `VITE_SEM_SW=1 npm run build`: o site não registra o service worker e desinstala o que já estava instalado no navegador.
+
 **Se a porta 8080 estiver ocupada** (por outro projeto, por exemplo), suba o back-end em outra porta e diga ao proxy do Vite qual é, com a variável `API_PORT` (padrão 8080):
 
 ```bash

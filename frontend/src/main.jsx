@@ -15,9 +15,17 @@ import './utils/instalacao'
 
 // Service worker mínimo (public/sw.js), só no build de produção: no `npm run dev` ele atrapalharia
 // o recarregamento automático do Vite
+// Com VITE_SEM_SW=1 no build, em vez de registrar ele desinstala os que já estavam instalados
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {}) // sem ele o site funciona igual
+    if (import.meta.env.VITE_SEM_SW === '1') {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registros) => registros.forEach((registro) => registro.unregister()))
+        .catch(() => {})
+    } else {
+      navigator.serviceWorker.register('/sw.js').catch(() => {}) // sem ele o site funciona igual
+    }
   })
 }
 

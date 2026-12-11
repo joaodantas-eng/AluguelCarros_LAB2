@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { datasSugeridas, diarias, lerDatas, paraParametro, rotuloData, rotuloDia } from './datas'
+import { datasSugeridas, diarias, lerDatas, msAteOProximoDia, paraParametro, rotuloData, rotuloDia } from './datas'
 
 // "Agora" fixo dos testes: terça, 24 nov 2026, 15:30 (hora de Brasília)
 const agora = new Date(2026, 10, 24, 15, 30)
@@ -12,6 +12,11 @@ function parametros(retirada, devolucao) {
 }
 
 describe('datas', () => {
+  test('conta até a meia-noite seguinte, com 1 s de folga', () => {
+    expect(msAteOProximoDia(new Date(2026, 11, 10, 23, 59, 0))).toBe(61_000)
+    expect(msAteOProximoDia(new Date(2026, 11, 10, 0, 0, 0))).toBe(86_401_000)
+  })
+
   test('sugere amanhã 9h e devolução 2 dias depois', () => {
     const { retirada, devolucao } = datasSugeridas(agora)
     expect(paraParametro(retirada)).toBe('2026-11-25T09:00')

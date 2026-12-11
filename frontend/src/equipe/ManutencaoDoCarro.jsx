@@ -4,6 +4,7 @@ import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
+import useHoje from '../ui/useHoje'
 import {
   TIPOS_MANUTENCAO,
   corpoDoLembrete,
@@ -27,7 +28,7 @@ function ManutencaoDoCarro({ automovelId }) {
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [apagando, setApagando] = useState(null)
-  const [hoje] = useState(() => diaLocal(new Date())) // o dia em que a tela abriu
+  const hoje = diaLocal(useHoje()) // acompanha a virada do dia
 
   useEffect(() => {
     if (!automovelId) return undefined

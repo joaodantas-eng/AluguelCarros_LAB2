@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
+import useHoje from '../ui/useHoje'
 import { lerData, paraParametro } from '../utils/datas'
 
 // "2026-12-11T09:00" -> { dia: "2026-12-11", hora: "09:00" }
@@ -26,7 +27,7 @@ function SeletorDatas({ retirada, devolucao, aoEscolher, aoFechar }) {
     devolucao: separar(devolucao),
   }))
   const [erro, setErro] = useState(null)
-  const [hoje] = useState(() => separar(new Date()).dia)
+  const hoje = separar(useHoje()).dia // acompanha a virada do dia
 
   useEffect(() => {
     const elemento = dialogo.current
