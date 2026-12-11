@@ -151,6 +151,18 @@ As regras aparecem na página do carro e na revisão do pedido, numa caixa "Regr
 
 **Manutenção e multas** (na página do carro, em Frota): lembretes de troca de óleo, revisão, licenciamento, seguro ou outro, por data e/ou km, com o aviso "vencendo" quando faltam 15 dias ou 500 km. As multas são registradas com data e hora, descrição e valor, e o site acha sozinho o aluguel daquele momento, com o botão "Avisar pelo WhatsApp". O cliente não vê as multas no site. O painel de Pedidos mostra "lembretes vencendo" e "multas pendentes", e a lista da Frota marca cada carro com as etiquetas "Manutenção vencendo" e "Multa pendente". Carro com multa não é excluído, só desativado (a multa é histórico, como um pedido).
 
+### 🧹 Quarta leva de melhorias
+
+**Avisos de carga:** fotos da vistoria, primeiros passos, adicionais e configurações da locadora avisam "Não foi possível carregar ..." com o botão "Tentar de novo", em vez de mostrar uma lista vazia.
+
+**Telas abertas de um dia para o outro:** a agenda, a manutenção, o seletor de datas da vitrine e o painel do dia passam para o dia novo sem recarregar. A agenda mostra o período por extenso (ex.: "10 a 23 de dezembro") e a legenda tem "Devolvido" e "Atrasado".
+
+**Vitrine:** a página do carro mostra "Retirada e devolução" com o endereço da locadora e o link "Ver no mapa". A galeria troca a foto com ← → e tem pontos "Foto N de M" (até 7 fotos), e volta para a primeira foto ao trocar de carro.
+
+**Servidor e app:** só o manifesto e os ícones do app da equipe são públicos; ícone com zero à esquerda dá 404; o ícone é desenhado fora da transação do banco; o service worker não passa pelas chamadas `/api/`. Multa acima de R$ 99.999.999,99 tem mensagem própria, e bloqueio em carro de outra locadora dá 404.
+
+**Pedidos:** pedido de cliente bloqueado não é aprovado, mesmo sem "aprovar também o cliente" (recusar continua valendo). Mudar só as datas de um pedido mantém os adicionais dele com o preço gravado.
+
 ### 📑 Contrato de locação (etapa 3)
 
 O contrato é assinado pelo **gov.br**, sem custo para a locadora. O site gera o PDF e confere o que volta assinado.
@@ -315,7 +327,7 @@ npm run dev
 ```
 Aplicação em `http://localhost:5173`.
 
-Para desligar o service worker (o que deixa o site instalável como app), faça o build com `VITE_SEM_SW=1 npm run build`: o site não registra o service worker e desinstala o que já estava instalado no navegador.
+Se o service worker der problema, faça o build com `VITE_SEM_SW=1 npm run build`: o site deixa de registrá-lo e desinstala o que já estava no navegador. Sem ele, o navegador deixa de oferecer a instalação como app.
 
 **Se a porta 8080 estiver ocupada** (por outro projeto, por exemplo), suba o back-end em outra porta e diga ao proxy do Vite qual é, com a variável `API_PORT` (padrão 8080):
 

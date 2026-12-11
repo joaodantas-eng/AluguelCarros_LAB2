@@ -27,7 +27,7 @@ Resolvido nas melhorias rápidas (dezembro de 2026):
 
 Ainda aberto:
 
-- As falhas da FIPE, do CEP e do CNPJ não são registradas no log, então não há rastro de cota estourada ou de queda.
+- ~~As falhas da FIPE, do CEP e do CNPJ não são registradas no log, então não há rastro de cota estourada ou de queda.~~ Resolvido: já existia: `FalhaDeConsulta` registra no log cada falha da FIPE, do CEP e do CNPJ.
 
 ## Antes da vitrine nova (etapa 2) — resolvido na etapa 2
 
@@ -68,16 +68,16 @@ Itens pequenos que as revisões da etapa 2 deixaram para depois. Nenhum é grave
 
 ### Vitrine
 
-- A página do carro não mostra o endereço de retirada da loja (o mockup mostra).
+- ~~A página do carro não mostra o endereço de retirada da loja (o mockup mostra).~~ Resolvido na quarta leva: a página do carro mostra "Retirada e devolução" com o endereço da locadora e o link "Ver no mapa".
 - ~~Telefone da ajuda: o link `tel:` só põe o +55 quando o número tem 10 ou 11 dígitos; número já com 55 fica sem o "+".~~ Resolvido: o número com 55 e 12 ou 13 dígitos também ganha o "+".
 - Durante um novo carregamento, a lista ou o erro antigo ainda aparece (Categoria e Início).
 - Se o endereço da locadora não existe, o tema da locadora anterior continua aplicado.
-- A data de "hoje" fica congelada enquanto a página está aberta.
+- ~~A data de "hoje" fica congelada enquanto a página está aberta.~~ Resolvido na quarta leva: o dia mínimo do seletor de datas acompanha a virada do dia.
 - O botão "Voltar" empilha histórico a cada passo.
-- A cor de fundo `#f7f9fb` está fixa no CSS, fora dos tokens.
+- ~~A cor de fundo `#f7f9fb` está fixa no CSS, fora dos tokens.~~ Resolvido na quarta leva: virou o token `--fundo-suave`.
 - Na revisão do pedido, o aviso "não paga nada" pisca antes do perfil chegar, e o carro mostrado pode ficar defasado se as datas mudarem.
 - ~~Dá para enviar o pedido duas vezes se o clique for muito rápido; só o botão desabilitado protege.~~ Resolvido: uma trava no envio barra o clique duplo, no pedido e no cadastro.
-- A galeria de fotos não tem foco por teclado e não volta para a primeira foto ao trocar de carro.
+- ~~A galeria de fotos não tem foco por teclado e não volta para a primeira foto ao trocar de carro.~~ Resolvido na quarta leva: a galeria troca a foto com ← →, tem pontos "Foto N de M" (até 7 fotos) e volta para a primeira ao trocar de carro.
 - O cadastro na hora troca a sessão da equipe sem avisar.
 - Não há teste automático do fluxo cadastro → pedido.
 
@@ -92,7 +92,7 @@ Itens pequenos que as revisões da etapa 2 deixaram para depois. Nenhum é grave
 
 - O cartão de pedido mostra o CPF mascarado (`***.456.789-**`); na etapa 1 era inteiro. Ver a pergunta ao dono em "Pendências das melhorias rápidas".
 - ~~No cliente bloqueado, o botão "Aprovar" desbloqueia sem confirmar; "Desbloquear" seria mais claro. Bloqueado e Aguardando têm o mesmo tom de cor.~~ Resolvido: o botão agora é "Desbloquear", com confirmação, e Bloqueado tem cor própria.
-- Se as configurações falham ao carregar, a caixa "Aprovar também o cliente" some sem aviso próximo.
+- ~~Se as configurações falham ao carregar, a caixa "Aprovar também o cliente" some sem aviso próximo.~~ Resolvido na quarta leva: a caixa avisa "Não foi possível carregar as configurações. Só o pedido será aprovado.", com "Tentar de novo".
 - ~~O aviso de sucesso da lista de pedidos não some ao trocar o filtro.~~ Resolvido: o aviso some ao trocar o filtro.
 - O CSS da barra da equipe tem sobras do modo fixo (`left`, `right`, `bottom`, `z-index`).
 - Ao trocar o logo, a barra usa uma cópia antiga das configurações até recarregar.
@@ -187,14 +187,14 @@ Itens pequenos que as revisões deixaram para depois. Nenhum é grave. Conferido
 
 - O resumo do dia pode chegar fora de ordem ou depois de a tela fechar, e Pedidos faz dois pedidos de resumo ao abrir.
 - "Esperando resposta" e o filtro "Em análise" aparecem marcados juntos.
-- A hora de "agora" fica congelada enquanto a tela está aberta.
+- ~~A hora de "agora" fica congelada enquanto a tela está aberta.~~ Resolvido na quarta leva: o painel do dia e a lista são buscados de novo na virada do dia.
 - O cálculo de início e fim do dia está escrito em dois lugares.
 - Não há teste da atualização a cada 60 segundos.
 
 ### Bloqueio do carro
 
 - ~~Um bloqueio no passado continua na lista da tela até recarregar.~~ Resolvido: o bloqueio já terminado sai da lista sozinho.
-- Com corpo inválido, outra locadora recebe 400 em vez de 404.
+- ~~Com corpo inválido, outra locadora recebe 400 em vez de 404.~~ Resolvido na quarta leva: o carro é conferido antes do corpo, e outra locadora recebe 404.
 - Os testes de integração não cobrem os casos de borda.
 - Não há teste de componente da tela de bloqueios.
 - As funções `diaSeguinte` e `diaAnterior` são quase iguais.
@@ -246,7 +246,7 @@ Itens pequenos que as revisões da segunda leva deixaram para depois. Nenhum é 
 - O contrato não tem o campo `{pedido.desconto}` e o texto não explica o desconto.
 - Os dados das regras (`RegrasDoAluguel`) saem direto no JSON da API.
 - Pedido com desconto criado entre a V11 e a V12 mostraria "null diárias" na frase do desconto; nenhum pedido assim existe no banco local.
-- Não há teste de que as regras e o desconto de uma locadora não aparecem em outra.
+- ~~Não há teste de que as regras e o desconto de uma locadora não aparecem em outra.~~ Resolvido na quarta leva: teste novo em `PedidoClienteIT`.
 
 ### Pagamento e Pix
 
@@ -257,7 +257,7 @@ Itens pequenos que as revisões da segunda leva deixaram para depois. Nenhum é 
 ### Km, combustível e extras
 
 - `PedidoAluguel` importa a classe `Extras` do pacote de regras, o que cria uma dependência circular entre os pacotes.
-- Falta um teste de devolução com km quando a retirada não tem km.
+- ~~Falta um teste de devolução com km quando a retirada não tem km.~~ Resolvido na quarta leva: teste novo em `PedidoLocadoraIT`.
 
 ### Desconto e testes
 
@@ -310,54 +310,74 @@ Itens pequenos que as revisões da terceira leva deixaram para depois. Nenhum é
 
 ### Correções pequenas
 
-- Um erro de envio malformado que não seja de arquivo vira 400 sem ficar no log.
-- Falta teste de "aprovar também o cliente" com cliente bloqueado quando o pedido não pede a aprovação.
+- ~~Um erro de envio malformado que não seja de arquivo vira 400 sem ficar no log.~~ Resolvido na quarta leva: fica no log como "Envio malformado".
+- ~~Falta teste de "aprovar também o cliente" com cliente bloqueado quando o pedido não pede a aprovação.~~ Resolvido na quarta leva: teste novo. Na mesma leva, o pedido de cliente bloqueado deixou de ser aprovado em qualquer caso (ver decisões da quarta leva).
 - A comparação de alterações do formulário do carro depende da ordem dos campos.
 - O texto de confirmação em Clientes repete a mesma informação.
 
 ### Instalar como app
 
 - O botão "Instalar no celular" pode perder o aviso do navegador se ele chegar antes da tela estar pronta.
-- O servidor libera todo o caminho `/api/app/`, e deveria liberar só o manifesto e os ícones.
-- O ícone é desenhado com uma conexão do banco aberta.
+- ~~O servidor libera todo o caminho `/api/app/`, e deveria liberar só o manifesto e os ícones.~~ Resolvido na quarta leva: só o manifesto e os ícones são públicos; o resto de `/api/app/` pede login.
+- ~~O ícone é desenhado com uma conexão do banco aberta.~~ Resolvido na quarta leva: os dados da locadora são lidos numa transação curta e o desenho fica fora dela.
 - A busca da locadora está escrita em dois lugares.
-- O tamanho do ícone aceita zero à esquerda.
-- O service worker também passa pelas chamadas da API. Convém ter um jeito de desligá-lo se der problema.
+- ~~O tamanho do ícone aceita zero à esquerda.~~ Resolvido na quarta leva: `icone-0192.png` dá 404.
+- ~~O service worker também passa pelas chamadas da API. Convém ter um jeito de desligá-lo se der problema.~~ Resolvido na quarta leva: o service worker não passa mais pelas chamadas `/api/`, e o build com `VITE_SEM_SW=1` desinstala o worker.
 
 ### Primeiros passos
 
-- Se a leitura dos passos falha, a tela não avisa.
+- ~~Se a leitura dos passos falha, a tela não avisa.~~ Resolvido na quarta leva: a tela avisa e oferece "Tentar de novo".
 - Um teste apaga os dados lendo todas as linhas e filtrando na memória.
 - Em bancos de dev novos, o passo 5 já nasce pendente.
 
 ### Agenda da frota
 
-- O subtítulo "próximos 14 dias" é fixo, e a legenda não tem "Devolvido" nem "Atrasado".
-- O dia de "hoje" fica congelado enquanto a tela está aberta.
-- Ao abrir Pedidos pela agenda, a busca e o endereço podem ficar fora de sincronia depois.
+- ~~O subtítulo "próximos 14 dias" é fixo, e a legenda não tem "Devolvido" nem "Atrasado".~~ Resolvido na quarta leva: o subtítulo mostra o período (ex.: "10 a 23 de dezembro") e a legenda tem "Devolvido" e "Atrasado".
+- ~~O dia de "hoje" fica congelado enquanto a tela está aberta.~~ Resolvido na quarta leva: a agenda acompanha a virada do dia.
+- ~~Ao abrir Pedidos pela agenda, a busca e o endereço podem ficar fora de sincronia depois.~~ Resolvido na quarta leva: Pedidos acompanha o `?busca=` do endereço.
 - Faltam testes de devolvido cortado à esquerda e de período futuro com carro atrasado.
-- Um comentário no código fala em "cache da sessão" e engana.
+- ~~Um comentário no código fala em "cache da sessão" e engana.~~ Resolvido: o comentário não existia mais; o trecho ganhou um comentário correto.
 
 ### Adicionais
 
-- O botão de ativar e desativar manda o valor como texto, sem passar pelo mesmo ajuste do formulário.
+- ~~O botão de ativar e desativar manda o valor como texto, sem passar pelo mesmo ajuste do formulário.~~ Resolvido na quarta leva: o botão monta o corpo pela mesma função do formulário.
 - Dois adicionais com o mesmo nome podem aparecer se forem alterados ao mesmo tempo.
-- Alterar as datas de um pedido, sem enviar os adicionais, dá "Adicional indisponível" se um deles foi desativado depois.
-- Em Meus pedidos, o nome "com desconto" engana quando há adicionais.
-- Se a carga dos adicionais falha, a tela mostra o formulário com a lista vazia.
-- O teste do limite de 10 no front só confere a constante, e o valor "1.000,00" é recusado.
+- ~~Alterar as datas de um pedido, sem enviar os adicionais, dá "Adicional indisponível" se um deles foi desativado depois.~~ Resolvido na quarta leva: sem a lista de adicionais, o pedido mantém os que já tinha, com o preço gravado.
+- ~~Em Meus pedidos, o nome "com desconto" engana quando há adicionais.~~ Resolvido: o rótulo já era "Total"; só a variável enganosa foi renomeada.
+- ~~Se a carga dos adicionais falha, a tela mostra o formulário com a lista vazia.~~ Resolvido na quarta leva: a tela avisa e não mostra o formulário enquanto a lista não carrega.
+- ~~O teste do limite de 10 no front só confere a constante, e o valor "1.000,00" é recusado.~~ Resolvido na quarta leva: o limite é testado pela função `podeCriarAdicional`, e "1.000,00" é aceito (teste novo).
 
 ### Vistoria
 
 - Meus pedidos faz uma consulta de fotos por cartão e mais uma por miniatura.
-- Se a lista de fotos falha, a tela não avisa.
-- A foto da retirada enviada com o pedido já devolvido fica fixa na hora, sem aviso na tela.
+- ~~Se a lista de fotos falha, a tela não avisa.~~ Resolvido na quarta leva: a tela avisa e oferece "Tentar de novo", no cliente e na equipe.
+- ~~A foto da retirada enviada com o pedido já devolvido fica fixa na hora, sem aviso na tela.~~ Resolvido na revisão final da terceira leva: a foto segue a janela de 48 horas da devolução.
 - O servidor faz uma consulta a mais ao buscar a foto do cliente.
 
 ### Manutenção e multas
 
-- Um valor de multa acima do limite responde "precisa ser maior que zero".
-- Excluir um carro sem pedidos apaga as multas dele em silêncio.
+- ~~Um valor de multa acima do limite responde "precisa ser maior que zero".~~ Resolvido na quarta leva: a mensagem diz "O valor da multa pode ser no máximo R$ 99.999.999,99.".
+- ~~Excluir um carro sem pedidos apaga as multas dele em silêncio.~~ Resolvido na revisão final da terceira leva: o carro com multas é desativado em vez de excluído.
 - O "vencendo" é recalculado no front com o dia do computador, em vez de usar o do servidor.
-- Um lembrete novo entra fora de ordem na lista até recarregar.
-- O aviso da frota é calculado duas vezes.
+- ~~Um lembrete novo entra fora de ordem na lista até recarregar.~~ Resolvido na quarta leva: o lembrete novo entra na ordem do servidor.
+- ~~O aviso da frota é calculado duas vezes.~~ Resolvido na quarta leva: o aviso é calculado uma vez.
+
+## Quarta leva de melhorias (dezembro de 2026)
+
+Itens pequenos das pendências acima, todos riscados com "Resolvido na quarta leva". Em resumo: as telas avisam quando uma lista não carrega e oferecem "Tentar de novo"; agenda, manutenção, seletor de datas e painel do dia acompanham a virada do dia; a página do carro mostra o endereço de retirada; a galeria funciona pelo teclado; o service worker não passa mais pela API e pode ser desligado com `VITE_SEM_SW=1`; só o manifesto e os ícones do app ficam públicos; e entraram os testes que faltavam. Nenhuma migração nova.
+
+### Decisões do dono para revisar
+
+- **Pedido de cliente bloqueado não é aprovado:** o cliente bloqueado já não conseguia pedir. Se ele for bloqueado depois de pedir, a equipe não consegue mais aprovar esse pedido (aparece "Este cliente está bloqueado. Desbloqueie o cadastro antes de aprovar o pedido"), mesmo sem marcar "aprovar também o cliente". Recusar continua permitido.
+- **Mudar só as datas mantém os adicionais:** se o pedido muda de datas sem mandar a lista de adicionais, ele fica com os mesmos adicionais e o preço gravado, mesmo que um tenha sido desativado ou mudado de preço depois. Só o carro é cotado de novo.
+- **Pontos da galeria até 7 fotos:** com mais fotos, fica só o contador "N de M fotos", porque os pontos não cabem no celular.
+- **Limite de login com mais de um servidor:** ficou como está. Só faz diferença quando o sistema rodar em mais de uma instância.
+
+### Pendências da quarta leva
+
+- O cliente não tem tela para mudar as datas de um pedido: a função existe na API (`modificarMeuPedido`), mas nenhuma tela a usa.
+- O "Tentar de novo" não mostra "carregando" nem fica desabilitado durante a nova busca.
+- Uma resposta atrasada das configurações da locadora pode sobrescrever uma alteração feita logo antes.
+- Quando a lista de adicionais falha, a tela Locadora recebe a lista vazia (o aviso do contrato pode não aparecer).
+- `MultaService` cria o formatador de reais a cada erro, e os imports ficaram fora de ordem.
+- Não há teste automático do registro "Envio malformado" no log, nem de `useHoje` e das telas (sem jsdom).
