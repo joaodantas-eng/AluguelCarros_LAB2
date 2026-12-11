@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { apagarFotoVistoria, enviarFotoVistoria, fotoDaVistoria, vistoriaDoPedido } from '../services/api'
 import Aviso from '../ui/Aviso'
+import AvisoFalhaCarga from '../ui/AvisoFalhaCarga'
 import FotoAmpliada from '../ui/FotoAmpliada'
 import FotoProtegida from '../ui/FotoProtegida'
 import Icone from '../ui/Icone'
@@ -142,6 +143,7 @@ function Vistoria() {
   const [enviando, setEnviando] = useState(false)
   const [aviso, setAviso] = useState('')
   const [ampliada, setAmpliada] = useState(null) // { url, rotulo }
+  const [tentativa, setTentativa] = useState(0)
   // A hora usada para o prazo de apagar: a da carga, renovada a cada envio ou apagar (o servidor confere de novo)
   const [agora, setAgora] = useState(() => new Date())
 
@@ -157,7 +159,7 @@ function Vistoria() {
     return () => {
       ativo = false
     }
-  }, [id])
+  }, [id, tentativa])
 
   const carregando = carga.id !== id
   const vistoria = carregando ? null : carga.vistoria
@@ -200,9 +202,13 @@ function Vistoria() {
       {carregando && <p className="ac-suave ac-texto-sm">Carregando a vistoria…</p>}
 
       {!carregando && carga.erro && (
-        <Aviso tom="atencao" icone="alerta" titulo="Não deu para abrir a vistoria." role="alert">
-          {carga.erro}
-        </Aviso>
+        <AvisoFalhaCarga
+          oque="as fotos da vistoria"
+          aoTentarDeNovo={() => {
+            setCarga({ id: null, vistoria: null, erro: null })
+            setTentativa((n) => n + 1)
+          }}
+        />
       )}
 
       {vistoria && (

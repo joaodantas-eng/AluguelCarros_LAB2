@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fotoDaMinhaVistoria, minhaVistoria } from '../services/api'
+import AvisoFalhaCarga from '../ui/AvisoFalhaCarga'
 import FotoAmpliada from '../ui/FotoAmpliada'
 import FotoProtegida from '../ui/FotoProtegida'
 import { fotosDoMomento, MOMENTOS } from '../utils/vistoria'
@@ -7,20 +8,32 @@ import { fotosDoMomento, MOMENTOS } from '../utils/vistoria'
 // "Fotos da vistoria" no cartão de Meus aluguéis: as fotos que a locadora tirou na retirada e na devolução,
 // em miniaturas que ampliam. Só leitura. Sem nenhuma foto, não aparece.
 function FotosVistoria({ pedidoId }) {
-  const [carga, setCarga] = useState({ id: null, vistoria: null })
+  const [carga, setCarga] = useState({ id: null, vistoria: null, falhou: false })
   const [ampliada, setAmpliada] = useState(null) // { url, rotulo }
+  const [tentativa, setTentativa] = useState(0)
 
   useEffect(() => {
     let ativo = true
     minhaVistoria(pedidoId)
-      .then((vistoria) => ativo && setCarga({ id: pedidoId, vistoria }))
-      .catch(() => ativo && setCarga({ id: pedidoId, vistoria: null }))
+      .then((vistoria) => ativo && setCarga({ id: pedidoId, vistoria, falhou: false }))
+      .catch(() => ativo && setCarga({ id: pedidoId, vistoria: null, falhou: true }))
     return () => {
       ativo = false
     }
-  }, [pedidoId])
+  }, [pedidoId, tentativa])
 
   const vistoria = carga.id === pedidoId ? carga.vistoria : null
+  if (carga.id === pedidoId && carga.falhou) {
+    return (
+      <AvisoFalhaCarga
+        oque="as fotos da vistoria"
+        aoTentarDeNovo={() => {
+          setCarga({ id: null, vistoria: null, falhou: false })
+          setTentativa((n) => n + 1)
+        }}
+      />
+    )
+  }
   if (!vistoria || vistoria.fotos.length === 0) return null
 
   const idTitulo = 'titulo-vistoria-' + pedidoId

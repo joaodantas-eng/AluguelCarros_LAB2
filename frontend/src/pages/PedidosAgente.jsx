@@ -73,7 +73,7 @@ function agoraParaCampo() {
 }
 
 // Caixa aberta no cartão para avaliar o pedido: recado, "aprovar também o cliente" e as decisões
-function CaixaAvaliar({ pedido, modoAprovacao, ocupado, aoDecidir, aoVoltar }) {
+function CaixaAvaliar({ pedido, modoAprovacao, configuracoesFalharam, aoTentarDeNovo, ocupado, aoDecidir, aoVoltar }) {
   const [parecer, setParecer] = useState('')
   const [erro, setErro] = useState('')
   const caixaVisivel = mostrarAprovarCliente(modoAprovacao, pedido.situacaoCliente)
@@ -104,6 +104,14 @@ function CaixaAvaliar({ pedido, modoAprovacao, ocupado, aoDecidir, aoVoltar }) {
         <CaixaMarcar checked={aprovarCliente} onChange={(e) => setAprovarCliente(e.target.checked)}>
           Aprovar também o cliente para os próximos pedidos
         </CaixaMarcar>
+      )}
+      {configuracoesFalharam && (
+        <p className="ac-campo-dica" role="alert">
+          Não foi possível carregar as configurações. Só o pedido será aprovado.{' '}
+          <Botao variante="secundario" className="ac-botao-compacto" onClick={aoTentarDeNovo}>
+            Tentar de novo
+          </Botao>
+        </p>
       )}
       <div className="ac-equipe-acoes">
         <Botao className="ac-botao-compacto" disabled={ocupado} onClick={() => decidir(true)}>
@@ -342,7 +350,7 @@ function Confirmar({ titulo, texto, botao, perigo, ocupado, aoConfirmar, aoVolta
 
 // Página da EQUIPE: avaliar pedidos, marcar retirada e devolução, cancelar aprovados
 function PedidosAgente() {
-  const { configuracoes, sessao, resumo, atualizarResumo } = useOutletContext()
+  const { configuracoes, sessao, resumo, atualizarResumo, recarregarConfiguracoes } = useOutletContext()
   const hoje = useHoje() // troca na virada do dia: a lista e o resumo do painel são buscados de novo
   const perfil = sessao ? sessao.perfil : null
   const modoAprovacao = configuracoes ? configuracoes.modoAprovacao : null
@@ -635,6 +643,8 @@ function PedidosAgente() {
                 <CaixaAvaliar
                   pedido={pedido}
                   modoAprovacao={modoAprovacao}
+                  configuracoesFalharam={!configuracoes}
+                  aoTentarDeNovo={recarregarConfiguracoes}
                   ocupado={ocupado}
                   aoDecidir={(corpo) => avaliar(pedido, corpo)}
                   aoVoltar={fechar}

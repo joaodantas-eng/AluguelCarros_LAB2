@@ -19,6 +19,7 @@ const INTERVALO_DO_RESUMO = 60 * 1000
 function LayoutEquipe({ sessao, setSessao }) {
   const navigate = useNavigate()
   const [carga, setCarga] = useState({ pronta: false, configuracoes: null, erro: null })
+  const [tentativa, setTentativa] = useState(0)
 
   useEffect(() => {
     let ativo = true
@@ -32,7 +33,8 @@ function LayoutEquipe({ sessao, setSessao }) {
     return () => {
       ativo = false
     }
-  }, [])
+  }, [tentativa])
+  const recarregarConfiguracoes = useCallback(() => setTentativa((n) => n + 1), [])
 
   // Painel do dia: os números vêm da mesma rota para o menu, o título da aba e a tela de Pedidos.
   // Busca ao abrir e a cada 60 s, só com a aba visível; ao voltar para a aba, busca na hora.
@@ -127,7 +129,7 @@ function LayoutEquipe({ sessao, setSessao }) {
             </Aviso>
           </div>
         )}
-        {carga.pronta && <Outlet context={{ configuracoes, sessao, atualizarConfiguracoes, resumo, atualizarResumo }} />}
+        {carga.pronta && <Outlet context={{ configuracoes, sessao, atualizarConfiguracoes, recarregarConfiguracoes, resumo, atualizarResumo }} />}
       </div>
     </div>
   )

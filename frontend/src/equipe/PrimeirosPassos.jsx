@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { esconderPrimeirosPassos, primeirosPassos } from '../services/api'
+import AvisoFalhaCarga from '../ui/AvisoFalhaCarga'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 import { deveMostrar, passosDoCartao, textoDoProgresso } from '../utils/primeirosPassos'
@@ -10,17 +11,22 @@ import { deveMostrar, passosDoCartao, textoDoProgresso } from '../utils/primeiro
 function PrimeirosPassos() {
   const [dados, setDados] = useState(null)
   const [erro, setErro] = useState('')
+  const [falhou, setFalhou] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
 
   useEffect(() => {
     let ativo = true
-    // Se falhar, o cartão simplesmente não aparece: não atrapalha a tela de pedidos
     primeirosPassos()
-      .then((d) => ativo && setDados(d))
-      .catch(() => {})
+      .then((d) => {
+        if (!ativo) return
+        setDados(d)
+        setFalhou(false)
+      })
+      .catch(() => ativo && setFalhou(true))
     return () => {
       ativo = false
     }
-  }, [])
+  }, [tentativa])
 
   async function esconder() {
     setErro('')
@@ -32,6 +38,9 @@ function PrimeirosPassos() {
     }
   }
 
+  if (falhou) {
+    return <AvisoFalhaCarga oque="os primeiros passos" aoTentarDeNovo={() => setTentativa((n) => n + 1)} />
+  }
   if (!deveMostrar(dados)) return null
 
   const passos = passosDoCartao(dados)

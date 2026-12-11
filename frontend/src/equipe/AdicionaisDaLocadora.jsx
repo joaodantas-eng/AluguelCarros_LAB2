@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { adicionaisDaLocadora, alterarAdicional, criarAdicional } from '../services/api'
 import Aviso from '../ui/Aviso'
+import AvisoFalhaCarga from '../ui/AvisoFalhaCarga'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
 import {
@@ -106,19 +107,25 @@ function AdicionaisDaLocadora({ aoMudarLista }) {
   const [adicionais, setAdicionais] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
+  const [falhouCarga, setFalhouCarga] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
   const [editando, setEditando] = useState(null) // id do adicional em edição
   const [ocupado, setOcupado] = useState(null) // id do adicional que está ativando ou desativando
 
   useEffect(() => {
     let ativo = true
     adicionaisDaLocadora()
-      .then((lista) => ativo && setAdicionais(lista || []))
-      .catch((e) => ativo && setErro(e.message))
+      .then((lista) => {
+        if (!ativo) return
+        setAdicionais(lista || [])
+        setFalhouCarga(false)
+      })
+      .catch(() => ativo && setFalhouCarga(true))
       .finally(() => ativo && setCarregando(false))
     return () => {
       ativo = false
     }
-  }, [])
+  }, [tentativa])
 
   useEffect(() => {
     if (aoMudarLista) aoMudarLista(adicionais)
@@ -164,7 +171,15 @@ function AdicionaisDaLocadora({ aoMudarLista }) {
         </Aviso>
       )}
 
-      {carregando ? (
+      {falhouCarga ? (
+        <AvisoFalhaCarga
+          oque="os adicionais"
+          aoTentarDeNovo={() => {
+            setCarregando(true)
+            setTentativa((n) => n + 1)
+          }}
+        />
+      ) : carregando ? (
         <p className="ac-suave ac-texto-sm">Carregando adicionais…</p>
       ) : (
         adicionais.length > 0 && (
@@ -212,6 +227,7 @@ function AdicionaisDaLocadora({ aoMudarLista }) {
       )}
 
       {!carregando &&
+        !falhouCarga &&
         (adicionais.length < MAXIMO_ADICIONAIS ? (
           <FormularioAdicional idBase="adicional-novo" inicial={VAZIO} rotuloSalvar="Adicionar" aoSalvar={criar} />
         ) : (
