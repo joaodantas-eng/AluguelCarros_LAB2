@@ -64,3 +64,13 @@ export function adicionalDoFormulario({ nome, valor, cobranca, ativo }) {
 export function adicionalParaFormulario(adicional) {
   return { nome: adicional.nome, valor: String(adicional.valor), cobranca: adicional.cobranca, ativo: adicional.ativo }
 }
+
+// O limite conta todos os adicionais da locadora, ativos e inativos
+export function podeCriarAdicional(lista) {
+  return (lista || []).length < MAXIMO_ADICIONAIS
+}
+
+// Corpo do PUT para ativar ou desativar: o mesmo caminho do formulário, com o valor como número
+export function corpoDoAdicional(adicional, ativo) {
+  return adicionalDoFormulario({ ...adicionalParaFormulario(adicional), ativo })
+}

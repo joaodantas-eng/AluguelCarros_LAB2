@@ -16,7 +16,6 @@ import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.Locadora;
-import br.pucminas.aluguelcarros.model.PedidoAdicional;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
@@ -93,11 +92,10 @@ public class PedidoClienteService {
         if (!pedido.podeSerAlteradoPeloCliente()) {
             throw new RegraNegocioException("Só é possível modificar pedidos em análise");
         }
-        // Sem a lista de adicionais, ficam os que já estão no pedido; uma lista diferente faz nova cotação
-        List<Long> adicionais = dados.adicionais() != null ? dados.adicionais()
-                : pedido.getAdicionais().stream().map(PedidoAdicional::getAdicionalId).toList();
+        // Sem a lista de adicionais (nulo), ficam os que já estão no pedido, com o preço gravado; com a lista,
+        // cada adicional é conferido de novo
         disponibilidade.reservar(pedido, usuario.locadoraId(), dados.automovelId(), dados.retirada(), dados.devolucao(),
-                adicionais);
+                dados.adicionais());
         pedido.setObservacao(dados.observacao());
         return PedidoResponse.paraCliente(pedido, contratos.resumoDoPedido(pedido.getId()).orElse(null));
     }

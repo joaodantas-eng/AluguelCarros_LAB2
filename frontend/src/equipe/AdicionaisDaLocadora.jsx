@@ -7,9 +7,11 @@ import Campo from '../ui/Campo'
 import {
   adicionalDoFormulario,
   adicionalParaFormulario,
+  corpoDoAdicional,
   erroDoAdicional,
   MAXIMO_ADICIONAIS,
   OPCOES_COBRANCA,
+  podeCriarAdicional,
   rotuloDoAdicional,
 } from '../utils/adicionais'
 
@@ -149,7 +151,7 @@ function AdicionaisDaLocadora({ aoMudarLista }) {
     setOcupado(adicional.id)
     setErro('')
     try {
-      trocar(await alterarAdicional(adicional.id, { ...adicionalParaFormulario(adicional), ativo: !adicional.ativo }))
+      trocar(await alterarAdicional(adicional.id, corpoDoAdicional(adicional, !adicional.ativo)))
     } catch (e) {
       setErro(e.message)
     } finally {
@@ -228,7 +230,7 @@ function AdicionaisDaLocadora({ aoMudarLista }) {
 
       {!carregando &&
         !falhouCarga &&
-        (adicionais.length < MAXIMO_ADICIONAIS ? (
+        (podeCriarAdicional(adicionais) ? (
           <FormularioAdicional idBase="adicional-novo" inicial={VAZIO} rotuloSalvar="Adicionar" aoSalvar={criar} />
         ) : (
           <p className="ac-suave ac-texto-sm">

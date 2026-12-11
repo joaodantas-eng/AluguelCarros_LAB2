@@ -13,7 +13,7 @@ import ResumoExtras from '../components/ResumoExtras'
 import { acoesDoAluguel, separarAlugueis, statusDoAluguel } from '../utils/aluguel'
 import { baixarArquivo, etapaDoContratoCliente } from '../utils/contrato'
 import { comprovanteDisponivel, situacaoDoPagamento, situacaoDosExtras, textoDoPagamento, tituloDoPix } from '../utils/pagamento'
-import { linhasDoValor } from '../utils/pedido'
+import { linhasDoValor, temTotalAParte } from '../utils/pedido'
 import { rotuloData } from '../utils/datas'
 import { temVistoria } from '../utils/vistoria'
 import { formatarPreco } from '../utils/formatar'
@@ -50,7 +50,7 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
 
   // A conta das diárias e, com desconto ou adicionais, as linhas deles e o total à parte
   const valor = linhasDoValor(pedido)
-  const comDesconto = valor.length > 1
+  const totalAParte = temTotalAParte(pedido)
   const pagamento = situacaoDoPagamento(pedido)
   const extras = situacaoDosExtras(pedido)
 
@@ -79,10 +79,10 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
         {valor.map(([rotulo, texto]) => (
           <div key={rotulo}>
             <dt>{rotulo}</dt>
-            <dd className={comDesconto ? undefined : 'ac-aluguel-total'}>{texto}</dd>
+            <dd className={totalAParte ? undefined : 'ac-aluguel-total'}>{texto}</dd>
           </div>
         ))}
-        {comDesconto && (
+        {totalAParte && (
           <div>
             <dt>Total</dt>
             <dd className="ac-aluguel-total">{formatarPreco(pedido.valorTotal)}</dd>

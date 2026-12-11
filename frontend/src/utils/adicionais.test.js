@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'vitest'
+import { lerReais } from './formatar'
 import {
   adicionalDoFormulario,
   adicionalParaFormulario,
   alternarAdicional,
+  corpoDoAdicional,
   comAdicionais,
   erroDoAdicional,
   MAXIMO_ADICIONAIS,
+  podeCriarAdicional,
   rotuloDoAdicional,
   valorDoAdicional,
 } from './adicionais'
@@ -89,7 +92,26 @@ describe('adicionais', () => {
     })
   })
 
-  test('a locadora cadastra até 10', () => {
+  test('a locadora cadastra até 10, contando os inativos', () => {
     expect(MAXIMO_ADICIONAIS).toBe(10)
+    const lista = (n, ativo = true) => Array.from({ length: n }, (_, i) => ({ id: i + 1, ativo }))
+    expect(podeCriarAdicional([])).toBe(true)
+    expect(podeCriarAdicional(lista(9))).toBe(true)
+    expect(podeCriarAdicional(lista(10))).toBe(false)
+    expect(podeCriarAdicional(lista(10, false))).toBe(false)
+    expect(podeCriarAdicional(undefined)).toBe(true)
+  })
+
+  test('ativar ou desativar manda o valor como número, pela mesma conta do formulário', () => {
+    const gps = { id: 3, nome: ' GPS ', valor: 1000.5, cobranca: 'POR_DIA', ativo: true }
+    expect(corpoDoAdicional(gps, false)).toEqual({ nome: 'GPS', valor: 1000.5, cobranca: 'POR_DIA', ativo: false })
+    expect(corpoDoAdicional({ ...gps, valor: 15, ativo: false }, true)).toEqual({
+      nome: 'GPS', valor: 15, cobranca: 'POR_DIA', ativo: true,
+    })
+  })
+
+  test('valor com ponto de milhar no formulário vira número', () => {
+    expect(lerReais('1.000,00')).toBe(1000)
+    expect(lerReais('2.934,70')).toBe(2934.7)
   })
 })

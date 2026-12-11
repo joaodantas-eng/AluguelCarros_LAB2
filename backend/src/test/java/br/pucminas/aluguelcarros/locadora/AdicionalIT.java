@@ -399,6 +399,34 @@ class AdicionalIT {
             .andExpect(jsonPath("$.mensagem").value("Adicional indisponível"));
     }
 
+    // Só as datas mudam (sem a lista) e o adicional foi desativado depois: continua no pedido, com o preço gravado
+    @Test
+    void mudarSoAsDatasMantemAdicionalDesativadoComOPrecoGravado() throws Exception {
+        Long cadeirinha = criarAdicional(tokenDono, "Cadeirinha infantil", "15.00", "POR_DIA");
+        Long id = idDe(mvc.perform(comToken(post("/api/cliente/pedidos"), tokenCliente)
+                .content(pedido(DEVOLUCAO_5, List.of(cadeirinha), null)))
+            .andReturn().getResponse().getContentAsString());
+        mvc.perform(comToken(put("/api/locadora/adicionais/" + cadeirinha), tokenDono)
+                .content(adicional("Cadeirinha infantil", "30.00", "POR_DIA", false)))
+            .andExpect(status().isOk());
+
+        // 7 × 200 = 1.400; cadeirinha 7 × 15 (preço gravado, não os 30 de agora) = 105; total 1.505
+        mvc.perform(comToken(put("/api/cliente/pedidos/" + id), tokenCliente)
+                .content(pedido(DEVOLUCAO_7, null, null)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.valorAdicionais").value(105.00))
+            .andExpect(jsonPath("$.valorTotal").value(1505.00))
+            .andExpect(jsonPath("$.adicionais.length()").value(1))
+            .andExpect(jsonPath("$.adicionais[0].nome").value("Cadeirinha infantil"))
+            .andExpect(jsonPath("$.adicionais[0].valorTotal").value(105.00));
+
+        // Mandando a lista com o desativado, a validação continua
+        mvc.perform(comToken(put("/api/cliente/pedidos/" + id), tokenCliente)
+                .content(pedido(DEVOLUCAO_5, List.of(cadeirinha), null)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Adicional indisponível"));
+    }
+
     // ===================== Ajudantes =====================
 
     private Long criarAdicional(String token, String nome, String valor, String cobranca) throws Exception {

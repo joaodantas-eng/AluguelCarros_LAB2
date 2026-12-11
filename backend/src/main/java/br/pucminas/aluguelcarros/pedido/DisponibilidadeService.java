@@ -60,12 +60,14 @@ public class DisponibilidadeService {
      * adicionais escolhidos e o total. Na alteração sem mudar carro, datas nem a lista de adicionais, o preço
      * gravado fica como está; qualquer mudança é uma nova cotação, com os valores atuais.
      * idsAdicionais: os adicionais escolhidos (repetidos contam uma vez); cada um precisa estar ativo e ser da
-     * locadora, senão 400 "Adicional indisponível".
+     * locadora, senão 400 "Adicional indisponível". Nulo = manter os adicionais do pedido como estão (mesmo os
+     * desativados depois), recalculando só o valor deles com as diárias novas e os valores já gravados.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void reservar(PedidoAluguel pedido, Long locadoraId, Long automovelId, LocalDateTime retirada,
             LocalDateTime devolucao, Collection<Long> idsAdicionais) {
-        if (idsAdicionais.size() > MAXIMO_ADICIONAIS) {
+        boolean manter = idsAdicionais == null;
+        if (!manter && idsAdicionais.size() > MAXIMO_ADICIONAIS) {
             throw new RegraNegocioException("Escolha no máximo " + MAXIMO_ADICIONAIS + " adicionais");
         }
         // A trava vem antes de ler as ocupações: um segundo pedido simultâneo espera aqui
@@ -86,14 +88,14 @@ public class DisponibilidadeService {
 
         // Pedido já existente com o mesmo carro, as mesmas datas e os mesmos adicionais (só a observação mudou):
         // mantém o preço gravado
-        Set<Long> escolhidos = new LinkedHashSet<>(idsAdicionais);
+        Set<Long> escolhidos = manter ? idsGravados(pedido) : new LinkedHashSet<>(idsAdicionais);
         boolean mesmaCotacao = pedido.getId() != null && automovel.getId().equals(pedido.getAutomovel().getId())
                 && retirada.equals(pedido.getRetirada()) && devolucao.equals(pedido.getDevolucao())
                 && escolhidos.equals(idsGravados(pedido));
         if (mesmaCotacao) {
             return;
         }
-        List<Adicional> lista = adicionaisEscolhidos(locadoraId, escolhidos);
+        List<Adicional> lista = manter ? List.of() : adicionaisEscolhidos(locadoraId, escolhidos);
 
         pedido.setAutomovel(automovel);
         pedido.setRetirada(retirada);
@@ -103,15 +105,20 @@ public class DisponibilidadeService {
         // O mesmo cálculo da vitrine, com os descontos atuais da locadora e os adicionais; fica gravado no pedido
         Preco preco = RegrasAluguel.valorTotal(automovel.getValorDiaria(), diarias,
                 automovel.getLocadora().getDescontoSemanaPct(), automovel.getLocadora().getDescontoMesPct(),
-                lista.stream().map(Adicional::comoItem).toList());
+                manter ? pedido.getAdicionais().stream().map(PedidoAdicional::comoItem).toList()
+                        : lista.stream().map(Adicional::comoItem).toList());
         pedido.setValorTotal(preco.total());
         pedido.setDescontoPct(preco.descontoPct());
         pedido.setValorDesconto(preco.valorDesconto());
         pedido.setFaixaDescontoDias(preco.faixaDescontoDias());
         pedido.setValorAdicionais(preco.valorAdicionais());
-        pedido.trocarAdicionais(lista.stream()
-                .map(a -> new PedidoAdicional(pedido, a, RegrasAluguel.valorDoAdicional(a.comoItem(), diarias)))
-                .toList());
+        if (manter) {
+            pedido.getAdicionais().forEach(a -> a.recalcular(diarias));
+        } else {
+            pedido.trocarAdicionais(lista.stream()
+                    .map(a -> new PedidoAdicional(pedido, a, RegrasAluguel.valorDoAdicional(a.comoItem(), diarias)))
+                    .toList());
+        }
     }
 
     // Os adicionais do retrato gravado (para saber se a escolha mudou na edição)
