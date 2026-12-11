@@ -427,6 +427,28 @@ class AdicionalIT {
             .andExpect(jsonPath("$.mensagem").value("Adicional indisponível"));
     }
 
+    // Lista nula, adicional por aluguel e desconto de semana: o adicional não muda e o desconto não o atinge
+    @Test
+    void mudarSoAsDatasComAdicionalPorAluguelEDescontoDeSemana() throws Exception {
+        Long motorista = criarAdicional(tokenDono, "Motorista extra", "50.00", "POR_ALUGUEL");
+        Long id = idDe(mvc.perform(comToken(post("/api/cliente/pedidos"), tokenCliente)
+                .content(pedido(DEVOLUCAO_5, List.of(motorista), null)))
+            .andReturn().getResponse().getContentAsString());
+        locadora.setDescontoSemanaPct(10);
+        locadoras.save(locadora);
+
+        // 7 × 200 = 1.400; 10% = 140; motorista 50 (uma vez, sem desconto); total 1.400 − 140 + 50 = 1.310
+        mvc.perform(comToken(put("/api/cliente/pedidos/" + id), tokenCliente)
+                .content(pedido(DEVOLUCAO_7, null, null)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.descontoPct").value(10))
+            .andExpect(jsonPath("$.valorDesconto").value(140.00))
+            .andExpect(jsonPath("$.valorAdicionais").value(50.00))
+            .andExpect(jsonPath("$.valorTotal").value(1310.00))
+            .andExpect(jsonPath("$.adicionais.length()").value(1))
+            .andExpect(jsonPath("$.adicionais[0].valorTotal").value(50.00));
+    }
+
     // ===================== Ajudantes =====================
 
     private Long criarAdicional(String token, String nome, String valor, String cobranca) throws Exception {

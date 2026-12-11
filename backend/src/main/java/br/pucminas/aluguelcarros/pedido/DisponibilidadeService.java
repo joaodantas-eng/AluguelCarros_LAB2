@@ -61,7 +61,8 @@ public class DisponibilidadeService {
      * gravado fica como está; qualquer mudança é uma nova cotação, com os valores atuais.
      * idsAdicionais: os adicionais escolhidos (repetidos contam uma vez); cada um precisa estar ativo e ser da
      * locadora, senão 400 "Adicional indisponível". Nulo = manter os adicionais do pedido como estão (mesmo os
-     * desativados depois), recalculando só o valor deles com as diárias novas e os valores já gravados.
+     * desativados depois): só o carro é cotado de novo (diária, desconto atual da locadora); os adicionais ficam com o
+     * preço gravado e só o valor deles muda com o número novo de diárias (por dia), sem desconto sobre eles.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void reservar(PedidoAluguel pedido, Long locadoraId, Long automovelId, LocalDateTime retirada,

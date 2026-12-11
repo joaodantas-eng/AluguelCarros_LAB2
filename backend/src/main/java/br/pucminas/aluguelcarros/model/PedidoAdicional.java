@@ -2,6 +2,8 @@ package br.pucminas.aluguelcarros.model;
 
 import java.math.BigDecimal;
 
+import br.pucminas.aluguelcarros.regras.ItemAdicional;
+import br.pucminas.aluguelcarros.regras.RegrasAluguel;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -61,13 +63,13 @@ public class PedidoAdicional {
     }
 
     // O adicional como foi gravado, para refazer o preço
-    public br.pucminas.aluguelcarros.regras.ItemAdicional comoItem() {
-        return new br.pucminas.aluguelcarros.regras.ItemAdicional(valor, cobranca);
+    public ItemAdicional comoItem() {
+        return new ItemAdicional(valor, cobranca);
     }
 
     // Novo número de diárias: refaz o valor deste adicional com o preço já gravado
     public void recalcular(int diarias) {
-        this.valorTotal = br.pucminas.aluguelcarros.regras.RegrasAluguel.valorDoAdicional(comoItem(), diarias);
+        this.valorTotal = RegrasAluguel.valorDoAdicional(comoItem(), diarias);
     }
 
     public Long getId() { return id; }
