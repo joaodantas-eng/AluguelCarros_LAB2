@@ -40,6 +40,7 @@ import {
   mostraLembrete,
   mostrarAprovarCliente,
   numeroDaBusca,
+  filtroParaBuscaDoEndereco,
   podeCorrigirDevolucao,
 } from '../utils/equipe'
 import { avisoDaFrota } from '../utils/manutencao'
@@ -360,22 +361,6 @@ function PedidosAgente() {
   const [textoBusca, setTextoBusca] = useState(() => numeroDaBusca(searchParams.get('busca')) || '')
   const [erroBusca, setErroBusca] = useState('')
   const [numeroPagina, setNumeroPagina] = useState(0)
-  // Se o endereço muda com a tela aberta (um link da agenda para outro pedido), a busca exibida acompanha
-  const buscaDoEndereco = searchParams.get('busca')
-  const [buscaVista, setBuscaVista] = useState(buscaDoEndereco)
-  if (buscaVista !== buscaDoEndereco) {
-    setBuscaVista(buscaDoEndereco)
-    const numeroDoEndereco = numeroDaBusca(buscaDoEndereco)
-    if (numeroDoEndereco && filtro !== 'numero:' + numeroDoEndereco) {
-      setFiltro('numero:' + numeroDoEndereco)
-      setTextoBusca(numeroDoEndereco)
-      setErroBusca('')
-      setNumeroPagina(0)
-      setAviso(null)
-      setAcao(null)
-      setErroAcao('')
-    }
-  }
   const [versao, setVersao] = useState(0) // sobe depois de cada ação, para buscar a lista de novo
   const [carga, setCarga] = useState(() => ({ chave: null, pedidos: [], pagina: null, agora: new Date() }))
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
@@ -386,6 +371,23 @@ function PedidosAgente() {
   const [acao, setAcao] = useState(null)
   const [erroAcao, setErroAcao] = useState('') // erro da ação aberta, mostrado no próprio cartão
 
+  // Se o endereço muda com a tela aberta (um link da agenda para outro pedido, ou o menu Pedidos sem o ?busca=),
+  // a busca exibida acompanha
+  const buscaDoEndereco = searchParams.get('busca')
+  const [buscaVista, setBuscaVista] = useState(buscaDoEndereco)
+  if (buscaVista !== buscaDoEndereco) {
+    setBuscaVista(buscaDoEndereco)
+    const mudanca = filtroParaBuscaDoEndereco(buscaDoEndereco, filtro)
+    if (mudanca) {
+      setFiltro(mudanca.filtro)
+      setTextoBusca(mudanca.texto)
+      setErroBusca('')
+      setNumeroPagina(0)
+      setAviso(null)
+      setAcao(null)
+      setErroAcao('')
+    }
+  }
   const chave = filtro + '|' + numeroPagina + '|' + versao
 
   useEffect(() => {

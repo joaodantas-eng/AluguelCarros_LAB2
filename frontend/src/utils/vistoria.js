@@ -44,3 +44,9 @@ export function textoDoPrazo(vistoria, agora) {
 export function fotosDoMomento(fotos, momento) {
   return (fotos || []).filter((f) => f.momento === momento).sort((a, b) => a.ordem - b.ordem || a.id - b.id)
 }
+
+// Só erro de rede (sem status) ou do servidor (5xx) merece "Tentar de novo"; 4xx (pedido inexistente ou de
+// outra locadora) repetido dá a mesma resposta
+export function podeTentarDeNovo(erro) {
+  return !erro.status || erro.status >= 500
+}

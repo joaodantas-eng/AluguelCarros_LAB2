@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { fotoDaMinhaVistoria, minhaVistoria } from '../services/api'
+import Aviso from '../ui/Aviso'
 import AvisoFalhaCarga from '../ui/AvisoFalhaCarga'
 import FotoAmpliada from '../ui/FotoAmpliada'
 import FotoProtegida from '../ui/FotoProtegida'
-import { fotosDoMomento, MOMENTOS } from '../utils/vistoria'
+import { fotosDoMomento, MOMENTOS, podeTentarDeNovo } from '../utils/vistoria'
 
 // "Fotos da vistoria" no cartão de Meus aluguéis: as fotos que a locadora tirou na retirada e na devolução,
 // em miniaturas que ampliam. Só leitura. Sem nenhuma foto, não aparece.
@@ -16,13 +17,16 @@ function FotosVistoria({ pedidoId }) {
     let ativo = true
     minhaVistoria(pedidoId)
       .then((vistoria) => ativo && setCarga({ id: pedidoId, vistoria, falhou: false }))
-      .catch(() => ativo && setCarga({ id: pedidoId, vistoria: null, falhou: true }))
+      .catch((e) => ativo && setCarga({ id: pedidoId, vistoria: null, falhou: true, mensagem: e.message, repetir: podeTentarDeNovo(e) }))
     return () => {
       ativo = false
     }
   }, [pedidoId, tentativa])
 
   const vistoria = carga.id === pedidoId ? carga.vistoria : null
+  if (carga.id === pedidoId && carga.falhou && !carga.repetir) {
+    return <Aviso tom="atencao" icone="alerta" titulo={carga.mensagem} role="alert" />
+  }
   if (carga.id === pedidoId && carga.falhou) {
     return (
       <AvisoFalhaCarga

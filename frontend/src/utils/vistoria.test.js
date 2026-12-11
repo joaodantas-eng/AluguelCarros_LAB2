@@ -3,6 +3,7 @@ import {
   MAXIMO_FOTOS_VISTORIA,
   fotosDoMomento,
   podeApagarFoto,
+  podeTentarDeNovo,
   podeEnviarNoMomento,
   temVistoria,
   textoDoPrazo,
@@ -96,5 +97,15 @@ describe('fotosDoMomento e temVistoria', () => {
 
   it('o limite é o do servidor', () => {
     expect(MAXIMO_FOTOS_VISTORIA).toBe(12)
+  })
+})
+
+describe('podeTentarDeNovo', () => {
+  it('erro de rede (sem status) e 5xx podem tentar de novo; 4xx não', () => {
+    expect(podeTentarDeNovo(new Error('sem rede'))).toBe(true)
+    expect(podeTentarDeNovo({ status: 500 })).toBe(true)
+    expect(podeTentarDeNovo({ status: 503 })).toBe(true)
+    expect(podeTentarDeNovo({ status: 404 })).toBe(false)
+    expect(podeTentarDeNovo({ status: 403 })).toBe(false)
   })
 })

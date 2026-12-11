@@ -156,3 +156,15 @@ export function filtroInicialDosPedidos(busca) {
   const numero = numeroDaBusca(busca)
   return numero ? 'numero:' + numero : 'EM_ANALISE'
 }
+
+// O que fazer com a tela de pedidos quando o ?busca= do endereço muda: com um número válido, filtrar por ele;
+// sem ?busca= (nulo) e com um filtro por número aplicado, voltar ao filtro padrão e limpar o texto da busca.
+// Devolve { filtro, texto }, ou null quando nada muda.
+export function filtroParaBuscaDoEndereco(busca, filtroAtual) {
+  const numero = numeroDaBusca(busca)
+  if (numero) {
+    return filtroAtual === 'numero:' + numero ? null : { filtro: 'numero:' + numero, texto: numero }
+  }
+  if (busca === null && filtroAtual.startsWith('numero:')) return { filtro: filtroInicialDosPedidos(null), texto: '' }
+  return null
+}

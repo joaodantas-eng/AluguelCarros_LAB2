@@ -161,7 +161,7 @@ As regras aparecem na página do carro e na revisão do pedido, numa caixa "Regr
 
 **Servidor e app:** só o manifesto e os ícones do app da equipe são públicos; ícone com zero à esquerda dá 404; o ícone é desenhado fora da transação do banco; o service worker não passa pelas chamadas `/api/`. Multa acima de R$ 99.999.999,99 tem mensagem própria, e bloqueio em carro de outra locadora dá 404.
 
-**Pedidos:** pedido de cliente bloqueado não é aprovado, mesmo sem "aprovar também o cliente" (recusar continua valendo). Mudar só as datas de um pedido mantém os adicionais dele com o preço gravado.
+**Pedidos:** pedido de cliente bloqueado não é aprovado, mesmo sem "aprovar também o cliente" (recusar continua valendo). Na API, mudar só as datas de um pedido (sem mandar a lista de adicionais) mantém os adicionais dele com o preço gravado; ainda não há tela para isso.
 
 ### 📑 Contrato de locação (etapa 3)
 

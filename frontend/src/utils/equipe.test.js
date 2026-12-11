@@ -10,6 +10,7 @@ import {
   navegacaoDaEquipe,
   numeroDaBusca,
   filtroInicialDosPedidos,
+  filtroParaBuscaDoEndereco,
   acaoDoMembro,
   podeGerarSenhaProvisoria,
   situacaoDoCliente,
@@ -330,5 +331,22 @@ describe('busca pelo número do pedido', () => {
     expect(filtroInicialDosPedidos('42')).toBe('numero:42')
     expect(filtroInicialDosPedidos('abc')).toBe('EM_ANALISE')
     expect(filtroInicialDosPedidos(null)).toBe('EM_ANALISE')
+  })
+
+  it('o endereço com outro número filtra por ele; com o mesmo número, nada muda', () => {
+    expect(filtroParaBuscaDoEndereco('42', 'EM_ANALISE')).toEqual({ filtro: 'numero:42', texto: '42' })
+    expect(filtroParaBuscaDoEndereco('7', 'numero:42')).toEqual({ filtro: 'numero:7', texto: '7' })
+    expect(filtroParaBuscaDoEndereco('42', 'numero:42')).toBeNull()
+  })
+
+  it('o endereço sem ?busca= volta ao filtro padrão só quando o filtro era por número', () => {
+    expect(filtroParaBuscaDoEndereco(null, 'numero:42')).toEqual({ filtro: 'EM_ANALISE', texto: '' })
+    expect(filtroParaBuscaDoEndereco(null, 'EM_ANALISE')).toBeNull()
+    expect(filtroParaBuscaDoEndereco(null, 'dia:2026-12-11')).toBeNull()
+  })
+
+  it('um ?busca= que não é número não mexe no filtro', () => {
+    expect(filtroParaBuscaDoEndereco('abc', 'numero:42')).toBeNull()
+    expect(filtroParaBuscaDoEndereco('', 'numero:42')).toBeNull()
   })
 })

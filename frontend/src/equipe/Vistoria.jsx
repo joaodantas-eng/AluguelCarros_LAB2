@@ -15,6 +15,7 @@ import {
   MOMENTOS,
   podeApagarFoto,
   podeEnviarNoMomento,
+  podeTentarDeNovo,
   textoDoPrazo,
 } from '../utils/vistoria'
 import Confirmar from './Confirmar'
@@ -155,7 +156,7 @@ function Vistoria() {
         setAgora(new Date())
         setCarga({ id, vistoria, erro: null })
       })
-      .catch((e) => ativo && setCarga({ id, vistoria: null, erro: e.message }))
+      .catch((e) => ativo && setCarga({ id, vistoria: null, erro: e.message, repetir: podeTentarDeNovo(e) }))
     return () => {
       ativo = false
     }
@@ -201,7 +202,11 @@ function Vistoria() {
 
       {carregando && <p className="ac-suave ac-texto-sm">Carregando a vistoria…</p>}
 
-      {!carregando && carga.erro && (
+      {!carregando && carga.erro && !carga.repetir && (
+        <Aviso tom="atencao" icone="alerta" titulo={carga.erro} role="alert" />
+      )}
+
+      {!carregando && carga.erro && carga.repetir && (
         <AvisoFalhaCarga
           oque="as fotos da vistoria"
           aoTentarDeNovo={() => {
