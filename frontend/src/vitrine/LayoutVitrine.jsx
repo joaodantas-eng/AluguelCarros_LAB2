@@ -1,9 +1,10 @@
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { Suspense, useContext, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Outlet, useLocation, useParams } from 'react-router-dom'
 import { buscarLocadora } from '../services/api'
 import Aviso from '../ui/Aviso'
 import BarraAbas from '../ui/BarraAbas'
+import Carregando from '../ui/Carregando'
 import LimiteDeErro from '../ui/LimiteDeErro'
 import { aplicarAba, restaurarAba, tituloDaAba } from '../utils/aba'
 import { aplicarLinksDoApp, linksDoApp } from '../utils/app'
@@ -97,7 +98,9 @@ function LayoutVitrine() {
     <ContextoVitrine.Provider value={contexto}>
       <div className="ac">
         <LimiteDeErro inicio={base}>
-          <Outlet />
+          <Suspense fallback={<Carregando />}>
+            <Outlet />
+          </Suspense>
         </LimiteDeErro>
         <BarraAbas abas={abas} acima={<div className="ac-doca-vaga" ref={setVaga} />} />
       </div>

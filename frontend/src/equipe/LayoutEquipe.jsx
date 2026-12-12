@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { buscarConfiguracoes, resumoDoDia, sair, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
+import Carregando from '../ui/Carregando'
 import LimiteDeErro from '../ui/LimiteDeErro'
 import LogoLocadora from '../ui/LogoLocadora'
 import { aplicarAba, restaurarAba } from '../utils/aba'
@@ -132,7 +133,9 @@ function LayoutEquipe({ sessao, setSessao }) {
         )}
         {carga.pronta && (
           <LimiteDeErro inicio="/equipe/pedidos">
-            <Outlet context={{ configuracoes, sessao, atualizarConfiguracoes, recarregarConfiguracoes, resumo, atualizarResumo }} />
+            <Suspense fallback={<Carregando />}>
+              <Outlet context={{ configuracoes, sessao, atualizarConfiguracoes, recarregarConfiguracoes, resumo, atualizarResumo }} />
+            </Suspense>
           </LimiteDeErro>
         )}
       </div>

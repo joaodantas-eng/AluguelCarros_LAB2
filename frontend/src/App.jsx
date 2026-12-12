@@ -2,14 +2,10 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import { CHAVE_SESSAO, sessaoSalva, ehEquipe } from './services/api'
 import RotaProtegida from './components/RotaProtegida'
+import Carregando from './ui/Carregando'
 import Login from './pages/Login'
 import LoginEquipe from './pages/LoginEquipe'
 import Cadastro from './pages/Cadastro'
-import Perfil from './pages/Perfil'
-import MeusPedidos from './pages/MeusPedidos'
-import PedidosAgente from './pages/PedidosAgente'
-import Clientes from './pages/Clientes'
-import Frota from './pages/Frota'
 import LayoutVitrine from './vitrine/LayoutVitrine'
 import Inicio from './vitrine/Inicio'
 import Categoria from './vitrine/Categoria'
@@ -17,16 +13,23 @@ import Ajuda from './vitrine/Ajuda'
 import PaginaCarro from './vitrine/PaginaCarro'
 import RevisarPedido from './vitrine/RevisarPedido'
 import PedidoEnviado from './vitrine/PedidoEnviado'
-import AssinarContrato from './vitrine/AssinarContrato'
-import Comprovante from './vitrine/Comprovante'
 import LayoutEquipe from './equipe/LayoutEquipe'
-import ConfiguracaoLocadora from './equipe/ConfiguracaoLocadora'
-import Contratos from './equipe/Contratos'
-import Equipe from './equipe/Equipe'
-import MinhaConta from './equipe/MinhaConta'
-import Relatorio from './equipe/Relatorio'
-import Agenda from './equipe/Agenda'
-import Vistoria from './equipe/Vistoria'
+
+// Telas que só parte dos visitantes usa: baixadas quando a rota é aberta (o <Suspense> fica nos layouts)
+const Perfil = lazy(() => import('./pages/Perfil'))
+const MeusPedidos = lazy(() => import('./pages/MeusPedidos'))
+const AssinarContrato = lazy(() => import('./vitrine/AssinarContrato'))
+const Comprovante = lazy(() => import('./vitrine/Comprovante'))
+const PedidosAgente = lazy(() => import('./pages/PedidosAgente'))
+const Clientes = lazy(() => import('./pages/Clientes'))
+const Frota = lazy(() => import('./pages/Frota'))
+const ConfiguracaoLocadora = lazy(() => import('./equipe/ConfiguracaoLocadora'))
+const Contratos = lazy(() => import('./equipe/Contratos'))
+const Equipe = lazy(() => import('./equipe/Equipe'))
+const MinhaConta = lazy(() => import('./equipe/MinhaConta'))
+const Relatorio = lazy(() => import('./equipe/Relatorio'))
+const Agenda = lazy(() => import('./equipe/Agenda'))
+const Vistoria = lazy(() => import('./equipe/Vistoria'))
 
 // Página de revisão visual dos componentes: só existe em desenvolvimento (fica fora do build)
 const PaginaComponentes = import.meta.env.DEV ? lazy(() => import('./dev/PaginaComponentes')) : null
@@ -168,7 +171,7 @@ function App() {
         <Route
           path="/dev/componentes"
           element={
-            <Suspense fallback={null}>
+            <Suspense fallback={<Carregando />}>
               <PaginaComponentes />
             </Suspense>
           }
