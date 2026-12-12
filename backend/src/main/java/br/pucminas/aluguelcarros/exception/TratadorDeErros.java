@@ -151,15 +151,13 @@ public class TratadorDeErros {
     // Endereço que existe, mas não aceita este método (GET no lugar de POST...)
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<Map<String, String>> metodoNaoSuportado(HttpRequestMethodNotSupportedException e) {
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
-                .body(Map.of("mensagem", "Essa ação não existe neste endereço."));
+        return respostaDoSpring(e);
     }
 
     // Corpo enviado em formato que a API não lê (ex.: texto puro no lugar de JSON)
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<Map<String, String>> formatoNaoAceito(HttpMediaTypeNotSupportedException e) {
-        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
-                .body(Map.of("mensagem", "Formato de envio não aceito."));
+        return respostaDoSpring(e);
     }
 
     // Qualquer outro erro que o Spring já resolve com status próprio (endereço inexistente, ResponseStatusException...):
@@ -172,7 +170,11 @@ public class TratadorDeErros {
     private static ResponseEntity<Map<String, String>> respostaDoSpring(ErrorResponse e) {
         HttpStatusCode status = e.getStatusCode();
         String mensagem;
-        if (status.value() == 404 || status.value() == 405) {
+        if (status.value() == 401) {
+            mensagem = "Entre na sua conta para continuar.";
+        } else if (status.value() == 403) {
+            mensagem = "Você não tem acesso a isso.";
+        } else if (status.value() == 404 || status.value() == 405) {
             mensagem = "Essa ação não existe neste endereço.";
         } else if (status.value() == 415) {
             mensagem = "Formato de envio não aceito.";
@@ -183,7 +185,8 @@ public class TratadorDeErros {
         } else {
             mensagem = "Algo deu errado. Tente de novo em instantes.";
         }
-        return ResponseEntity.status(status).body(Map.of("mensagem", mensagem));
+        // Os cabeçalhos da exceção (Allow no 405, Accept no 415...) seguem na resposta
+        return ResponseEntity.status(status).headers(e.getHeaders()).body(Map.of("mensagem", mensagem));
     }
 
     // Último recurso: erro inesperado vira 500 no formato padrão, sem expor detalhes

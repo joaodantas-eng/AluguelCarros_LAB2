@@ -48,6 +48,16 @@ class TratadorDeErrosTest {
     }
 
     @Test
+    void erro401e403TemTextoDeAcessoEHeadersDaExcecaoSeguem() {
+        var r401 = tratador.erroComStatus(new org.springframework.web.ErrorResponseException(HttpStatus.UNAUTHORIZED));
+        assertThat(r401.getBody()).containsEntry("mensagem", "Entre na sua conta para continuar.");
+        var r403 = tratador.erroComStatus(new org.springframework.web.ErrorResponseException(HttpStatus.FORBIDDEN));
+        assertThat(r403.getBody()).containsEntry("mensagem", "Você não tem acesso a isso.");
+        var metodo = tratador.metodoNaoSuportado(new org.springframework.web.HttpRequestMethodNotSupportedException("POST", java.util.List.of("GET")));
+        assertThat(metodo.getHeaders().getFirst("Allow")).isEqualTo("GET");
+    }
+
+    @Test
     void erroDeSegurancaContinuaSendoRelancado() {
         var erro = new org.springframework.security.access.AccessDeniedException("negado");
         assertThatThrownBy(() -> tratador.inesperado(erro)).isSameAs(erro);

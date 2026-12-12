@@ -30,9 +30,6 @@ public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long>, Jp
 
     List<PedidoAluguel> findByAutomovelIdAndStatusIn(Long automovelId, Collection<StatusPedido> status);
 
-    // Uma consulta só para uma página de carros da vitrine (quem agrupa por carro é o chamador)
-    List<PedidoAluguel> findByAutomovelIdInAndStatusIn(Collection<Long> automovelIds, Collection<StatusPedido> status);
-
     // Pedidos que seguram um carro: os ativos e os devolvidos cuja devolução real é de inicioDaBusca em diante
     // (um devolvido mais antigo já não segura nada, e fica fora da consulta em vez de ser descartado depois)
     @Query("select p from PedidoAluguel p where p.automovel.id = :automovelId and (p.status in :ativos "

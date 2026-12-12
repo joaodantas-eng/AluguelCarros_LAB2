@@ -312,10 +312,10 @@ class ConsultasDaEquipeIT {
             .andExpect(jsonPath("$.mensagem").value("Escolha uma data entre 2000 e 2100."));
         mvc.perform(agenda("2026-12-08", 0))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.mensagem").value("Escolha uma data entre 2000 e 2100."));
+            .andExpect(jsonPath("$.mensagem").value("Escolha um período de 1 a 62 dias."));
         mvc.perform(agenda("2026-12-08", 63))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.mensagem").value("Escolha uma data entre 2000 e 2100."));
+            .andExpect(jsonPath("$.mensagem").value("Escolha um período de 1 a 62 dias."));
         mvc.perform(agenda("2026-12-08", Integer.MAX_VALUE))
             .andExpect(status().isBadRequest());
         mvc.perform(agenda("2000-01-01", 14)).andExpect(status().isOk());
