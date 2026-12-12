@@ -216,11 +216,11 @@ public class VitrineService {
             throw new RegraNegocioException("Celular deve ter DDD e número (10 ou 11 dígitos)");
         }
         Senha.conferirNova(dados.senha());
-        // Depois das conferências: um dado digitado errado não gasta o limite de 5 cadastros por hora do IP
-        limite.reservarCadastro(ip);
+        // Depois das conferências: dado errado ou CPF já cadastrado não gasta o limite de 5 cadastros por hora do IP
         if (clientes.existsByLocadoraIdAndCpf(locadora.getId(), cpf)) {
             throw new RegraNegocioException(CPF_REPETIDO);
         }
+        limite.reservarCadastro(ip);
 
         Cliente cliente = new Cliente();
         cliente.setNome(dados.nome().trim());

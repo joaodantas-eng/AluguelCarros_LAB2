@@ -540,6 +540,22 @@ class VitrineIT {
     }
 
     @Test
+    void cadastroComCpfRepetidoNaoGastaOLimiteDoIp() throws Exception {
+        mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                .content(cadastro("Ana", "52998224725", "31988887777", "segredo123")))
+            .andExpect(status().isCreated());
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                    .content(cadastro("Ana", "52998224725", "31988887777", "segredo123")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("Já existe uma conta com este CPF"));
+        }
+        mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                .content(cadastro("Bia", "11144477735", "31988887777", "segredo123")))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
     void cadastroComCpfInvalidoNaoGastaOLimiteDoIp() throws Exception {
         for (int i = 0; i < 6; i++) {
             mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)

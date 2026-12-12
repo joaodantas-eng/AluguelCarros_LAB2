@@ -161,7 +161,15 @@ public class LimiteDeTentativas {
             return;
         }
         contagens.values().removeIf(c -> vencida(c, agora));
-        cadastrosPorIp.values().removeIf(f -> f.isEmpty() || !agora.isBefore(f.peekLast().plus(JANELA_DE_CADASTRO)));
+        // Por chave, dentro do compute: a fila só é lida e alterada sob a trava da chave
+        for (String ip : cadastrosPorIp.keySet()) {
+            cadastrosPorIp.computeIfPresent(ip, (k, fila) -> {
+                while (!fila.isEmpty() && !agora.isBefore(fila.peekFirst().plus(JANELA_DE_CADASTRO))) {
+                    fila.pollFirst();
+                }
+                return fila.isEmpty() ? null : fila;
+            });
+        }
     }
 
     // Vencida: o bloqueio acabou, ou (sem bloqueio) a primeira tentativa já saiu da janela de 15 minutos
