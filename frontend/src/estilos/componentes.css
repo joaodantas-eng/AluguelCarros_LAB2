@@ -3797,3 +3797,16 @@ a.ac-passo-texto {
   object-fit: contain;
   border-radius: var(--r-md);
 }
+
+/* Tela de erro (ui/LimiteDeErro): aviso e as duas saídas, no lugar da tela que quebrou */
+.ac-limite-erro {
+  padding-top: 48px;
+  padding-bottom: 48px;
+}
+
+.ac-limite-erro-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}

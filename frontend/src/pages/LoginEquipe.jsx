@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { entrarEquipe } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -7,17 +7,20 @@ import Campo from '../ui/Campo'
 import TopoLocadora from '../ui/TopoLocadora'
 import { aplicarLinksDoApp, linksDoApp } from '../utils/app'
 import { aplicarTema } from '../utils/tema'
+import { destinoDaEquipe } from '../utils/volta'
 
 // Antes do login não se sabe de qual locadora é a pessoa: a tela usa a marca AlugaCar no azul padrão
 const MARCA = { nome: 'AlugaCar', logoUrl: null }
 
-// Entrada da equipe (/equipe/entrar): dono ou atendente, com e-mail e senha.
+// Entrada da equipe (/equipe/entrar): dono ou atendente, com e-mail e senha. Depois do login vai para "volta"
+// (se for uma tela da equipe, ex.: a que estava aberta quando a sessão venceu) ou para os pedidos.
 function LoginEquipe({ setSessao }) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(false)
   const navigate = useNavigate()
+  const [parametros] = useSearchParams()
 
   // Tira a cor de uma locadora que tenha ficado aplicada (vitrine ou sessão anterior)
   useEffect(() => {
@@ -35,7 +38,7 @@ function LoginEquipe({ setSessao }) {
     try {
       const sessao = await entrarEquipe(email, senha)
       setSessao(sessao)
-      navigate('/equipe/pedidos')
+      navigate(destinoDaEquipe(parametros.get('volta')), { replace: true })
     } catch (e) {
       setErro(e.message)
     } finally {

@@ -5,9 +5,12 @@
 // =====================================================================
 
 import { corpoDaExclusao } from '../utils/perfil'
+import { CHAVE_SESSAO, recusaDaSessao, SessaoVencida } from '../utils/sessao'
+
+// A regra da sessão fica em utils/sessao (pura, com teste); as telas importam daqui
+export { CHAVE_SESSAO, ehEquipe, ehSessaoVencida, enderecoDeEntrada, SessaoVencida } from '../utils/sessao'
 
 const URL_BASE = '/api'
-const CHAVE_SESSAO = 'sessao'
 export const PREFIXO_CONTRATO = 'alugacar.contrato.'
 
 // ===================== SESSÃO =====================
@@ -50,16 +53,6 @@ export function limparContratosLembrados() {
   }
 }
 
-export function ehEquipe(sessao) {
-  return !!sessao && sessao.perfil !== 'CLIENTE'
-}
-
-// Endereço da tela de login certa para a sessão (ou para um slug)
-export function enderecoDeEntrada(sessao) {
-  if (ehEquipe(sessao)) return '/equipe/entrar'
-  return sessao && sessao.slug ? '/l/' + sessao.slug + '/entrar' : '/'
-}
-
 // ===================== BASE =====================
 
 function montarQuery(filtros) {
@@ -91,8 +84,11 @@ async function lerResposta(resposta) {
   return dados
 }
 
-// Monta os headers (com o token), faz o fetch e trata a sessão vencida. Devolve a Response, ou null
-// quando o token venceu (401 com sessão): aí a pessoa já foi mandada para a tela de entrada.
+// Monta os headers (com o token), faz o fetch e trata a sessão vencida. Devolve a Response; quando a sessão
+// venceu (ou é de outro perfil, veja recusaDaSessao) leva a pessoa para a tela de entrada, com "?volta=" para
+// voltar a esta mesma tela, e lança SessaoVencida (as telas não mostram esse erro).
+// O redirecionamento é por window.location (recarrega a página): chamar() fica fora do React, e a página nova
+// começa do zero, sem dados nem estado da sessão anterior.
 // corpo: objeto (vai como JSON) ou FormData (envio de arquivo; o navegador define o Content-Type)
 async function chamar(caminho, metodo, corpo) {
   const ehArquivo = corpo instanceof FormData
@@ -114,26 +110,26 @@ async function chamar(caminho, metodo, corpo) {
     throw new Error('Não foi possível falar com o servidor. Tente de novo em instantes.')
   }
 
-  // 401 = sessão vencida (ou token inválido): volta para a tela de entrada certa
-  if (resposta.status === 401 && sessao) {
-    sair()
-    window.location.href = enderecoDeEntrada(sessao)
-    return null
+  if (resposta.status === 401 || resposta.status === 403) {
+    const atual = window.location.pathname + window.location.search
+    const recusa = recusaDaSessao(caminho, resposta.status, sessao, atual)
+    if (recusa) {
+      if (recusa.sair) sair()
+      if (recusa.destino !== atual) window.location.assign(recusa.destino)
+      throw new SessaoVencida(recusa.destino)
+    }
   }
 
   return resposta
 }
 
 async function requisicao(caminho, metodo = 'GET', corpo = null) {
-  const resposta = await chamar(caminho, metodo, corpo)
-  return resposta ? lerResposta(resposta) : null
+  return lerResposta(await chamar(caminho, metodo, corpo))
 }
 
 // Igual a "requisicao", mas devolve o arquivo (Blob) quando dá certo; o erro continua sendo { mensagem }.
-// Com a sessão vencida devolve null (o redirecionamento para o login já aconteceu).
 async function requisicaoArquivo(caminho, metodo = 'GET', corpo = null) {
   const resposta = await chamar(caminho, metodo, corpo)
-  if (!resposta) return null
   if (!resposta.ok) {
     const dados = await resposta.json().catch(() => null)
     const erro = new Error(dados && dados.mensagem ? dados.mensagem : 'Erro ' + resposta.status)

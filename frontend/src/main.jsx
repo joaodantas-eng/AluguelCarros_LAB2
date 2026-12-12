@@ -11,6 +11,7 @@ import './estilos/tokens.css'
 import './estilos/base.css'
 import './estilos/componentes.css'
 import App from './App.jsx'
+import LimiteDeErro from './ui/LimiteDeErro'
 import './utils/instalacao'
 
 // Service worker mínimo (public/sw.js), só no build de produção: no `npm run dev` ele atrapalharia
@@ -29,11 +30,14 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   })
 }
 
-// BrowserRouter permite trocar de "página" sem recarregar o site
+// BrowserRouter permite trocar de "página" sem recarregar o site. O LimiteDeErro da raiz é a última rede:
+// um erro de desenho em qualquer tela mostra "Algo deu errado" em vez de uma tela branca.
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <LimiteDeErro>
+        <App />
+      </LimiteDeErro>
     </BrowserRouter>
   </StrictMode>,
 )

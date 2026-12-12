@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ehSessaoVencida } from '../services/api'
 
 // Imagem que não é pública (vistoria, fotos dos carros na equipe): buscar(a, b) devolve o Blob, pedido com o
 // token; a imagem vira endereço por URL.createObjectURL, revogado quando quem usa sai da tela.
@@ -16,13 +17,12 @@ export function useImagemProtegida(buscar, a, b) {
     const minhaChave = a + '/' + b
     buscar(a, b)
       .then((blob) => {
-        if (!blob) return
         criada = URL.createObjectURL(blob)
         if (ativo) setEstado({ chave: minhaChave, url: criada, erro: false })
         else URL.revokeObjectURL(criada)
       })
-      .catch(() => {
-        if (ativo) setEstado({ chave: minhaChave, url: null, erro: true })
+      .catch((e) => {
+        if (ativo && !ehSessaoVencida(e)) setEstado({ chave: minhaChave, url: null, erro: true })
       })
     return () => {
       ativo = false

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fotoDaMinhaVistoria, minhaVistoria } from '../services/api'
+import { fotoDaMinhaVistoria, minhaVistoria, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import AvisoFalhaCarga from '../ui/AvisoFalhaCarga'
 import FotoAmpliada from '../ui/FotoAmpliada'
@@ -17,7 +17,7 @@ function FotosVistoria({ pedidoId }) {
     let ativo = true
     minhaVistoria(pedidoId)
       .then((vistoria) => ativo && setCarga({ id: pedidoId, vistoria, falhou: false }))
-      .catch((e) => ativo && setCarga({ id: pedidoId, vistoria: null, falhou: true, mensagem: e.message, repetir: podeTentarDeNovo(e) }))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setCarga({ id: pedidoId, vistoria: null, falhou: true, mensagem: e.message, repetir: podeTentarDeNovo(e) }))
     return () => {
       ativo = false
     }

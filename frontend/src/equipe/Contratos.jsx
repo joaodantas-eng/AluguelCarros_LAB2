@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { baixarContratoEquipe, buscarContratos } from '../services/api'
+import { baixarContratoEquipe, buscarContratos, ehSessaoVencida } from '../services/api'
 import Paginacao from './Paginacao'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -35,7 +35,7 @@ function Contratos() {
         setCarga({ chave, contratos: resposta.content, pagina: resposta.page })
       })
       .catch((e) => {
-        if (!ativo) return
+        if (!ativo || ehSessaoVencida(e)) return
         setCarga({ chave, contratos: [], pagina: null })
         setAviso({ titulo: 'Não deu para buscar os contratos.', texto: e.message })
       })
@@ -50,6 +50,7 @@ function Contratos() {
     try {
       baixarArquivo(await baixarContratoEquipe(contrato.pedidoId, 'final'), 'contrato-pedido-' + contrato.pedidoId + '-final.pdf')
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso({ titulo: 'Não deu para baixar o contrato.', texto: e.message })
     } finally {
       setBaixando(null)

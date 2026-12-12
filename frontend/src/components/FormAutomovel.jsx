@@ -4,6 +4,7 @@ import Confirmar from '../equipe/Confirmar'
 import FotosDoCarro from '../equipe/FotosDoCarro'
 import ManutencaoDoCarro from '../equipe/ManutencaoDoCarro'
 import MultasDoCarro from '../equipe/MultasDoCarro'
+import { ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo, { CaixaMarcar } from '../ui/Campo'
@@ -121,6 +122,7 @@ function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onS
     try {
       await onSalvar(corpoDoCarro(carro))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setSalvando(false)

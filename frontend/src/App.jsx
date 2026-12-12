@@ -1,6 +1,6 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
-import { sessaoSalva, ehEquipe } from './services/api'
+import { CHAVE_SESSAO, sessaoSalva, ehEquipe } from './services/api'
 import RotaProtegida from './components/RotaProtegida'
 import Login from './pages/Login'
 import LoginEquipe from './pages/LoginEquipe'
@@ -55,6 +55,16 @@ function PaginaDoCliente({ sessao, setSessao, children }) {
 function App() {
   // Começa com a sessão que ficou salva no navegador (se já tinha feito login)
   const [sessao, setSessao] = useState(sessaoSalva())
+
+  // Outra aba entrou, saiu ou trocou de perfil: esta aba acompanha. Sem sessão, as rotas protegidas levam à
+  // entrada; com sessão de outro perfil, à entrada certa (RotaProtegida). key nula = o armazenamento foi limpo.
+  useEffect(() => {
+    function aoMudarArmazenamento(evento) {
+      if (evento.key === null || evento.key === CHAVE_SESSAO) setSessao(sessaoSalva())
+    }
+    window.addEventListener('storage', aoMudarArmazenamento)
+    return () => window.removeEventListener('storage', aoMudarArmazenamento)
+  }, [])
 
   // Para onde "/" leva: só existe atalho em desenvolvimento
   function inicio() {

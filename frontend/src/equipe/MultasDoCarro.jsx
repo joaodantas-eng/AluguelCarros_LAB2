@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { multasDoCarro, mudarSituacaoMulta, registrarMulta } from '../services/api'
+import { multasDoCarro, mudarSituacaoMulta, registrarMulta, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
@@ -27,7 +27,7 @@ function MultasDoCarro({ automovelId }) {
     let ativo = true
     multasDoCarro(automovelId)
       .then((lista) => ativo && setMultas(lista))
-      .catch((e) => ativo && setErro(e.message))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setErro(e.message))
       .finally(() => ativo && setCarregando(false))
     return () => {
       ativo = false
@@ -63,6 +63,7 @@ function MultasDoCarro({ automovelId }) {
       )
       setNova(VAZIO)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setSalvando(false)
@@ -76,6 +77,7 @@ function MultasDoCarro({ automovelId }) {
       const atualizada = await mudarSituacaoMulta(automovelId, multa.id, situacao)
       setMultas((atuais) => atuais.map((m) => (m.id === atualizada.id ? atualizada : m)))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setMudando(null)

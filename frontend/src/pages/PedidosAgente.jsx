@@ -9,6 +9,7 @@ import {
   marcarPagamento,
   marcarPagamentoDosExtras,
   previaDaDevolucao,
+  ehSessaoVencida,
 } from '../services/api'
 import DetalhesPedido from '../components/DetalhesPedido'
 import Paginacao from '../equipe/Paginacao'
@@ -207,7 +208,7 @@ function usePrevia(pedidoId, corpo) {
     const espera = setTimeout(() => {
       previaDaDevolucao(pedidoId, JSON.parse(chave))
         .then((dados) => busca.ativa && setPrevia({ chave, dados, erro: '' }))
-        .catch((e) => busca.ativa && setPrevia({ chave, dados: null, erro: e.message }))
+        .catch((e) => busca.ativa && !ehSessaoVencida(e) && setPrevia({ chave, dados: null, erro: e.message }))
     }, ESPERA_DA_PREVIA)
     return () => {
       busca.ativa = false
@@ -397,7 +398,7 @@ function PedidosAgente() {
     pedidosDaLocadora(dia || numero ? '' : filtro, numeroPagina, dia, numero)
       .then((resposta) => ativo && setCarga({ chave, pedidos: resposta.content, pagina: resposta.page, agora: new Date() }))
       .catch((e) => {
-        if (!ativo) return
+        if (!ativo || ehSessaoVencida(e)) return
         setCarga({ chave, pedidos: [], pagina: null, agora: new Date() })
         setAviso({ tom: 'atencao', titulo: 'Não deu para carregar os pedidos.', texto: e.message })
       })
@@ -440,6 +441,7 @@ function PedidosAgente() {
       setAcao(null)
       setVersao((v) => v + 1)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErroAcao(e.message)
     } finally {
       setOcupado(false)

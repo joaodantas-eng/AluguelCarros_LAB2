@@ -4,6 +4,7 @@ import { Outlet, useLocation, useParams } from 'react-router-dom'
 import { buscarLocadora } from '../services/api'
 import Aviso from '../ui/Aviso'
 import BarraAbas from '../ui/BarraAbas'
+import LimiteDeErro from '../ui/LimiteDeErro'
 import { aplicarAba, restaurarAba, tituloDaAba } from '../utils/aba'
 import { aplicarLinksDoApp, linksDoApp } from '../utils/app'
 import { aplicarTema } from '../utils/tema'
@@ -95,7 +96,9 @@ function LayoutVitrine() {
   return (
     <ContextoVitrine.Provider value={contexto}>
       <div className="ac">
-        <Outlet />
+        <LimiteDeErro inicio={base}>
+          <Outlet />
+        </LimiteDeErro>
         <BarraAbas abas={abas} acima={<div className="ac-doca-vaga" ref={setVaga} />} />
       </div>
     </ContextoVitrine.Provider>

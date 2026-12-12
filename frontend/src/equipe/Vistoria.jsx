@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { apagarFotoVistoria, enviarFotoVistoria, fotoDaVistoria, vistoriaDoPedido } from '../services/api'
+import { apagarFotoVistoria, ehSessaoVencida, enviarFotoVistoria, fotoDaVistoria, vistoriaDoPedido } from '../services/api'
 import Aviso from '../ui/Aviso'
 import AvisoFalhaCarga from '../ui/AvisoFalhaCarga'
 import FotoAmpliada from '../ui/FotoAmpliada'
 import FotoProtegida from '../ui/FotoProtegida'
 import Icone from '../ui/Icone'
 import { linkDoPedido } from '../utils/agenda'
-import { erroDoArquivo } from '../utils/frota'
-import { reduzirImagem } from '../utils/reduzirImagem'
 import {
   fotosDoMomento,
   MAXIMO_FOTOS_VISTORIA,
@@ -19,44 +17,18 @@ import {
   textoDoPrazo,
 } from '../utils/vistoria'
 import Confirmar from './Confirmar'
+import { useEnvioDeFotos } from './useEnvioDeFotos'
 
 // Uma seção da vistoria ("Na retirada" ou "Na devolução"): as fotos, o apagar (dentro do prazo) e o envio
 // de várias de uma vez, pela câmera ou pela galeria, uma requisição por foto.
 function SecaoDoMomento({ pedidoId, momento, vistoria, agora, travado, aoEnviar, aoPedirApagar, aoAmpliar, setEnviando }) {
-  const [envios, setEnvios] = useState([]) // { chave, nome, estado: 'enviando' | 'ok' | 'erro', mensagem }
+  const { envios, escolher: enviar } = useEnvioDeFotos(
+    (arquivo) => enviarFotoVistoria(pedidoId, momento.codigo, arquivo),
+    { aoEnviar, aoMudarEnviando: setEnviando },
+  )
   const fotos = fotosDoMomento(vistoria.fotos, momento.codigo)
   const aceita = podeEnviarNoMomento(momento.codigo, vistoria.status)
   const cheio = fotos.length >= MAXIMO_FOTOS_VISTORIA
-
-  function mudarEnvio(chave, mudanca) {
-    setEnvios((atuais) => atuais.map((e) => (e.chave === chave ? { ...e, ...mudanca } : e)))
-  }
-
-  async function enviar(evento) {
-    const arquivos = Array.from(evento.target.files)
-    evento.target.value = '' // deixa escolher o mesmo arquivo de novo
-    if (arquivos.length === 0) return
-    const lote = arquivos.map((arquivo, i) => ({ arquivo, chave: Date.now() + '-' + i, nome: arquivo.name }))
-    setEnvios(lote.map(({ chave, nome }) => ({ chave, nome, estado: 'enviando', mensagem: '' })))
-    setEnviando(true)
-    // Uma de cada vez: o servidor numera as fotos e confere o limite de cada momento
-    for (const item of lote) {
-      const arquivo = await reduzirImagem(item.arquivo, 'foto')
-      const erroLocal = erroDoArquivo(arquivo, 'foto')
-      if (erroLocal) {
-        mudarEnvio(item.chave, { estado: 'erro', mensagem: erroLocal })
-        continue
-      }
-      try {
-        const foto = await enviarFotoVistoria(pedidoId, momento.codigo, arquivo)
-        if (foto) aoEnviar(foto)
-        mudarEnvio(item.chave, { estado: 'ok' })
-      } catch (e) {
-        mudarEnvio(item.chave, { estado: 'erro', mensagem: e.message })
-      }
-    }
-    setEnviando(false)
-  }
 
   const idTitulo = 'titulo-vistoria-' + momento.codigo
   return (
@@ -156,7 +128,7 @@ function Vistoria() {
         setAgora(new Date())
         setCarga({ id, vistoria, erro: null })
       })
-      .catch((e) => ativo && setCarga({ id, vistoria: null, erro: e.message, repetir: podeTentarDeNovo(e) }))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setCarga({ id, vistoria: null, erro: e.message, repetir: podeTentarDeNovo(e) }))
     return () => {
       ativo = false
     }
@@ -182,6 +154,7 @@ function Vistoria() {
         vistoria: { ...atual.vistoria, fotos: atual.vistoria.fotos.filter((f) => f.id !== apagando.id) },
       }))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso(e.message)
     } finally {
       setOcupado(false)

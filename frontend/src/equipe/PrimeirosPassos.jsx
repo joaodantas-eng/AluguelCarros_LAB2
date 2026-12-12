@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { esconderPrimeirosPassos, primeirosPassos } from '../services/api'
+import { esconderPrimeirosPassos, primeirosPassos, ehSessaoVencida } from '../services/api'
 import AvisoFalhaCarga from '../ui/AvisoFalhaCarga'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
@@ -22,7 +22,7 @@ function PrimeirosPassos() {
         setDados(d)
         setFalhou(false)
       })
-      .catch(() => ativo && setFalhou(true))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setFalhou(true))
     return () => {
       ativo = false
     }
@@ -34,6 +34,7 @@ function PrimeirosPassos() {
       await esconderPrimeirosPassos()
       setDados((atual) => ({ ...atual, oculto: true }))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     }
   }

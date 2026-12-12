@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { contratoPadrao } from '../services/api'
+import { contratoPadrao, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo, { CaixaMarcar } from '../ui/Campo'
@@ -40,6 +40,7 @@ function ContratoDaLocadora({ exigir, modelo, padrao = false, adicionais = [], a
       const padrao = await contratoPadrao()
       if (padrao) aoMudar('modeloContrato', padrao.texto)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setBuscando(false)

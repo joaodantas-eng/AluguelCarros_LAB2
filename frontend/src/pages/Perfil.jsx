@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { atualizarPerfil, buscarPerfil, excluirConta, sair, sessaoSalva } from '../services/api'
+import { atualizarPerfil, buscarPerfil, excluirConta, sair, sessaoSalva, ehSessaoVencida } from '../services/api'
 import { useDatasDaVitrine, useLocadora } from '../vitrine/contexto'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -52,7 +52,7 @@ function Perfil({ setSessao }) {
         setNome(dados.nome)
         setCelular(formatarCelular(dados.celular))
       })
-      .catch((e) => busca.ativo && setErroCarga(e.message))
+      .catch((e) => busca.ativo && !ehSessaoVencida(e) && setErroCarga(e.message))
     return () => {
       busca.ativo = false
     }
@@ -87,6 +87,7 @@ function Perfil({ setSessao }) {
         texto: trocandoSenha ? 'Use a senha nova na próxima vez que entrar.' : 'Está tudo salvo.',
       })
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       mostrar({ tom: 'atencao', titulo: 'Não deu para salvar.', texto: e.message })
     } finally {
       setOcupado(null)
@@ -108,6 +109,7 @@ function Perfil({ setSessao }) {
       saiu.current = true
       navigate('/l/' + slug)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       mostrar({ tom: 'atencao', titulo: 'Não deu para excluir a conta.', texto: e.message })
       // A confirmação continua aberta: a pessoa corrige a senha e tenta de novo sem recomeçar
       setSenhaParaExcluir('')

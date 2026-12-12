@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { minhaConta, sessaoSalva, trocarSenhaDaConta } from '../services/api'
+import { minhaConta, sessaoSalva, trocarSenhaDaConta, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
@@ -20,7 +20,7 @@ function MinhaConta({ setSessao }) {
     let ativo = true
     minhaConta()
       .then((resposta) => ativo && setConta(resposta))
-      .catch((e) => ativo && setErroCarga(e.message))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setErroCarga(e.message))
     return () => {
       ativo = false
     }
@@ -48,6 +48,7 @@ function MinhaConta({ setSessao }) {
         texto: 'Use a senha nova na próxima vez que entrar. Nos outros aparelhos, você vai precisar entrar de novo.',
       })
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para trocar a senha.', texto: e.message })
     } finally {
       setOcupado(false)

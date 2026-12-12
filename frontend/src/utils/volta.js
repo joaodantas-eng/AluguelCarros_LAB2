@@ -7,3 +7,13 @@ export function destinoDepoisDoLogin(volta, slug) {
   if (volta.includes('\\') || volta.split(/[?#]/)[0].split('/').includes('..')) return vitrine
   return volta
 }
+
+// O mesmo cuidado para a equipe: só caminhos da área da equipe (/equipe/...), fora a própria entrada.
+// Qualquer outra coisa cai na tela de pedidos.
+export function destinoDaEquipe(volta) {
+  const padrao = '/equipe/pedidos'
+  if (typeof volta !== 'string' || !volta.startsWith('/equipe/')) return padrao
+  if (volta.includes('\\') || volta.split(/[?#]/)[0].split('/').includes('..')) return padrao
+  if (volta.split(/[?#]/)[0].replace(/\/$/, '') === '/equipe/entrar') return padrao
+  return volta
+}

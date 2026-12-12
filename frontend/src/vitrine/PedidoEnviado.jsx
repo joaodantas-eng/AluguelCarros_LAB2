@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
-import { detalheAutomovel, meusPedidos } from '../services/api'
+import { detalheAutomovel, meusPedidos, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import { Chaveiro } from '../ui/Etiqueta'
@@ -39,7 +39,7 @@ function PedidoEnviado({ sessao }) {
     const pedido = { ativo: true }
     carregarPedido(slug, pedidoId)
       .then((encontrado) => pedido.ativo && setCarga({ chave, pedido: encontrado, erro: null }))
-      .catch((e) => pedido.ativo && setCarga({ chave, pedido: null, erro: e.message }))
+      .catch((e) => pedido.ativo && !ehSessaoVencida(e) && setCarga({ chave, pedido: null, erro: e.message }))
     return () => {
       pedido.ativo = false
     }

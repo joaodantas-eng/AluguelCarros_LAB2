@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { agendaDaFrota } from '../services/api'
+import { agendaDaFrota, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import useHoje from '../ui/useHoje'
@@ -198,7 +198,7 @@ function Agenda() {
     let ativo = true
     agendaDaFrota(inicio, DIAS)
       .then((agenda) => ativo && setCarga({ inicio, agenda, erro: '' }))
-      .catch((e) => ativo && setCarga({ inicio, agenda: null, erro: e.message }))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setCarga({ inicio, agenda: null, erro: e.message }))
     return () => {
       ativo = false
     }

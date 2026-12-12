@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { baixarMeuContrato, cancelarPedido, detalheAutomovel, meusPedidos } from '../services/api'
+import { baixarMeuContrato, cancelarPedido, detalheAutomovel, meusPedidos, ehSessaoVencida } from '../services/api'
 import { useDatasDaVitrine, useLocadora } from '../vitrine/contexto'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -214,7 +214,7 @@ function MeusPedidos({ sessao }) {
     const busca = { ativo: true }
     carregarAlugueis(slug)
       .then((pedidos) => busca.ativo && setCarga({ chave: token, pedidos, erro: null }))
-      .catch((e) => busca.ativo && setCarga({ chave: token, pedidos: [], erro: e.message }))
+      .catch((e) => busca.ativo && !ehSessaoVencida(e) && setCarga({ chave: token, pedidos: [], erro: e.message }))
     return () => {
       busca.ativo = false
     }
@@ -231,6 +231,7 @@ function MeusPedidos({ sessao }) {
       }))
       setAviso({ tom: 'ok', titulo: 'Pedido cancelado.', texto: 'O pedido nº ' + pedido.id + ' foi cancelado.' })
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para cancelar.', texto: e.message })
     } finally {
       setCancelandoAgora(false)
@@ -243,6 +244,7 @@ function MeusPedidos({ sessao }) {
     try {
       baixarArquivo(await baixarMeuContrato(pedido.id), 'contrato-pedido-' + pedido.id + '-assinado.pdf')
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para baixar o contrato.', texto: e.message })
     }
   }

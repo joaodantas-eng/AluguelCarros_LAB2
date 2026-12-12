@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { buscarConfiguracoes, resumoDoDia, sair } from '../services/api'
+import { buscarConfiguracoes, resumoDoDia, sair, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
+import LimiteDeErro from '../ui/LimiteDeErro'
 import LogoLocadora from '../ui/LogoLocadora'
 import { aplicarAba, restaurarAba } from '../utils/aba'
 import { aplicarLinksDoApp, linksDoApp } from '../utils/app'
@@ -29,7 +30,7 @@ function LayoutEquipe({ sessao, setSessao }) {
         aplicarTema(configuracoes.tema)
         setCarga({ pronta: true, configuracoes, erro: null })
       })
-      .catch((e) => ativo && setCarga({ pronta: true, configuracoes: null, erro: e.message }))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setCarga({ pronta: true, configuracoes: null, erro: e.message }))
     return () => {
       ativo = false
     }
@@ -129,7 +130,11 @@ function LayoutEquipe({ sessao, setSessao }) {
             </Aviso>
           </div>
         )}
-        {carga.pronta && <Outlet context={{ configuracoes, sessao, atualizarConfiguracoes, recarregarConfiguracoes, resumo, atualizarResumo }} />}
+        {carga.pronta && (
+          <LimiteDeErro inicio="/equipe/pedidos">
+            <Outlet context={{ configuracoes, sessao, atualizarConfiguracoes, recarregarConfiguracoes, resumo, atualizarResumo }} />
+          </LimiteDeErro>
+        )}
       </div>
     </div>
   )

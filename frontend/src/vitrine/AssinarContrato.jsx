@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { enviarContratoAssinado, gerarContrato, meusPedidos } from '../services/api'
+import { enviarContratoAssinado, gerarContrato, meusPedidos, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
@@ -65,7 +65,7 @@ function AssinarContrato({ sessao }) {
         const pedido = (pedidos || []).find((p) => String(p.id) === String(pedidoId)) || null
         if (busca.ativo) setCarga({ chave, pedido, erro: null })
       })
-      .catch((e) => busca.ativo && setCarga({ chave, pedido: null, erro: e.message }))
+      .catch((e) => busca.ativo && !ehSessaoVencida(e) && setCarga({ chave, pedido: null, erro: e.message }))
     return () => {
       busca.ativo = false
     }
@@ -120,13 +120,13 @@ function AssinarContrato({ sessao }) {
     setErroDados(null)
     setBaixado(false)
     try {
+      // Com a sessão vencida, gerarContrato lança SessaoVencida: os dados não são gravados de novo no aparelho
       const pdf = await gerarContrato(pedido.id, dados)
-      // Sessão vencida (pdf nulo): o sair() já limpou o aparelho, então não grava os dados de novo
-      if (!pdf) return
       lembrar(chaveLembrada, dados)
       baixarArquivo(pdf, 'contrato-pedido-' + pedido.id + '.pdf')
       setBaixado(true)
     } catch (e2) {
+      if (ehSessaoVencida(e2)) return
       setErroDados(e2.message)
     } finally {
       setGerando(false)
@@ -158,6 +158,7 @@ function AssinarContrato({ sessao }) {
         state: { aviso: { tom: 'ok', titulo: 'Contrato enviado.', texto: 'Contrato enviado. Agora falta a assinatura da locadora.' } },
       })
     } catch (e2) {
+      if (ehSessaoVencida(e2)) return
       setErroEnvio(e2.message)
       setEnviando(false)
     }

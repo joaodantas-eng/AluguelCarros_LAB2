@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { adicionaisDaLocadora, alterarAdicional, criarAdicional } from '../services/api'
+import { adicionaisDaLocadora, alterarAdicional, criarAdicional, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import AvisoFalhaCarga from '../ui/AvisoFalhaCarga'
 import Botao from '../ui/Botao'
@@ -40,6 +40,7 @@ function FormularioAdicional({ idBase, inicial, rotuloSalvar, aoSalvar, aoCancel
       await aoSalvar(adicionalDoFormulario(dados))
       setDados(inicial)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setSalvando(false)
@@ -122,7 +123,7 @@ function AdicionaisDaLocadora({ aoMudarLista }) {
         setAdicionais(lista || [])
         setFalhouCarga(false)
       })
-      .catch(() => ativo && setFalhouCarga(true))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setFalhouCarga(true))
       .finally(() => ativo && setCarregando(false))
     return () => {
       ativo = false
@@ -153,6 +154,7 @@ function AdicionaisDaLocadora({ aoMudarLista }) {
     try {
       trocar(await alterarAdicional(adicional.id, corpoDoAdicional(adicional, !adicional.ativo)))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setOcupado(null)

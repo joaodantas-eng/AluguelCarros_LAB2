@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { baixarContratoEquipe, enviarContratoLocadora, marcarContratoBalcao } from '../services/api'
+import { baixarContratoEquipe, enviarContratoLocadora, marcarContratoBalcao, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
@@ -26,6 +26,7 @@ function ContratoDoPedido({ pedido, aoConcluir }) {
     try {
       baixarArquivo(await baixarContratoEquipe(pedido.id, versao), 'contrato-pedido-' + pedido.id + '-' + versao + '.pdf')
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setOcupado(false)
@@ -47,6 +48,7 @@ function ContratoDoPedido({ pedido, aoConcluir }) {
       await enviarContratoLocadora(pedido.id, arquivo)
       aoConcluir('Contrato do pedido nº ' + pedido.id + ' assinado pelas duas partes.')
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setOcupado(false)
@@ -61,6 +63,7 @@ function ContratoDoPedido({ pedido, aoConcluir }) {
       setConfirmandoBalcao(false)
       aoConcluir('Contrato do pedido nº ' + pedido.id + ' marcado como assinado no balcão.')
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setConfirmandoBalcao(false)
       setErro(e.message)
     } finally {

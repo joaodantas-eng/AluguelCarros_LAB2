@@ -1,21 +1,22 @@
 import { useState } from 'react'
-import { apagarFoto, enviarFoto, ordenarFotos } from '../services/api'
+import { apagarFoto, ehSessaoVencida, enviarFoto, ordenarFotos } from '../services/api'
 import Aviso from '../ui/Aviso'
 import FotoCarroEquipe from '../ui/FotoCarroEquipe'
 import Icone from '../ui/Icone'
-import { reduzirImagem } from '../utils/reduzirImagem'
-import { erroDoArquivo, MAXIMO_FOTOS, moverFoto, TIPOS_DE_IMAGEM } from '../utils/frota'
+import { MAXIMO_FOTOS, moverFoto, TIPOS_DE_IMAGEM } from '../utils/frota'
 import Confirmar from './Confirmar'
+import { useEnvioDeFotos } from './useEnvioDeFotos'
 
 // Fotos de um carro já salvo: envio de várias de uma vez (uma requisição por foto, com o andamento
 // de cada uma), capa (a primeira), reordenar e apagar. automovelId vazio é um carro ainda não salvo.
 function FotosDoCarro({ automovelId, fotosIniciais = [], categoria, nome }) {
   const [fotos, setFotos] = useState(fotosIniciais)
-  const [envios, setEnvios] = useState([]) // { chave, nome, estado: 'enviando' | 'ok' | 'erro', mensagem }
   const [aviso, setAviso] = useState('')
   const [apagando, setApagando] = useState(null)
   const [ocupado, setOcupado] = useState(false)
-  const [enviando, setEnviando] = useState(false)
+  const { envios, enviando, escolher } = useEnvioDeFotos((arquivo) => enviarFoto(automovelId, arquivo), {
+    aoEnviar: (foto) => setFotos((atuais) => [...atuais, foto]),
+  })
 
   if (!automovelId) {
     return (
@@ -26,42 +27,9 @@ function FotosDoCarro({ automovelId, fotosIniciais = [], categoria, nome }) {
     )
   }
 
-  function mudarEnvio(chave, mudanca) {
-    setEnvios((atuais) => atuais.map((e) => (e.chave === chave ? { ...e, ...mudanca } : e)))
-  }
-
-  async function enviar(evento) {
-    const arquivos = Array.from(evento.target.files)
-    evento.target.value = '' // deixa escolher o mesmo arquivo de novo
-    if (arquivos.length === 0) return
+  function enviar(evento) {
     setAviso('')
-    const lote = arquivos.map((arquivo, i) => ({
-      arquivo,
-      chave: Date.now() + '-' + i,
-      nome: arquivo.name,
-      estado: 'enviando',
-      mensagem: '',
-    }))
-    setEnvios(lote.map(({ chave, nome, estado, mensagem }) => ({ chave, nome, estado, mensagem })))
-    setEnviando(true)
-    // Uma de cada vez: o servidor numera as fotos e confere o limite de cada carro
-    for (const item of lote) {
-      // O limite de 5 MB vale para a foto já reduzida
-      const arquivo = await reduzirImagem(item.arquivo, 'foto')
-      const erroLocal = erroDoArquivo(arquivo, 'foto')
-      if (erroLocal) {
-        mudarEnvio(item.chave, { estado: 'erro', mensagem: erroLocal })
-        continue
-      }
-      try {
-        const foto = await enviarFoto(automovelId, arquivo)
-        setFotos((atuais) => [...atuais, foto])
-        mudarEnvio(item.chave, { estado: 'ok' })
-      } catch (e) {
-        mudarEnvio(item.chave, { estado: 'erro', mensagem: e.message })
-      }
-    }
-    setEnviando(false)
+    escolher(evento)
   }
 
   async function mover(indice, direcao) {
@@ -73,6 +41,7 @@ function FotosDoCarro({ automovelId, fotosIniciais = [], categoria, nome }) {
     try {
       setFotos(await ordenarFotos(automovelId, nova.map((f) => f.id)))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setFotos(antes)
       setAviso(e.message)
     } finally {
@@ -87,6 +56,7 @@ function FotosDoCarro({ automovelId, fotosIniciais = [], categoria, nome }) {
       await apagarFoto(automovelId, apagando.id)
       setFotos((atuais) => atuais.filter((f) => f.id !== apagando.id))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso(e.message)
     } finally {
       setOcupado(false)

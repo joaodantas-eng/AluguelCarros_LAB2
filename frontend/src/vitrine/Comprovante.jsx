@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { meusPedidos } from '../services/api'
+import { meusPedidos, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
@@ -30,7 +30,7 @@ function Comprovante({ sessao }) {
         const pedido = (pedidos || []).find((p) => String(p.id) === String(pedidoId)) || null
         if (busca.ativo) setCarga({ chave, pedido, erro: null })
       })
-      .catch((e) => busca.ativo && setCarga({ chave, pedido: null, erro: e.message }))
+      .catch((e) => busca.ativo && !ehSessaoVencida(e) && setCarga({ chave, pedido: null, erro: e.message }))
     return () => {
       busca.ativo = false
     }

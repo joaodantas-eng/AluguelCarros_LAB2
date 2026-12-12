@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { bloquearCarro, bloqueiosDoCarro, tirarBloqueio } from '../services/api'
+import { bloquearCarro, bloqueiosDoCarro, tirarBloqueio, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
@@ -25,7 +25,7 @@ function BloqueiosDoCarro({ automovelId }) {
     let ativo = true
     bloqueiosDoCarro(automovelId)
       .then((lista) => ativo && setBloqueios(lista))
-      .catch((e) => ativo && setErro(e.message))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setErro(e.message))
       .finally(() => ativo && setCarregando(false))
     return () => {
       ativo = false
@@ -63,6 +63,7 @@ function BloqueiosDoCarro({ automovelId }) {
       setBloqueios((atuais) => [...atuais, criado].sort((a, b) => a.inicio.localeCompare(b.inicio)))
       setNovo(VAZIO)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setSalvando(false)
@@ -76,6 +77,7 @@ function BloqueiosDoCarro({ automovelId }) {
       await tirarBloqueio(automovelId, tirando.id)
       setBloqueios((atuais) => atuais.filter((b) => b.id !== tirando.id))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setOcupado(false)

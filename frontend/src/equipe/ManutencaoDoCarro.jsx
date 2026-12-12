@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { apagarLembrete, concluirLembrete, criarLembrete, manutencaoDoCarro } from '../services/api'
+import { apagarLembrete, concluirLembrete, criarLembrete, manutencaoDoCarro, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
@@ -40,7 +40,7 @@ function ManutencaoDoCarro({ automovelId }) {
         setKmAtual(dados.kmAtual ?? null)
         setLembretes(ordenarLembretes(dados.lembretes))
       })
-      .catch((e) => ativo && setErro(e.message))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setErro(e.message))
       .finally(() => ativo && setCarregando(false))
     return () => {
       ativo = false
@@ -73,6 +73,7 @@ function ManutencaoDoCarro({ automovelId }) {
       setLembretes((atuais) => ordenarLembretes([...atuais, criado]))
       setNovo(VAZIO)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setSalvando(false)
@@ -86,6 +87,7 @@ function ManutencaoDoCarro({ automovelId }) {
       const concluido = await concluirLembrete(automovelId, lembrete.id)
       setLembretes((atuais) => ordenarLembretes(atuais.map((l) => (l.id === concluido.id ? concluido : l))))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setOcupado(false)
@@ -99,6 +101,7 @@ function ManutencaoDoCarro({ automovelId }) {
       await apagarLembrete(automovelId, apagando.id)
       setLembretes((atuais) => atuais.filter((l) => l.id !== apagando.id))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setOcupado(false)

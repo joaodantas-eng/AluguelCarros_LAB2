@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   apagarFotoVistoria,
   atualizarPerfil,
+  automoveisDaLocadora,
+  baixarMeuContrato,
+  ehSessaoVencida,
   enviarFotoVistoria,
   fotoDaMinhaVistoria,
   fotoDaVistoria,
@@ -164,5 +167,63 @@ describe('vistoria', () => {
       'GET /api/cliente/pedidos/7/vistoria',
       'DELETE /api/locadora/pedidos/7/vistoria/3',
     ])
+  })
+})
+
+describe('sessão vencida', () => {
+  let destinos
+
+  function responder(status) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status, json: async () => ({ mensagem: 'Acesso negado' }) })),
+    )
+  }
+
+  function naTela(caminho, search = '') {
+    destinos = []
+    vi.stubGlobal('window', { location: { pathname: caminho, search, assign: (d) => destinos.push(d) } })
+  }
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('401 com sessão: apaga a sessão, vai para a entrada com volta e lança SessaoVencida', async () => {
+    vi.stubGlobal('localStorage', falsoLocalStorage({ sessao: JSON.stringify({ token: 'x', perfil: 'DONO', slug: 'estrela' }) }))
+    naTela('/equipe/frota', '?pagina=2')
+    responder(401)
+    const erro = await automoveisDaLocadora().catch((e) => e)
+    expect(ehSessaoVencida(erro)).toBe(true)
+    expect(destinos).toEqual(['/equipe/entrar?volta=' + encodeURIComponent('/equipe/frota?pagina=2')])
+    expect(sessaoSalva()).toBe(null)
+  })
+
+  test('arquivo também lança SessaoVencida em vez de devolver vazio', async () => {
+    vi.stubGlobal('localStorage', falsoLocalStorage({ sessao: JSON.stringify({ token: 'x', perfil: 'CLIENTE', slug: 'estrela' }) }))
+    naTela('/l/estrela/alugueis')
+    responder(401)
+    const erro = await baixarMeuContrato(7).catch((e) => e)
+    expect(ehSessaoVencida(erro)).toBe(true)
+    expect(destinos).toEqual(['/l/estrela/entrar?volta=' + encodeURIComponent('/l/estrela/alugueis')])
+  })
+
+  test('403 com token de cliente numa rota da equipe vai para a entrada da equipe e mantém a sessão', async () => {
+    const sessao = { token: 'x', perfil: 'CLIENTE', slug: 'estrela' }
+    vi.stubGlobal('localStorage', falsoLocalStorage({ sessao: JSON.stringify(sessao) }))
+    naTela('/equipe/pedidos')
+    responder(403)
+    const erro = await automoveisDaLocadora().catch((e) => e)
+    expect(ehSessaoVencida(erro)).toBe(true)
+    expect(destinos).toEqual(['/equipe/entrar?volta=%2Fequipe%2Fpedidos'])
+    expect(sessaoSalva()).toEqual(sessao)
+  })
+
+  test('403 com a sessão certa é um erro comum, com a mensagem do servidor', async () => {
+    vi.stubGlobal('localStorage', falsoLocalStorage({ sessao: JSON.stringify({ token: 'x', perfil: 'ATENDENTE', slug: 'estrela' }) }))
+    naTela('/equipe/relatorio')
+    responder(403)
+    const erro = await automoveisDaLocadora().catch((e) => e)
+    expect(ehSessaoVencida(erro)).toBe(false)
+    expect(erro.message).toBe('Acesso negado')
+    expect(destinos).toEqual([])
   })
 })

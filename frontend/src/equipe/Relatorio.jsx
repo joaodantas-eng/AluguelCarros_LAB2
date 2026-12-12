@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router-dom'
-import { relatorioDoMes } from '../services/api'
+import { relatorioDoMes, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Campo from '../ui/Campo'
 import { formatarPreco } from '../utils/formatar'
@@ -29,7 +29,7 @@ function Relatorio() {
     let ativo = true
     relatorioDoMes(ano, mes)
       .then((relatorio) => ativo && setCarga({ pronta: true, relatorio, erro: '' }))
-      .catch((e) => ativo && setCarga({ pronta: true, relatorio: null, erro: e.message }))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setCarga({ pronta: true, relatorio: null, erro: e.message }))
     return () => {
       ativo = false
     }

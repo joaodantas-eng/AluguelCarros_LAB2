@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { buscarPerfil, cadastrarCliente, criarPedido, detalheAutomovel } from '../services/api'
+import { buscarPerfil, cadastrarCliente, criarPedido, detalheAutomovel, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import { CaixaMarcar } from '../ui/Campo'
@@ -65,7 +65,7 @@ function RevisarPedido({ sessao, setSessao }) {
     const pedido = { ativo: true }
     buscarPerfil()
       .then((dadosPerfil) => pedido.ativo && setPerfil({ token, dados: dadosPerfil }))
-      .catch(() => pedido.ativo && setPerfil({ token, dados: null }))
+      .catch((e) => pedido.ativo && !ehSessaoVencida(e) && setPerfil({ token, dados: null }))
     return () => {
       pedido.ativo = false
     }
@@ -150,6 +150,7 @@ function RevisarPedido({ sessao, setSessao }) {
         })
         navigate(enderecoVitrine(base + '/pedido/' + pedido.id, retirada, devolucao))
       } catch (e) {
+        if (ehSessaoVencida(e)) return
         setErro({ tipo: 'pedido', mensagem: e.message })
       }
     } finally {

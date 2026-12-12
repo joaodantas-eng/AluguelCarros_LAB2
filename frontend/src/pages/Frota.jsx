@@ -6,6 +6,7 @@ import {
   atualizarAutomovel,
   excluirAutomovel,
   reativarAutomovel,
+  ehSessaoVencida,
 } from '../services/api'
 import FormAutomovel from '../components/FormAutomovel'
 import Confirmar from '../equipe/Confirmar'
@@ -41,7 +42,7 @@ function Frota() {
     automoveisDaLocadora(numeroPagina)
       .then((resposta) => ativo && setCarga({ chave, carros: resposta.content, pagina: resposta.page }))
       .catch((e) => {
-        if (!ativo) return
+        if (!ativo || ehSessaoVencida(e)) return
         setCarga({ chave, carros: [], pagina: null })
         setAviso({ tom: 'atencao', titulo: 'Não deu para carregar a frota.', texto: e.message })
       })
@@ -81,6 +82,7 @@ function Frota() {
       )
       setRecarregar((n) => n + 1)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para excluir o carro.', texto: e.message })
     } finally {
       setOcupado(false)
@@ -96,6 +98,7 @@ function Frota() {
       setAviso({ tom: 'ok', titulo: nomeDoCarro(carro) + ' voltou para a vitrine.' })
       setRecarregar((n) => n + 1)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para reativar o carro.', texto: e.message })
     } finally {
       setOcupado(false)

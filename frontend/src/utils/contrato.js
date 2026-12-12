@@ -34,7 +34,6 @@ export function etapaDoContratoCliente(situacao) {
 
 // Baixa o arquivo pelo navegador: link temporário com download, e libera a URL em seguida
 export function baixarArquivo(blob, nome) {
-  if (!blob) return // sessão vencida: o redirecionamento para o login já aconteceu
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url

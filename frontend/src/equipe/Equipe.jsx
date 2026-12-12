@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router-dom'
-import { cadastrarAtendente, gerarSenhaProvisoriaDoAtendente, membrosDaEquipe, mudarAtivoDaEquipe } from '../services/api'
+import { cadastrarAtendente, gerarSenhaProvisoriaDoAtendente, membrosDaEquipe, mudarAtivoDaEquipe, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
@@ -29,6 +29,7 @@ function NovoAtendente({ aoCadastrar }) {
       setDados(VAZIO)
       aoCadastrar(novo)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setOcupado(false)
@@ -100,7 +101,7 @@ function Equipe() {
     membrosDaEquipe()
       .then((membros) => ativo && setCarga({ pronta: true, membros }))
       .catch((e) => {
-        if (!ativo) return
+        if (!ativo || ehSessaoVencida(e)) return
         setCarga({ pronta: true, membros: [] })
         setAviso({ tom: 'atencao', titulo: 'Não deu para carregar a equipe.', texto: e.message })
       })
@@ -125,6 +126,7 @@ function Equipe() {
       setCarga((atual) => ({ ...atual, membros: atual.membros.map((m) => (m.id === membro.id ? atualizado : m)) }))
       setAviso({ tom: 'ok', titulo: membro.nome + (acao.ativo ? ' foi reativado.' : ' foi desativado.') })
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para mudar.', texto: e.message })
     } finally {
       setOcupado(false)
@@ -139,6 +141,7 @@ function Equipe() {
       const { senha } = await gerarSenhaProvisoriaDoAtendente(membro.id)
       setSenhas((atual) => ({ ...atual, [membro.id]: senha }))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para gerar a senha provisória.', texto: e.message })
     } finally {
       setOcupado(false)

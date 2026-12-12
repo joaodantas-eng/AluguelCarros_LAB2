@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { destinoDepoisDoLogin } from './volta'
+import { destinoDaEquipe, destinoDepoisDoLogin } from './volta'
 
 describe('destinoDepoisDoLogin', () => {
   it('aceita um caminho da própria locadora, com a query', () => {
@@ -30,5 +30,22 @@ describe('destinoDepoisDoLogin', () => {
     expect(destinoDepoisDoLogin('', 'estrela')).toBe('/l/estrela')
     expect(destinoDepoisDoLogin(null, 'estrela')).toBe('/l/estrela')
     expect(destinoDepoisDoLogin(undefined, 'estrela')).toBe('/l/estrela')
+  })
+})
+
+describe('destinoDaEquipe', () => {
+  it('aceita uma tela da equipe, com a query', () => {
+    expect(destinoDaEquipe('/equipe/frota')).toBe('/equipe/frota')
+    expect(destinoDaEquipe('/equipe/pedidos?busca=12')).toBe('/equipe/pedidos?busca=12')
+  })
+
+  it('recusa endereço externo, de outra área, com .. ou a própria entrada', () => {
+    expect(destinoDaEquipe('https://exemplo.com')).toBe('/equipe/pedidos')
+    expect(destinoDaEquipe('//evil.com/equipe/x')).toBe('/equipe/pedidos')
+    expect(destinoDaEquipe('/equipe\\evil')).toBe('/equipe/pedidos')
+    expect(destinoDaEquipe('/equipe/../l/estrela')).toBe('/equipe/pedidos')
+    expect(destinoDaEquipe('/l/estrela/alugueis')).toBe('/equipe/pedidos')
+    expect(destinoDaEquipe('/equipe/entrar')).toBe('/equipe/pedidos')
+    expect(destinoDaEquipe(null)).toBe('/equipe/pedidos')
   })
 })

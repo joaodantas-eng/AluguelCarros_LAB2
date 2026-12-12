@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { clientesDaLocadora, gerarSenhaProvisoria, mudarSituacaoCliente } from '../services/api'
+import { clientesDaLocadora, gerarSenhaProvisoria, mudarSituacaoCliente, ehSessaoVencida } from '../services/api'
 import Confirmar from '../equipe/Confirmar'
 import Paginacao from '../equipe/Paginacao'
 import Aviso from '../ui/Aviso'
@@ -77,7 +77,7 @@ function Clientes() {
     clientesDaLocadora(numeroPagina)
       .then((resposta) => ativo && setCarga({ chave: numeroPagina, clientes: resposta.content, pagina: resposta.page }))
       .catch((e) => {
-        if (!ativo) return
+        if (!ativo || ehSessaoVencida(e)) return
         setCarga({ chave: numeroPagina, clientes: [], pagina: null })
         setAviso({ tom: 'atencao', titulo: 'Não deu para carregar os clientes.', texto: e.message })
       })
@@ -102,6 +102,7 @@ function Clientes() {
               : cliente.nome + ' foi aprovado.',
       })
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para mudar a situação.', texto: e.message })
     } finally {
       setOcupado(false)
@@ -117,6 +118,7 @@ function Clientes() {
       const { senha } = await gerarSenhaProvisoria(cliente.id)
       setSenhas((atual) => ({ ...atual, [cliente.id]: senha }))
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para gerar a senha provisória.', texto: e.message })
     } finally {
       setOcupado(false)

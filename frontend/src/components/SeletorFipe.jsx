@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fipeMarcas, fipeModelos, fipeAnos, fipeVeiculo } from '../services/api'
+import { fipeMarcas, fipeModelos, fipeAnos, fipeVeiculo, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Campo from '../ui/Campo'
 
@@ -20,7 +20,7 @@ function SeletorFipe({ onSelecionar }) {
   useEffect(() => {
     fipeMarcas()
       .then(setMarcas)
-      .catch((e) => setErro(e.message))
+      .catch((e) => !ehSessaoVencida(e) && setErro(e.message))
   }, [])
 
   function escolherMarca(codigo) {
@@ -33,7 +33,7 @@ function SeletorFipe({ onSelecionar }) {
     if (!codigo) return
     fipeModelos(codigo)
       .then(setModelos)
-      .catch((e) => setErro(e.message))
+      .catch((e) => !ehSessaoVencida(e) && setErro(e.message))
   }
 
   function escolherModelo(codigo) {
@@ -44,7 +44,7 @@ function SeletorFipe({ onSelecionar }) {
     if (!codigo) return
     fipeAnos(marca, codigo)
       .then(setAnos)
-      .catch((e) => setErro(e.message))
+      .catch((e) => !ehSessaoVencida(e) && setErro(e.message))
   }
 
   function escolherAno(codigo) {
@@ -55,7 +55,7 @@ function SeletorFipe({ onSelecionar }) {
       .then((veiculo) => {
         if (veiculo) onSelecionar(veiculo)
       })
-      .catch((e) => setErro(e.message))
+      .catch((e) => !ehSessaoVencida(e) && setErro(e.message))
   }
 
   return (

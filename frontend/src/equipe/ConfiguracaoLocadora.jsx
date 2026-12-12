@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useOutletContext } from 'react-router-dom'
-import { apagarLogo, coresDisponiveis, enviarLogo, salvarConfiguracoes } from '../services/api'
+import { apagarLogo, coresDisponiveis, enviarLogo, salvarConfiguracoes, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import BotaoInstalar from '../ui/BotaoInstalar'
@@ -80,7 +80,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
     let ativo = true
     coresDisponiveis()
       .then((lista) => ativo && setCores(lista))
-      .catch((e) => ativo && setErroCores(e.message))
+      .catch((e) => ativo && !ehSessaoVencida(e) && setErroCores(e.message))
     return () => {
       ativo = false
     }
@@ -129,6 +129,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
       setChavePix(chavePixDaConfiguracao(salvas))
       setSalvo(true)
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErro(e.message)
     } finally {
       setSalvando(false)
@@ -153,6 +154,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
       const resposta = await enviarLogo(arquivo)
       atualizarConfiguracoes({ ...configuracoes, logoUrl: resposta.logoUrl })
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErroLogo(e.message)
     } finally {
       setLogoOcupado(false)
@@ -166,6 +168,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
       await apagarLogo()
       atualizarConfiguracoes({ ...configuracoes, logoUrl: null })
     } catch (e) {
+      if (ehSessaoVencida(e)) return
       setErroLogo(e.message)
     } finally {
       setLogoOcupado(false)
