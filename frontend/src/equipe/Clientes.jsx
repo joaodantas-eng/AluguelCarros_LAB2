@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { clientesDaLocadora, gerarSenhaProvisoria, mudarSituacaoCliente, ehSessaoVencida } from '../services/api'
 import Confirmar from './Confirmar'
@@ -7,6 +7,7 @@ import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Chip, { Chips } from '../ui/Chip'
 import Icone from '../ui/Icone'
+import useCarga from '../ui/useCarga'
 import { botaoDeSituacao, filtrarClientes, situacaoDoCliente, textoBloqueio } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
 import { mascararCpf } from '../utils/pedido'
@@ -25,7 +26,6 @@ const FILTROS = [
 function Clientes() {
   const { configuracoes } = useOutletContext()
   const [numeroPagina, setNumeroPagina] = useState(0)
-  const [carga, setCarga] = useState({ chave: null, clientes: [], pagina: null })
   const [filtro, setFiltro] = useState('')
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
   const [bloqueando, setBloqueando] = useState(null) // cliente com a confirmação aberta
@@ -35,26 +35,16 @@ function Clientes() {
   const [senhas, setSenhas] = useState({})
   const [ocupado, setOcupado] = useState(false)
 
-  useEffect(() => {
-    let ativo = true
-    clientesDaLocadora(numeroPagina)
-      .then((resposta) => ativo && setCarga({ chave: numeroPagina, clientes: resposta.content, pagina: resposta.page }))
-      .catch((e) => {
-        if (!ativo || ehSessaoVencida(e)) return
-        setCarga({ chave: numeroPagina, clientes: [], pagina: null })
-        setAviso({ tom: 'atencao', titulo: 'Não deu para carregar os clientes.', texto: e.message })
-      })
-    return () => {
-      ativo = false
-    }
-  }, [numeroPagina])
+  const { dados, carregando, mudarDados } = useCarga(() => clientesDaLocadora(numeroPagina), [numeroPagina], {
+    aoFalhar: (e) => setAviso({ tom: 'atencao', titulo: 'Não deu para carregar os clientes.', texto: e.message }),
+  })
 
   async function mudarSituacao(cliente, situacao) {
     setAviso(null)
     setOcupado(true)
     try {
       const atualizado = await mudarSituacaoCliente(cliente.id, situacao)
-      setCarga((atual) => ({ ...atual, clientes: atual.clientes.map((c) => (c.id === cliente.id ? atualizado : c)) }))
+      mudarDados((atual) => atual && { ...atual, content: atual.content.map((c) => (c.id === cliente.id ? atualizado : c)) })
       setAviso({
         tom: 'ok',
         titulo:
@@ -89,8 +79,8 @@ function Clientes() {
     }
   }
 
-  const carregando = carga.chave !== numeroPagina
-  const { clientes, pagina } = carga
+  const clientes = dados ? dados.content : []
+  const pagina = dados ? dados.page : null
   const visiveis = filtrarClientes(clientes, filtro)
   const nomeLocadora = configuracoes ? configuracoes.nome : 'locadora'
 

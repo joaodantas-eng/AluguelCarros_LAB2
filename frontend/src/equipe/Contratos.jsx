@@ -4,6 +4,7 @@ import Paginacao from './Paginacao'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import { Busca } from '../ui/Campo'
+import useCarga from '../ui/useCarga'
 import { baixarArquivo } from '../utils/contrato'
 import { rotuloData } from '../utils/datas'
 
@@ -12,11 +13,8 @@ function Contratos() {
   const [texto, setTexto] = useState('')
   const [busca, setBusca] = useState('') // o que vai para o servidor, depois de uma pausa na digitação
   const [numeroPagina, setNumeroPagina] = useState(0)
-  const [carga, setCarga] = useState({ chave: null, contratos: [], pagina: null })
   const [aviso, setAviso] = useState(null)
   const [baixando, setBaixando] = useState(null)
-
-  const chave = busca + '|' + numeroPagina
 
   useEffect(() => {
     const espera = setTimeout(() => {
@@ -26,23 +24,10 @@ function Contratos() {
     return () => clearTimeout(espera)
   }, [texto])
 
-  useEffect(() => {
-    let ativo = true
-    buscarContratos(busca, numeroPagina)
-      .then((resposta) => {
-        if (!ativo) return
-        setAviso(null)
-        setCarga({ chave, contratos: resposta.content, pagina: resposta.page })
-      })
-      .catch((e) => {
-        if (!ativo || ehSessaoVencida(e)) return
-        setCarga({ chave, contratos: [], pagina: null })
-        setAviso({ titulo: 'Não deu para buscar os contratos.', texto: e.message })
-      })
-    return () => {
-      ativo = false
-    }
-  }, [busca, numeroPagina, chave])
+  const { dados, carregando } = useCarga(() => buscarContratos(busca, numeroPagina), [busca, numeroPagina], {
+    aoCarregar: () => setAviso(null),
+    aoFalhar: (e) => setAviso({ titulo: 'Não deu para buscar os contratos.', texto: e.message }),
+  })
 
   async function baixar(contrato) {
     setAviso(null)
@@ -57,8 +42,8 @@ function Contratos() {
     }
   }
 
-  const carregando = carga.chave !== chave
-  const { contratos, pagina } = carga
+  const contratos = dados ? dados.content : []
+  const pagina = dados ? dados.page : null
 
   return (
     <main className="ac-equipe-pagina">

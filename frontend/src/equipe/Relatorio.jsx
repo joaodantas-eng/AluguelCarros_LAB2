@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useOutletContext } from 'react-router-dom'
-import { relatorioDoMes, ehSessaoVencida } from '../services/api'
+import { relatorioDoMes } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Campo from '../ui/Campo'
+import useCarga from '../ui/useCarga'
 import { formatarPreco } from '../utils/dinheiro'
 import {
   formatarPercentual,
@@ -22,27 +23,18 @@ function Relatorio() {
   const [hoje] = useState(() => new Date())
   const [mes, setMes] = useState(hoje.getMonth() + 1)
   const [ano, setAno] = useState(hoje.getFullYear())
-  const [carga, setCarga] = useState({ pronta: false, relatorio: null, erro: '' })
-
-  useEffect(() => {
-    if (!ehDono) return undefined
-    let ativo = true
-    relatorioDoMes(ano, mes)
-      .then((relatorio) => ativo && setCarga({ pronta: true, relatorio, erro: '' }))
-      .catch((e) => ativo && !ehSessaoVencida(e) && setCarga({ pronta: true, relatorio: null, erro: e.message }))
-    return () => {
-      ativo = false
-    }
-  }, [ehDono, ano, mes])
+  // O atendente não busca nada: vai para os pedidos logo abaixo
+  const carga = useCarga(() => (ehDono ? relatorioDoMes(ano, mes) : null), [ehDono, ano, mes])
 
   if (!ehDono) return <Navigate to="/equipe/pedidos" replace />
 
   function escolher(alterar, valor) {
-    setCarga({ pronta: false, relatorio: null, erro: '' })
     alterar(Number(valor))
   }
 
-  const { relatorio } = carga
+  // Ao trocar o mês, o relatório antigo some até chegar o novo
+  const { carregando, erro } = carga
+  const relatorio = carregando ? null : carga.dados
   const nomeDoMes = rotuloDoMes(ano, mes)
 
   return (
@@ -69,13 +61,13 @@ function Relatorio() {
         </Campo>
       </div>
 
-      {carga.erro && (
+      {erro && (
         <Aviso tom="atencao" icone="alerta" titulo="Não deu para carregar o relatório." role="alert" className="ac-equipe-aviso">
-          {carga.erro}
+          {erro}
         </Aviso>
       )}
 
-      <div aria-busy={!carga.pronta} aria-live="polite">
+      <div aria-busy={carregando} aria-live="polite">
         {relatorio && (
           <>
             <section className="ac-relatorio-numeros" aria-label={'Resumo de ' + nomeDoMes}>

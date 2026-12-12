@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { agendaDaFrota, ehSessaoVencida } from '../services/api'
+import { agendaDaFrota } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
+import useCarga from '../ui/useCarga'
 import useHoje from '../ui/useHoje'
 import {
   colunasDosDias,
@@ -192,22 +193,12 @@ function Agenda() {
     setHojeVisto(hoje)
     if (inicio === hojeVisto) setInicio(hoje)
   }
-  const [carga, setCarga] = useState({ inicio: null, agenda: null, erro: '' })
+  const carga = useCarga(() => agendaDaFrota(inicio, DIAS), [inicio])
 
-  useEffect(() => {
-    let ativo = true
-    agendaDaFrota(inicio, DIAS)
-      .then((agenda) => ativo && setCarga({ inicio, agenda, erro: '' }))
-      .catch((e) => ativo && !ehSessaoVencida(e) && setCarga({ inicio, agenda: null, erro: e.message }))
-    return () => {
-      ativo = false
-    }
-  }, [inicio])
-
-  // A resposta guarda o início que pediu: se a pessoa já navegou para outro período, ela é de um período antigo
-  // e a tela fica em "carregando" até chegar a resposta do período atual
-  const carregando = carga.inicio !== inicio
-  const agenda = carregando ? null : carga.agenda
+  // Se a pessoa já navegou para outro período, a resposta guardada é de um período antigo: a tela fica em
+  // "carregando" (sem a grade velha) até chegar a resposta do período atual
+  const { carregando, erro } = carga
+  const agenda = carregando ? null : carga.dados
   const colunas = agenda ? colunasDosDias(agenda.inicio, agenda.dias, hoje) : []
 
   return (
@@ -250,9 +241,9 @@ function Agenda() {
         </li>
       </ul>
 
-      {carga.erro && !carregando && (
+      {erro && (
         <Aviso tom="atencao" icone="alerta" titulo="Não deu para carregar a agenda." role="alert" className="ac-equipe-aviso">
-          {carga.erro}
+          {erro}
         </Aviso>
       )}
 

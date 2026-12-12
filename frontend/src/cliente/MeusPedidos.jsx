@@ -7,6 +7,7 @@ import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import { BarraInterna } from '../ui/TopoLocadora'
+import useCarga from '../ui/useCarga'
 import CaixaPix from '../vitrine/CaixaPix'
 import FotosVistoria from '../vitrine/FotosVistoria'
 import ResumoExtras from '../components/ResumoExtras'
@@ -195,7 +196,6 @@ function MeusPedidos({ sessao }) {
   const location = useLocation()
   const { locadora } = useLocadora()
   const { retirada, devolucao } = useDatasDaVitrine()
-  const [carga, setCarga] = useState({ chave: null, pedidos: [], erro: null })
   const [confirmando, setConfirmando] = useState(null) // id do pedido com o "Cancelar?" aberto
   const [cancelandoAgora, setCancelandoAgora] = useState(false)
   // O aviso pode vir da tela de assinar o contrato (navigate com state)
@@ -210,25 +210,14 @@ function MeusPedidos({ sessao }) {
     }
   }, [location, navigate])
 
-  useEffect(() => {
-    const busca = { ativo: true }
-    carregarAlugueis(slug)
-      .then((pedidos) => busca.ativo && setCarga({ chave: token, pedidos, erro: null }))
-      .catch((e) => busca.ativo && !ehSessaoVencida(e) && setCarga({ chave: token, pedidos: [], erro: e.message }))
-    return () => {
-      busca.ativo = false
-    }
-  }, [slug, token])
+  const carga = useCarga(() => carregarAlugueis(slug), [slug, token])
 
   async function cancelar(pedido) {
     setCancelandoAgora(true)
     setAviso(null)
     try {
       const atualizado = await cancelarPedido(pedido.id)
-      setCarga((atual) => ({
-        ...atual,
-        pedidos: atual.pedidos.map((p) => (p.id === pedido.id ? { ...p, ...atualizado } : p)),
-      }))
+      carga.mudarDados((pedidos) => pedidos && pedidos.map((p) => (p.id === pedido.id ? { ...p, ...atualizado } : p)))
       setAviso({ tom: 'ok', titulo: 'Pedido cancelado.', texto: 'O pedido nº ' + pedido.id + ' foi cancelado.' })
     } catch (e) {
       if (ehSessaoVencida(e)) return
@@ -250,8 +239,8 @@ function MeusPedidos({ sessao }) {
   }
 
   const base = '/l/' + slug
-  const carregando = carga.chave !== token
-  const { pedidos } = carga
+  const { carregando, erro } = carga
+  const pedidos = carga.dados || []
   const { proximos, anteriores } = separarAlugueis(pedidos)
 
   return (
@@ -276,13 +265,13 @@ function MeusPedidos({ sessao }) {
             </Aviso>
           )}
 
-          {carga.erro && (
+          {erro && (
             <Aviso tom="atencao" icone="alerta" titulo="Não deu para carregar seus aluguéis." role="alert">
-              {carga.erro}
+              {erro}
             </Aviso>
           )}
 
-          {!carregando && !carga.erro && pedidos.length === 0 && (
+          {!carregando && !erro && pedidos.length === 0 && (
             <div className="ac-vazio">
               <p>Você ainda não alugou nenhum carro.</p>
               <div className="ac-vazio-acao">

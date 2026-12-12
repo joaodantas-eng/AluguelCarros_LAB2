@@ -4,7 +4,8 @@ import { mesmaChave } from '../utils/carga'
 
 // Carrega os dados de uma tela e busca de novo quando deps muda.
 // carregar(): devolve a promessa da busca. deps: como as de useEffect (o que muda a busca).
-// opcoes.aoFalhar(erro): chamado quando a busca falha (para mostrar o erro num aviso que a tela já tem).
+// opcoes.aoCarregar(dados) e opcoes.aoFalhar(erro): chamados quando a busca atual chega ou falha (para a tela
+// limpar ou mostrar o aviso que ela já tem).
 // Devolve { dados, erro, carregando, recarregar, mudarDados }:
 // - resposta atrasada de uma busca antiga é descartada; sessão vencida não vira erro (a pessoa já vai para a entrada);
 // - enquanto a busca nova não chega, carregando é true, dados são os da busca anterior e erro é null;
@@ -13,17 +14,21 @@ import { mesmaChave } from '../utils/carga'
 function useCarga(carregar, deps, opcoes = {}) {
   const [versao, setVersao] = useState(0)
   const [estado, setEstado] = useState({ chave: null, dados: null, erro: null })
-  const funcoes = useRef({ carregar, aoFalhar: opcoes.aoFalhar })
+  const funcoes = useRef({ carregar, ...opcoes })
   const chave = [...deps, versao]
 
   useLayoutEffect(() => {
-    funcoes.current = { carregar, aoFalhar: opcoes.aoFalhar }
+    funcoes.current = { carregar, ...opcoes }
   })
 
   useEffect(() => {
     const busca = { ativa: true }
     Promise.resolve(funcoes.current.carregar())
-      .then((dados) => busca.ativa && setEstado({ chave, dados, erro: null }))
+      .then((dados) => {
+        if (!busca.ativa) return
+        setEstado({ chave, dados, erro: null })
+        if (funcoes.current.aoCarregar) funcoes.current.aoCarregar(dados)
+      })
       .catch((e) => {
         if (!busca.ativa || ehSessaoVencida(e)) return
         setEstado({ chave, dados: null, erro: e.message })

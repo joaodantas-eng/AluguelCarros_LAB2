@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import {
   automoveisDaLocadora,
@@ -16,6 +16,7 @@ import Botao from '../ui/Botao'
 import FotoCarroEquipe from '../ui/FotoCarroEquipe'
 import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
+import useCarga from '../ui/useCarga'
 import { formatarPreco } from '../utils/dinheiro'
 import { etiquetasDoCarro } from '../utils/manutencao'
 
@@ -26,30 +27,16 @@ function nomeDoCarro(carro) {
 // A equipe cadastra e cuida dos carros da locadora
 function Frota() {
   const { sessao, configuracoes } = useOutletContext()
-  const [carga, setCarga] = useState({ chave: null, carros: [], pagina: null })
   const [numeroPagina, setNumeroPagina] = useState(0)
-  const [recarregar, setRecarregar] = useState(0)
   const [editando, setEditando] = useState(null) // null = lista, {} = novo, carro = edição
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
   const [excluindo, setExcluindo] = useState(null) // carro com a confirmação aberta
   const [ocupado, setOcupado] = useState(false)
 
   const ehDono = sessao.perfil === 'DONO'
-  const chave = numeroPagina + '-' + recarregar
-
-  useEffect(() => {
-    let ativo = true
-    automoveisDaLocadora(numeroPagina)
-      .then((resposta) => ativo && setCarga({ chave, carros: resposta.content, pagina: resposta.page }))
-      .catch((e) => {
-        if (!ativo || ehSessaoVencida(e)) return
-        setCarga({ chave, carros: [], pagina: null })
-        setAviso({ tom: 'atencao', titulo: 'Não deu para carregar a frota.', texto: e.message })
-      })
-    return () => {
-      ativo = false
-    }
-  }, [numeroPagina, chave])
+  const { dados, carregando, recarregar } = useCarga(() => automoveisDaLocadora(numeroPagina), [numeroPagina], {
+    aoFalhar: (e) => setAviso({ tom: 'atencao', titulo: 'Não deu para carregar a frota.', texto: e.message }),
+  })
 
   async function salvar(dados) {
     const novo = !editando.id
@@ -63,7 +50,7 @@ function Frota() {
       setEditando(null)
       setAviso({ tom: 'ok', titulo: 'Carro atualizado.' })
     }
-    setRecarregar((n) => n + 1)
+    recarregar()
   }
 
   async function excluir() {
@@ -80,7 +67,7 @@ function Frota() {
             }
           : { tom: 'ok', titulo: 'Carro excluído.' },
       )
-      setRecarregar((n) => n + 1)
+      recarregar()
     } catch (e) {
       if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para excluir o carro.', texto: e.message })
@@ -96,7 +83,7 @@ function Frota() {
     try {
       await reativarAutomovel(carro.id)
       setAviso({ tom: 'ok', titulo: nomeDoCarro(carro) + ' voltou para a vitrine.' })
-      setRecarregar((n) => n + 1)
+      recarregar()
     } catch (e) {
       if (ehSessaoVencida(e)) return
       setAviso({ tom: 'atencao', titulo: 'Não deu para reativar o carro.', texto: e.message })
@@ -112,11 +99,11 @@ function Frota() {
 
   function fecharForm() {
     setEditando(null)
-    setRecarregar((n) => n + 1) // as fotos podem ter mudado: a lista busca de novo
+    recarregar() // as fotos podem ter mudado: a lista busca de novo
   }
 
-  const carregando = carga.chave !== chave
-  const { carros, pagina } = carga
+  const carros = dados ? dados.content : []
+  const pagina = dados ? dados.page : null
 
   return (
     <main className="ac-equipe-pagina">
