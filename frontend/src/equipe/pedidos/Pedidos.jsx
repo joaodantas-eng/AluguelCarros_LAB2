@@ -10,18 +10,18 @@ import {
   marcarPagamentoDosExtras,
   previaDaDevolucao,
   ehSessaoVencida,
-} from '../services/api'
-import DetalhesPedido from '../components/DetalhesPedido'
-import Paginacao from '../equipe/Paginacao'
-import Aviso from '../ui/Aviso'
-import Botao from '../ui/Botao'
-import Campo, { Busca, CaixaMarcar } from '../ui/Campo'
-import Chip, { Chips } from '../ui/Chip'
-import ContratoDoPedido from '../equipe/ContratoDoPedido'
-import PrimeirosPassos from '../equipe/PrimeirosPassos'
-import { retiradaLiberada } from '../utils/contrato'
-import { rotuloData } from '../utils/datas'
-import { acaoDePagamento, acaoDosExtras } from '../utils/pagamento'
+} from '../../services/api'
+import DetalhesPedido from '../../components/DetalhesPedido'
+import Paginacao from '../Paginacao'
+import Aviso from '../../ui/Aviso'
+import Botao from '../../ui/Botao'
+import Campo, { Busca, CaixaMarcar } from '../../ui/Campo'
+import Chip, { Chips } from '../../ui/Chip'
+import ContratoDoPedido from '../ContratoDoPedido'
+import PrimeirosPassos from '../PrimeirosPassos'
+import { retiradaLiberada } from '../../utils/contrato'
+import { rotuloData } from '../../utils/datas'
+import { acaoDePagamento, acaoDosExtras } from '../../utils/pagamento'
 import {
   NIVEIS_COMBUSTIVEL,
   camposDaDevolucao,
@@ -33,7 +33,7 @@ import {
   nomeDoNivel,
   perguntaDosExtras,
   textoDaDevolucao,
-} from '../utils/extras'
+} from '../../utils/extras'
 import {
   acoesDoPedido,
   corpoDaAvaliacao,
@@ -43,11 +43,11 @@ import {
   numeroDaBusca,
   filtroParaBuscaDoEndereco,
   podeCorrigirDevolucao,
-} from '../utils/equipe'
-import { avisoDaFrota } from '../utils/manutencao'
-import { linkWhatsApp, mensagemLembrete } from '../utils/whatsapp'
-import Icone from '../ui/Icone'
-import useHoje from '../ui/useHoje'
+} from '../../utils/equipe'
+import { avisoDaFrota } from '../../utils/manutencao'
+import { linkWhatsApp, mensagemLembrete } from '../../utils/whatsapp'
+import Icone from '../../ui/Icone'
+import useHoje from '../../ui/useHoje'
 
 // valor enviado ao servidor, texto do chip
 const FILTROS = [
@@ -353,7 +353,7 @@ function Confirmar({ titulo, texto, botao, perigo, ocupado, aoConfirmar, aoVolta
 }
 
 // Página da EQUIPE: avaliar pedidos, marcar retirada e devolução, cancelar aprovados
-function PedidosAgente() {
+function Pedidos() {
   const { configuracoes, sessao, resumo, atualizarResumo, recarregarConfiguracoes } = useOutletContext()
   const hoje = useHoje() // troca na virada do dia: a lista e o resumo do painel são buscados de novo
   const perfil = sessao ? sessao.perfil : null
@@ -763,4 +763,4 @@ function PedidosAgente() {
   )
 }
 
-export default PedidosAgente
+export default Pedidos

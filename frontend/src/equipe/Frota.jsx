@@ -9,8 +9,8 @@ import {
   ehSessaoVencida,
 } from '../services/api'
 import FormAutomovel from '../components/FormAutomovel'
-import Confirmar from '../equipe/Confirmar'
-import Paginacao from '../equipe/Paginacao'
+import Confirmar from './Confirmar'
+import Paginacao from './Paginacao'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import FotoCarroEquipe from '../ui/FotoCarroEquipe'

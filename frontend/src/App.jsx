@@ -3,9 +3,9 @@ import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-do
 import { CHAVE_SESSAO, sessaoSalva, ehEquipe } from './services/api'
 import RotaProtegida from './components/RotaProtegida'
 import Carregando from './ui/Carregando'
-import Login from './pages/Login'
-import LoginEquipe from './pages/LoginEquipe'
-import Cadastro from './pages/Cadastro'
+import Login from './cliente/Login'
+import LoginEquipe from './equipe/LoginEquipe'
+import Cadastro from './cliente/Cadastro'
 import LayoutVitrine from './vitrine/LayoutVitrine'
 import Inicio from './vitrine/Inicio'
 import Categoria from './vitrine/Categoria'
@@ -16,13 +16,13 @@ import PedidoEnviado from './vitrine/PedidoEnviado'
 import LayoutEquipe from './equipe/LayoutEquipe'
 
 // Telas que só parte dos visitantes usa: baixadas quando a rota é aberta (o <Suspense> fica nos layouts)
-const Perfil = lazy(() => import('./pages/Perfil'))
-const MeusPedidos = lazy(() => import('./pages/MeusPedidos'))
+const Perfil = lazy(() => import('./cliente/Perfil'))
+const MeusPedidos = lazy(() => import('./cliente/MeusPedidos'))
 const AssinarContrato = lazy(() => import('./vitrine/AssinarContrato'))
 const Comprovante = lazy(() => import('./vitrine/Comprovante'))
-const PedidosAgente = lazy(() => import('./pages/PedidosAgente'))
-const Clientes = lazy(() => import('./pages/Clientes'))
-const Frota = lazy(() => import('./pages/Frota'))
+const Pedidos = lazy(() => import('./equipe/pedidos/Pedidos'))
+const Clientes = lazy(() => import('./equipe/Clientes'))
+const Frota = lazy(() => import('./equipe/Frota'))
 const ConfiguracaoLocadora = lazy(() => import('./equipe/ConfiguracaoLocadora'))
 const Contratos = lazy(() => import('./equipe/Contratos'))
 const Equipe = lazy(() => import('./equipe/Equipe'))
@@ -154,7 +154,7 @@ function App() {
         }
       >
         <Route index element={<Navigate to="pedidos" replace />} />
-        <Route path="pedidos" element={<PedidosAgente />} />
+        <Route path="pedidos" element={<Pedidos />} />
         <Route path="pedidos/:id/vistoria" element={<Vistoria />} />
         <Route path="contratos" element={<Contratos />} />
         <Route path="clientes" element={<Clientes />} />
