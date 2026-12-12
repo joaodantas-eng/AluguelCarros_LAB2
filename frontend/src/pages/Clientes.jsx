@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { clientesDaLocadora, gerarSenhaProvisoria, mudarSituacaoCliente, ehSessaoVencida } from '../services/api'
 import Confirmar from '../equipe/Confirmar'
@@ -20,43 +20,6 @@ const FILTROS = [
   ['APROVADO', 'Aprovados'],
   ['BLOQUEADO', 'Bloqueados'],
 ]
-
-// Confirmação antes de bloquear, numa folha sobre a tela (Esc ou "Voltar" fecham)
-function ConfirmarBloqueio({ cliente, ocupado, aoConfirmar, aoFechar }) {
-  const dialogo = useRef(null)
-
-  useEffect(() => {
-    const elemento = dialogo.current
-    if (elemento && !elemento.open) elemento.showModal()
-    return () => {
-      if (elemento && elemento.open) elemento.close()
-    }
-  }, [])
-
-  return (
-    <dialog
-      ref={dialogo}
-      className="ac-folha"
-      aria-labelledby="titulo-bloqueio"
-      onCancel={(evento) => {
-        evento.preventDefault()
-        if (!ocupado) aoFechar()
-      }}
-    >
-      <div className="ac-folha-topo">
-        <h2 id="titulo-bloqueio">{textoBloqueio(cliente.nome)}</h2>
-      </div>
-      <div className="ac-equipe-acoes">
-        <Botao variante="perigo" disabled={ocupado} onClick={aoConfirmar}>
-          {ocupado ? 'Bloqueando…' : 'Bloquear'}
-        </Botao>
-        <Botao variante="secundario" disabled={ocupado} onClick={aoFechar}>
-          Voltar
-        </Botao>
-      </div>
-    </dialog>
-  )
-}
 
 // A equipe consulta os clientes da locadora, aprova os novos e bloqueia quem não pode mais pedir
 function Clientes() {
@@ -258,8 +221,10 @@ function Clientes() {
       <Paginacao pagina={pagina} aoMudar={setNumeroPagina} />
 
       {bloqueando && (
-        <ConfirmarBloqueio
-          cliente={bloqueando}
+        <Confirmar
+          titulo={textoBloqueio(bloqueando.nome)}
+          rotulo="Bloquear"
+          rotuloOcupado="Bloqueando…"
           ocupado={ocupado}
           aoConfirmar={() => mudarSituacao(bloqueando, 'BLOQUEADO')}
           aoFechar={() => setBloqueando(null)}

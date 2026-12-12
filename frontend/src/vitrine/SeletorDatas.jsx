@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
+import Folha from '../ui/Folha'
 import Icone from '../ui/Icone'
 import useHoje from '../ui/useHoje'
 import { lerData, paraParametro } from '../utils/datas'
@@ -21,21 +22,12 @@ function conferir(retirada, devolucao) {
 // Folha para escolher as datas, com os campos de data e hora do próprio celular.
 // Abre ao montar; aoEscolher(retirada, devolucao) recebe Dates válidas; aoFechar fecha sem mudar nada.
 function SeletorDatas({ retirada, devolucao, aoEscolher, aoFechar }) {
-  const dialogo = useRef(null)
   const [valores, setValores] = useState(() => ({
     retirada: separar(retirada),
     devolucao: separar(devolucao),
   }))
   const [erro, setErro] = useState(null)
   const hoje = separar(useHoje()).dia // acompanha a virada do dia
-
-  useEffect(() => {
-    const elemento = dialogo.current
-    if (elemento && !elemento.open) elemento.showModal()
-    return () => {
-      if (elemento && elemento.open) elemento.close()
-    }
-  }, [])
 
   function mudar(qual, parte, valor) {
     setValores((atuais) => ({ ...atuais, [qual]: { ...atuais[qual], [parte]: valor } }))
@@ -55,22 +47,8 @@ function SeletorDatas({ retirada, devolucao, aoEscolher, aoFechar }) {
   }
 
   return (
-    // onCancel: tecla Esc; o clique fora não fecha, para não perder o que foi digitado
-    <dialog
-      ref={dialogo}
-      className="ac-folha"
-      aria-labelledby="titulo-datas"
-      onCancel={(evento) => {
-        evento.preventDefault()
-        aoFechar()
-      }}
-    >
-      <div className="ac-folha-topo">
-        <h2 id="titulo-datas">Quando você vai usar?</h2>
-        <button type="button" className="ac-folha-fechar" aria-label="Fechar" onClick={aoFechar}>
-          <Icone nome="fechar" />
-        </button>
-      </div>
+    // Esc ou o "x" fecham; o clique fora não fecha, para não perder o que foi digitado
+    <Folha titulo="Quando você vai usar?" aoFechar={aoFechar} botaoFechar>
       <form onSubmit={usar} noValidate>
         {['retirada', 'devolucao'].map((qual) => (
           <fieldset key={qual}>
@@ -102,7 +80,7 @@ function SeletorDatas({ retirada, devolucao, aoEscolher, aoFechar }) {
           Usar estas datas
         </Botao>
       </form>
-    </dialog>
+    </Folha>
   )
 }
 
