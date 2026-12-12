@@ -4,17 +4,21 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.pucminas.aluguelcarros.comum.Busca;
 import br.pucminas.aluguelcarros.contrato.ContratoRepository;
 import br.pucminas.aluguelcarros.contrato.ContratoService;
 import br.pucminas.aluguelcarros.contrato.ResumoContrato;
@@ -23,6 +27,7 @@ import br.pucminas.aluguelcarros.dto.PedidoResponse;
 import br.pucminas.aluguelcarros.exception.AcessoNegadoException;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
+import br.pucminas.aluguelcarros.model.Cliente;
 import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
@@ -37,6 +42,8 @@ import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
 import br.pucminas.aluguelcarros.repository.MultaRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
 
 /** Trabalho da equipe sobre os pedidos da própria locadora; pedido de outra locadora é "não encontrado". */
 @Service
@@ -83,12 +90,14 @@ public class PedidoLocadoraService {
 
     // dia = "retirada" (aprovados com retirada hoje) ou "devolucao" (retirados com devolução hoje); vale no lugar do status
     @Transactional(readOnly = true)
-    public Page<PedidoResponse> listar(UsuarioLogado logado, String status, String dia, Long numero, int page,
-            int size) {
+    public Page<PedidoResponse> listar(UsuarioLogado logado, String status, String dia, Long numero, String busca,
+            int page, int size) {
         PageRequest pagina = AutomovelLocadoraService.pagina(page, size, Sort.by("retirada", "id"));
         Page<PedidoAluguel> resultado;
         if (numero != null) {
             resultado = pedidos.findByLocadoraIdAndId(logado.locadoraId(), numero, pagina);
+        } else if (busca != null && !busca.isBlank()) {
+            resultado = pedidos.findAll(filtroComBusca(logado.locadoraId(), status, dia, busca.trim()), pagina);
         } else if (dia != null && !dia.isBlank()) {
             LocalDateTime inicio = LocalDate.now(relogio).atStartOfDay();
             LocalDateTime fim = inicio.plusDays(1);
@@ -109,6 +118,40 @@ public class PedidoLocadoraService {
         Map<Long, ResumoContrato> porPedido = contratos.resumosPorPedido(
                 resultado.getContent().stream().map(PedidoAluguel::getId).toList());
         return resultado.map(p -> PedidoResponse.paraEquipe(p, porPedido.get(p.getId())));
+    }
+
+    // Busca por cliente combinada com o dia ou o status; o filtro todo roda no banco
+    private Specification<PedidoAluguel> filtroComBusca(Long locadoraId, String status, String dia, String busca) {
+        Set<StatusPedido> statusDaLista = lerStatus(status);
+        LocalDateTime inicioDoDia = LocalDate.now(relogio).atStartOfDay();
+        boolean porDia = dia != null && !dia.isBlank();
+        String tipoDeDia = porDia ? dia.trim() : null;
+        if (porDia && !"retirada".equals(tipoDeDia) && !"devolucao".equals(tipoDeDia)) {
+            throw new RegraNegocioException("Dia inválido: " + dia);
+        }
+        return (p, consulta, cb) -> {
+            List<Predicate> condicoes = new ArrayList<>();
+            condicoes.add(cb.equal(p.get("locadora").get("id"), locadoraId));
+            if ("retirada".equals(tipoDeDia)) {
+                condicoes.add(cb.equal(p.get("status"), StatusPedido.APROVADO));
+                condicoes.add(cb.greaterThanOrEqualTo(p.<LocalDateTime>get("retirada"), inicioDoDia));
+                condicoes.add(cb.lessThan(p.<LocalDateTime>get("retirada"), inicioDoDia.plusDays(1)));
+            } else if ("devolucao".equals(tipoDeDia)) {
+                condicoes.add(cb.equal(p.get("status"), StatusPedido.RETIRADO));
+                condicoes.add(cb.greaterThanOrEqualTo(p.<LocalDateTime>get("devolucao"), inicioDoDia));
+                condicoes.add(cb.lessThan(p.<LocalDateTime>get("devolucao"), inicioDoDia.plusDays(1)));
+            } else if (!statusDaLista.isEmpty()) {
+                condicoes.add(p.get("status").in(statusDaLista));
+            }
+            Join<PedidoAluguel, Cliente> cliente = p.join("cliente");
+            List<Predicate> alternativas = new ArrayList<>();
+            alternativas.add(Busca.nomeContem(cb, cliente.get("nome"), busca));
+            if (Busca.pareceNumero(busca)) {
+                alternativas.add(Busca.comecaCom(cb, cliente.get("cpf"), Busca.soDigitos(busca)));
+            }
+            condicoes.add(cb.or(alternativas.toArray(new Predicate[0])));
+            return cb.and(condicoes.toArray(new Predicate[0]));
+        };
     }
 
     @Transactional

@@ -11,6 +11,7 @@ import br.pucminas.aluguelcarros.contrato.SituacaoContrato;
 import br.pucminas.aluguelcarros.model.Automovel;
 import br.pucminas.aluguelcarros.model.Categoria;
 import br.pucminas.aluguelcarros.model.Cliente;
+import br.pucminas.aluguelcarros.model.DocumentoExigido;
 import br.pucminas.aluguelcarros.model.NivelCombustivel;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
@@ -26,7 +27,8 @@ import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
  * é o contrário: só vai para o cliente. As regras são as gravadas no pedido, para o comprovante. Os extras
  * (km excedente e atraso) foram calculados e gravados na devolução; totalGeral = valorTotal + valorExtras. O
  * pagamento dos extras (extrasPagos) é separado do pagamento do aluguel (situacaoPagamento). Os adicionais são o
- * retrato gravado no pedido; valorTotal = subtotal − desconto + valorAdicionais.
+ * retrato gravado no pedido; valorTotal = subtotal − desconto + valorAdicionais. documentosExigidos são os do carro
+ * (lista vazia quando o carro não exige nenhum), para a equipe saber o que conferir antes de aprovar.
  */
 public record PedidoResponse(Long id, Long automovelId, String automovelDescricao, Integer numeroFrota,
         Categoria categoria, LocalDateTime retirada, LocalDateTime devolucao, LocalDateTime devolucaoReal,
@@ -40,7 +42,8 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
         NivelCombustivel combustivelRetirada, NivelCombustivel combustivelDevolucao, Integer kmExcedente,
         BigDecimal valorKmExtra, Integer horasAtraso, BigDecimal valorAtraso, BigDecimal valorExtras,
         BigDecimal totalGeral, boolean combustivelAbaixoDoCombinado, boolean extrasPagos,
-        BigDecimal valorAdicionais, List<AdicionalDoPedidoResponse> adicionais) {
+        BigDecimal valorAdicionais, List<AdicionalDoPedidoResponse> adicionais,
+        List<DocumentoExigido> documentosExigidos) {
 
     // Status em que o contrato faz parte do pedido
     private static final Set<StatusPedido> COM_CONTRATO =
@@ -95,7 +98,8 @@ public record PedidoResponse(Long id, Long automovelId, String automovelDescrica
                 Extras.combustivelAbaixo(p.getRegraCombustivel(), p.getCombustivelRetirada(),
                         p.getCombustivelDevolucao()),
                 p.isExtrasPagos(), p.getValorAdicionais(),
-                p.getAdicionais().stream().map(AdicionalDoPedidoResponse::de).toList());
+                p.getAdicionais().stream().map(AdicionalDoPedidoResponse::de).toList(),
+                a.getDocumentosExigidos().stream().sorted().toList());
     }
 
     /**

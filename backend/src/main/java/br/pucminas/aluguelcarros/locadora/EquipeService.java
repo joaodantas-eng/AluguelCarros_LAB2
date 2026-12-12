@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.pucminas.aluguelcarros.comum.Restricoes;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Funcionario;
@@ -83,8 +84,12 @@ public class EquipeService {
         try {
             return MembroEquipeResponse.de(funcionarios.saveAndFlush(atendente));
         } catch (DataIntegrityViolationException e) {
-            // Dois cadastros do mesmo e-mail ao mesmo tempo: o índice único do banco recusa o segundo
-            throw new RegraNegocioException(EMAIL_REPETIDO);
+            // Dois cadastros do mesmo e-mail ao mesmo tempo: o índice único do banco recusa o segundo.
+            // Qualquer outra restrição violada é um erro de verdade, não "e-mail repetido"
+            if (Restricoes.violou(e, "uk_funcionarios_email")) {
+                throw new RegraNegocioException(EMAIL_REPETIDO);
+            }
+            throw e;
         }
     }
 

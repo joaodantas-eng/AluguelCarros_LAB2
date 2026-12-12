@@ -167,6 +167,8 @@ class ConfiguracoesIT {
                 ModeloContrato.padrao().replace("\n", "\r\n"),
                 ModeloContrato.padrao() + "  \n\n",
                 ModeloContrato.padrao().replace("\n", "\r\n") + " " }) {
+            // Relê a locadora: a versão mudou com a gravação anterior (trava otimista)
+            locadora = locadoras.findById(locadora.getId()).orElseThrow();
             locadora.setModeloContrato("Contrato de {cliente.nome}");
             locadoras.save(locadora);
 

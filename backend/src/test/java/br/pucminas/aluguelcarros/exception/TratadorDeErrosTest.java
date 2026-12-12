@@ -27,9 +27,48 @@ class TratadorDeErrosTest {
     }
 
     @Test
-    void erroDoSpringComStatusProprioNaoViraErro500() {
+    void conflitoDeVersaoDaLocadoraTemTextoDasConfiguracoes() {
+        var resposta = tratador.conflitoDeVersao(
+                new ObjectOptimisticLockingFailureException(br.pucminas.aluguelcarros.model.Locadora.class, 1L));
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(resposta.getBody()).containsEntry("mensagem",
+                "Outra pessoa salvou as configurações agora há pouco. Recarregue a página e tente de novo.");
+    }
+
+    @Test
+    void erroDoSpringComStatusProprioMantemOStatusEFalaPortugues() throws Exception {
         var erro = new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND);
+        var viaInesperado = tratador.inesperado(erro);
+        assertThat(viaInesperado.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(viaInesperado.getBody()).containsEntry("mensagem", "Essa ação não existe neste endereço.");
+
+        var viaErrorResponse = tratador.erroComStatus(new org.springframework.web.ErrorResponseException(HttpStatus.NOT_ACCEPTABLE));
+        assertThat(viaErrorResponse.getStatusCode()).isEqualTo(HttpStatus.NOT_ACCEPTABLE);
+        assertThat(viaErrorResponse.getBody()).containsEntry("mensagem", "Formato de resposta não aceito.");
+    }
+
+    @Test
+    void erroDeSegurancaContinuaSendoRelancado() {
+        var erro = new org.springframework.security.access.AccessDeniedException("negado");
         assertThatThrownBy(() -> tratador.inesperado(erro)).isSameAs(erro);
+    }
+
+    @Test
+    void parametroFaltandoMetodoEFormatoTemTextoEmPortugues() {
+        var faltando = tratador.parametroFaltando(
+                new org.springframework.web.bind.MissingServletRequestParameterException("ano", "int"));
+        assertThat(faltando.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(faltando.getBody()).containsEntry("mensagem", "Falta a informação: ano.");
+
+        var metodo = tratador.metodoNaoSuportado(
+                new org.springframework.web.HttpRequestMethodNotSupportedException("POST"));
+        assertThat(metodo.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(metodo.getBody()).containsEntry("mensagem", "Essa ação não existe neste endereço.");
+
+        var formato = tratador.formatoNaoAceito(
+                new org.springframework.web.HttpMediaTypeNotSupportedException("text/plain não aceito"));
+        assertThat(formato.getStatusCode()).isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(formato.getBody()).containsEntry("mensagem", "Formato de envio não aceito.");
     }
 
     @Test

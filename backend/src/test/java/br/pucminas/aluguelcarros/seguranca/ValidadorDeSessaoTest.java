@@ -34,4 +34,31 @@ class ValidadorDeSessaoTest {
     void tokenSemIatNaoVale() {
         assertThat(ValidadorDeSessao.emitidoDepoisDaTroca(null, null)).isFalse();
     }
+
+    @Test
+    void cacheCheioLimpaOsVencidosAoLerUmaContaNova() {
+        var usuarios = org.mockito.Mockito.mock(br.pucminas.aluguelcarros.repository.UsuarioRepository.class);
+        org.mockito.Mockito.when(usuarios.senhaAlteradaEm(org.mockito.ArgumentMatchers.anyLong()))
+                .thenReturn(java.util.Optional.of(new br.pucminas.aluguelcarros.repository.SenhaAlterada(null, true)));
+        Instant[] agora = { Instant.parse("2026-12-10T10:00:00Z") };
+        java.time.Clock relogio = new java.time.Clock() {
+            @Override public java.time.ZoneId getZone() { return java.time.ZoneOffset.UTC; }
+            @Override public java.time.Clock withZone(java.time.ZoneId zone) { return this; }
+            @Override public Instant instant() { return agora[0]; }
+        };
+        var validador = new ValidadorDeSessao(usuarios, relogio, 60);
+        for (long id = 1; id <= ValidadorDeSessao.LIMITE_PARA_LIMPAR + 1; id++) {
+            validador.validate(jwtDe(id));
+        }
+        assertThat(validador.tamanhoDoCache()).isEqualTo(ValidadorDeSessao.LIMITE_PARA_LIMPAR + 1);
+
+        agora[0] = agora[0].plusSeconds(120);
+        validador.validate(jwtDe(99999));
+        assertThat(validador.tamanhoDoCache()).isEqualTo(1);
+    }
+
+    private static org.springframework.security.oauth2.jwt.Jwt jwtDe(long id) {
+        return org.springframework.security.oauth2.jwt.Jwt.withTokenValue("t").header("alg", "none")
+                .subject(String.valueOf(id)).issuedAt(Instant.parse("2026-12-10T09:00:00Z")).build();
+    }
 }

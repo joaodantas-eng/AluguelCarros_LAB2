@@ -38,6 +38,8 @@ public class AgendaService {
 
     public static final int DIAS_MINIMO = 7;
     public static final int DIAS_MAXIMO = 31;
+    static final LocalDate PRIMEIRO_DIA_ACEITO = LocalDate.of(2000, 1, 1);
+    static final LocalDate ULTIMO_DIA_ACEITO = LocalDate.of(2100, 12, 31);
 
     private static final EnumSet<StatusPedido> SEM_RETIRADA = EnumSet.of(StatusPedido.EM_ANALISE, StatusPedido.APROVADO);
 
@@ -56,6 +58,11 @@ public class AgendaService {
 
     @Transactional(readOnly = true)
     public AgendaResponse agenda(Long locadoraId, LocalDate inicioPedido, int dias) {
+        // Datas absurdas estouram a conta de dias (erro 500): barradas antes, com a mesma frase
+        if (dias < 1 || dias > 62 || (inicioPedido != null
+                && (inicioPedido.isBefore(PRIMEIRO_DIA_ACEITO) || inicioPedido.isAfter(ULTIMO_DIA_ACEITO)))) {
+            throw new RegraNegocioException("Escolha uma data entre 2000 e 2100.");
+        }
         if (dias < DIAS_MINIMO || dias > DIAS_MAXIMO) {
             throw new RegraNegocioException("A agenda mostra de " + DIAS_MINIMO + " a " + DIAS_MAXIMO + " dias");
         }

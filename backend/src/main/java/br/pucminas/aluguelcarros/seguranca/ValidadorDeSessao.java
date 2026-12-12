@@ -37,6 +37,9 @@ public class ValidadorDeSessao implements OAuth2TokenValidator<Jwt> {
     private record Situacao(boolean existe, boolean ativo, LocalDateTime senhaAlteradaEm, Instant validaAte) {
     }
 
+    // Passando disso, as entradas vencidas são removidas ao ler uma nova
+    static final int LIMITE_PARA_LIMPAR = 1000;
+
     private static final OAuth2Error SESSAO_ENCERRADA = new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN,
             "Sessão inválida ou encerrada", null);
 
@@ -114,11 +117,20 @@ public class ValidadorDeSessao implements OAuth2TokenValidator<Jwt> {
         }
     }
 
+    /** Quantas contas estão no cache (vencidas ou não); usado nos testes. */
+    int tamanhoDoCache() {
+        return cache.size();
+    }
+
     private Situacao situacao(Long usuarioId) {
         Instant agora = relogio.instant();
         Situacao situacao = cache.get(usuarioId);
         if (situacao != null && agora.isBefore(situacao.validaAte())) {
             return situacao;
+        }
+        if (cache.size() > LIMITE_PARA_LIMPAR) {
+            // Cache cheio: quem já venceu sai, para a memória não crescer com contas que nunca voltam
+            cache.values().removeIf(c -> !agora.isBefore(c.validaAte()));
         }
         Situacao lida = usuarios.senhaAlteradaEm(usuarioId)
                 .map(s -> new Situacao(true, s.ativo(), s.em(), agora.plus(tempoDeCache)))

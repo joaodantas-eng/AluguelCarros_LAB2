@@ -11,7 +11,13 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.ErrorResponseException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import br.pucminas.aluguelcarros.model.Locadora;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 
@@ -124,19 +130,72 @@ public class TratadorDeErros {
                 "Outra pessoa está mexendo nisto agora. Atualize a página e tente de novo."));
     }
 
-    // Duas pessoas mexeram no mesmo pedido ao mesmo tempo (@Version)
+    // Duas pessoas mexeram no mesmo registro ao mesmo tempo (@Version): pedido ou configurações da locadora
     @ExceptionHandler({ ObjectOptimisticLockingFailureException.class, OptimisticLockException.class })
     public ResponseEntity<Map<String, String>> conflitoDeVersao(Exception e) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensagem",
-                "Este pedido acabou de ser alterado por outra pessoa. Atualize a página e tente de novo."));
+        boolean locadora = e instanceof ObjectOptimisticLockingFailureException o
+                && (Locadora.class.getName().equals(o.getPersistentClassName()) || o.getPersistentClass() == Locadora.class);
+        String mensagem = locadora
+                ? "Outra pessoa salvou as configurações agora há pouco. Recarregue a página e tente de novo."
+                : "Este pedido acabou de ser alterado por outra pessoa. Atualize a página e tente de novo.";
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensagem", mensagem));
+    }
+
+    // Parâmetro obrigatório da URL que não veio (ex.: ?ano= sem valor)
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Map<String, String>> parametroFaltando(MissingServletRequestParameterException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("mensagem", "Falta a informação: " + e.getParameterName() + "."));
+    }
+
+    // Endereço que existe, mas não aceita este método (GET no lugar de POST...)
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, String>> metodoNaoSuportado(HttpRequestMethodNotSupportedException e) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(Map.of("mensagem", "Essa ação não existe neste endereço."));
+    }
+
+    // Corpo enviado em formato que a API não lê (ex.: texto puro no lugar de JSON)
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, String>> formatoNaoAceito(HttpMediaTypeNotSupportedException e) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(Map.of("mensagem", "Formato de envio não aceito."));
+    }
+
+    // Qualquer outro erro que o Spring já resolve com status próprio (endereço inexistente, ResponseStatusException...):
+    // o status é mantido e o texto sai em português
+    @ExceptionHandler(ErrorResponseException.class)
+    public ResponseEntity<Map<String, String>> erroComStatus(ErrorResponseException e) {
+        return respostaDoSpring(e);
+    }
+
+    private static ResponseEntity<Map<String, String>> respostaDoSpring(ErrorResponse e) {
+        HttpStatusCode status = e.getStatusCode();
+        String mensagem;
+        if (status.value() == 404 || status.value() == 405) {
+            mensagem = "Essa ação não existe neste endereço.";
+        } else if (status.value() == 415) {
+            mensagem = "Formato de envio não aceito.";
+        } else if (status.value() == 406) {
+            mensagem = "Formato de resposta não aceito.";
+        } else if (status.is4xxClientError()) {
+            mensagem = "Não foi possível entender o pedido.";
+        } else {
+            mensagem = "Algo deu errado. Tente de novo em instantes.";
+        }
+        return ResponseEntity.status(status).body(Map.of("mensagem", mensagem));
     }
 
     // Último recurso: erro inesperado vira 500 no formato padrão, sem expor detalhes
-    // Exceções que o Spring já resolve com status próprio (ErrorResponse) ou o Spring Security trata são relançadas
+    // Os erros do Spring Security são relançados (o filtro de segurança responde); os do Spring MVC com status
+    // próprio (ErrorResponse) mantêm o status, em português
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> inesperado(Exception e) throws Exception {
-        if (e instanceof ErrorResponse || e instanceof AccessDeniedException || e instanceof AuthenticationException) {
+        if (e instanceof AccessDeniedException || e instanceof AuthenticationException) {
             throw e;
+        }
+        if (e instanceof ErrorResponse resposta) {
+            return respostaDoSpring(resposta);
         }
         log.error("Erro inesperado", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

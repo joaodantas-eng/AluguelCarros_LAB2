@@ -8,17 +8,19 @@ import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.repository.query.Param;
 
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import jakarta.persistence.LockModeType;
 
-public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
+public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long>, JpaSpecificationExecutor<PedidoAluguel> {
 
     /** Quantos pedidos (de qualquer status) cada carro já teve. */
     interface ContagemPorCarro {
@@ -30,6 +32,32 @@ public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
 
     // Uma consulta só para uma página de carros da vitrine (quem agrupa por carro é o chamador)
     List<PedidoAluguel> findByAutomovelIdInAndStatusIn(Collection<Long> automovelIds, Collection<StatusPedido> status);
+
+    // Pedidos que seguram um carro: os ativos e os devolvidos cuja devolução real é de inicioDaBusca em diante
+    // (um devolvido mais antigo já não segura nada, e fica fora da consulta em vez de ser descartado depois)
+    @Query("select p from PedidoAluguel p where p.automovel.id = :automovelId and (p.status in :ativos "
+            + "or (p.status = :devolvido and p.devolucaoReal >= :inicioDaBusca))")
+    List<PedidoAluguel> ocupantesDoCarro(@Param("automovelId") Long automovelId,
+            @Param("ativos") Collection<StatusPedido> ativos, @Param("devolvido") StatusPedido devolvido,
+            @Param("inicioDaBusca") LocalDateTime inicioDaBusca);
+
+    // O mesmo para uma página de carros da vitrine, numa consulta só (quem agrupa por carro é o chamador)
+    @Query("select p from PedidoAluguel p where p.automovel.id in :automovelIds and (p.status in :ativos "
+            + "or (p.status = :devolvido and p.devolucaoReal >= :inicioDaBusca))")
+    List<PedidoAluguel> ocupantesDosCarros(@Param("automovelIds") Collection<Long> automovelIds,
+            @Param("ativos") Collection<StatusPedido> ativos, @Param("devolvido") StatusPedido devolvido,
+            @Param("inicioDaBusca") LocalDateTime inicioDaBusca);
+
+    /** Quantos pedidos cada cliente já fez. */
+    interface ContagemPorCliente {
+        Long getClienteId();
+        long getTotal();
+    }
+
+    // Uma consulta para os clientes de uma página (cliente sem pedido não aparece: conta zero)
+    @Query("select p.cliente.id as clienteId, count(p) as total from PedidoAluguel p "
+            + "where p.cliente.id in :clienteIds group by p.cliente.id")
+    List<ContagemPorCliente> contarPorCliente(@Param("clienteIds") Collection<Long> clienteIds);
 
     @Query("select p.automovel.id as automovelId, count(p) as total from PedidoAluguel p "
             + "where p.locadora.id = :locadoraId group by p.automovel.id")
@@ -128,6 +156,11 @@ public interface PedidoRepository extends JpaRepository<PedidoAluguel, Long> {
     Optional<PedidoAluguel> travarDaLocadora(@Param("id") Long id, @Param("locadoraId") Long locadoraId);
 
     Optional<PedidoAluguel> findByIdAndClienteId(Long id, Long clienteId);
+
+    // Lista filtrada (busca por cliente combinada com status ou dia), já com cliente e carro da página
+    @Override
+    @EntityGraph(attributePaths = {"cliente", "automovel"})
+    Page<PedidoAluguel> findAll(Specification<PedidoAluguel> filtro, Pageable pageable);
 
     @EntityGraph(attributePaths = {"cliente", "automovel"})
     Page<PedidoAluguel> findByLocadoraId(Long locadoraId, Pageable pageable);

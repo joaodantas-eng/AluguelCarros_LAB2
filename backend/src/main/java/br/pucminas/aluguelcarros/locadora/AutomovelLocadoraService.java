@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.pucminas.aluguelcarros.contrato.ContratoService;
+import br.pucminas.aluguelcarros.comum.Restricoes;
 import br.pucminas.aluguelcarros.exception.AcessoNegadoException;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
@@ -197,11 +198,10 @@ public class AutomovelLocadoraService {
             return resposta(automoveis.saveAndFlush(carro), logado);
         } catch (DataIntegrityViolationException e) {
             // Dois cadastros simultâneos com a mesma placa ou frota: o banco barra o segundo
-            String causa = String.valueOf(e.getMostSpecificCause().getMessage()).toLowerCase(Locale.ROOT);
-            if (causa.contains("uk_automoveis_locadora_frota")) {
+            if (Restricoes.violou(e, "uk_automoveis_locadora_frota")) {
                 throw new RegraNegocioException(FROTA_REPETIDA);
             }
-            if (causa.contains("uk_automoveis_locadora_placa")) {
+            if (Restricoes.violou(e, "uk_automoveis_locadora_placa")) {
                 throw new RegraNegocioException(PLACA_REPETIDA);
             }
             throw e;

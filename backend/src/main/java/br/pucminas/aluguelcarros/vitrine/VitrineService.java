@@ -22,6 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.pucminas.aluguelcarros.comum.Restricoes;
 import br.pucminas.aluguelcarros.dto.TokenResponse;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
@@ -53,9 +54,10 @@ import br.pucminas.aluguelcarros.seguranca.TokenService;
 @Service
 public class VitrineService {
 
-    // Pedidos que seguram o carro; REPROVADO e CANCELADO nunca ocupam
-    private static final Set<StatusPedido> STATUS_QUE_OCUPAM = EnumSet.of(
-            StatusPedido.EM_ANALISE, StatusPedido.APROVADO, StatusPedido.RETIRADO, StatusPedido.DEVOLVIDO);
+    // Pedidos que seguram o carro; REPROVADO e CANCELADO nunca ocupam. O DEVOLVIDO só segura enquanto o
+    // intervalo depois da devolução real não passou (ver inicioDaBuscaDeDevolvidos)
+    private static final Set<StatusPedido> STATUS_ATIVOS = EnumSet.of(
+            StatusPedido.EM_ANALISE, StatusPedido.APROVADO, StatusPedido.RETIRADO);
 
     private static final int MAIS_ALUGADOS = 3;
     private static final String CPF_REPETIDO = "Já existe uma conta com este CPF";
@@ -183,7 +185,8 @@ public class VitrineService {
      */
     @Transactional(readOnly = true)
     public List<Ocupacao> ocupacoesDo(Automovel automovel) {
-        return ocupacoesDe(automovel, pedidos.findByAutomovelIdAndStatusIn(automovel.getId(), STATUS_QUE_OCUPAM),
+        return ocupacoesDe(automovel, pedidos.ocupantesDoCarro(automovel.getId(), STATUS_ATIVOS, StatusPedido.DEVOLVIDO,
+                        inicioDaBuscaDeDevolvidos(automovel.getLocadora())),
                 bloqueios.findByAutomovelIdAndFimAfterOrderByInicioAsc(automovel.getId(), inicioDeHoje()));
     }
 
@@ -197,6 +200,12 @@ public class VitrineService {
         return ocupacoes.stream()
                 .filter(o -> o.livreAPartirDe() == null || o.livreAPartirDe().isAfter(hoje))
                 .toList();
+    }
+
+    // Um devolvido deixa de ocupar quando o dia da devolução real + intervalo já passou (livre a partir de hoje);
+    // então só entra quem devolveu de (hoje - intervalo + 1 dia) em diante
+    private LocalDateTime inicioDaBuscaDeDevolvidos(Locadora locadora) {
+        return LocalDate.now(relogio).minusDays(locadora.getIntervaloEntreAlugueisDias() - 1L).atStartOfDay();
     }
 
     // Um bloqueio que terminou antes de hoje não ocupa mais nada
@@ -232,23 +241,12 @@ public class VitrineService {
             cliente = clientes.saveAndFlush(cliente);
         } catch (DataIntegrityViolationException e) {
             // Dois cadastros simultâneos com o mesmo CPF: o banco barra o segundo
-            if (violouUnicidadeDoCpf(e)) {
+            if (Restricoes.violou(e, "uk_clientes_locadora_cpf")) {
                 throw new RegraNegocioException(CPF_REPETIDO);
             }
             throw e;
         }
         return new TokenResponse(tokens.gerar(cliente), cliente.getNome(), cliente.getPerfil(), locadora.getSlug());
-    }
-
-    // Só a constraint do CPF vira "já existe conta"; qualquer outra violação é um erro de verdade
-    private static boolean violouUnicidadeDoCpf(DataIntegrityViolationException e) {
-        for (Throwable causa = e; causa != null; causa = causa.getCause()) {
-            String texto = causa.getMessage();
-            if (texto != null && texto.toLowerCase().contains("uk_clientes_locadora_cpf")) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private Locadora locadoraAtiva(String slug) {
@@ -272,8 +270,8 @@ public class VitrineService {
             return resultado;
         }
         Map<Long, List<PedidoAluguel>> pedidosPorCarro = carros.isEmpty() ? Map.of()
-                : pedidos.findByAutomovelIdInAndStatusIn(carros.stream().map(Automovel::getId).toList(),
-                        STATUS_QUE_OCUPAM).stream()
+                : pedidos.ocupantesDosCarros(carros.stream().map(Automovel::getId).toList(), STATUS_ATIVOS,
+                        StatusPedido.DEVOLVIDO, inicioDaBuscaDeDevolvidos(locadora)).stream()
                         .collect(Collectors.groupingBy(p -> p.getAutomovel().getId()));
         Map<Long, List<BloqueioAutomovel>> bloqueiosPorCarro = carros.isEmpty() ? Map.of()
                 : bloqueios.findByAutomovelIdInAndFimAfter(carros.stream().map(Automovel::getId).toList(),

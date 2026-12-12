@@ -11,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 /** Empresa de aluguel de carros (cada uma tem a sua vitrine, identificada pelo slug). */
 @Entity
@@ -20,6 +21,10 @@ public class Locadora {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Trava otimista: duas pessoas salvando as configurações ao mesmo tempo não se sobrescrevem em silêncio
+    @Version
+    private Long versao;
 
     @Column(nullable = false)
     private String nome;
