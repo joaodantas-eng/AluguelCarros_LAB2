@@ -109,8 +109,8 @@ function Perfil({ setSessao }) {
       navigate('/l/' + slug)
     } catch (e) {
       mostrar({ tom: 'atencao', titulo: 'Não deu para excluir a conta.', texto: e.message })
+      // A confirmação continua aberta: a pessoa corrige a senha e tenta de novo sem recomeçar
       setSenhaParaExcluir('')
-      setConfirmandoExclusao(false)
       setOcupado(null)
     }
   }
