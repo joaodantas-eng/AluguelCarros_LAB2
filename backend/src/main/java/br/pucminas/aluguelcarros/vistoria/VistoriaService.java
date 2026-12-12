@@ -71,18 +71,15 @@ public class VistoriaService {
     // A foto é conferida e reduzida antes da transação: o pedido só fica travado (e a conexão presa) para gravar
     public FotoVistoriaResponse adicionar(UsuarioLogado equipe, Long pedidoId, String momentoInformado,
             MultipartFile arquivo) {
+        // Pedido da locadora (404), momento e estado conferidos antes, sem travar: não decodifica a foto à toa
+        exigirMomentoAceito(pedidos.findByIdAndLocadoraId(pedidoId, equipe.locadoraId())
+                .orElseThrow(VistoriaService::pedidoNaoEncontrado), momento(momentoInformado));
         MidiaService.FotoPreparada foto = MidiaService.fotoPreparada(arquivo);
         return transacao.execute(status -> {
             PedidoAluguel pedido = pedidoTravado(equipe, pedidoId);
             MomentoVistoria momento = momento(momentoInformado);
-            if (momento == MomentoVistoria.RETIRADA && !COM_RETIRADA.contains(pedido.getStatus())) {
-                throw new RegraNegocioException(
-                        "As fotos da retirada só são aceitas com o carro retirado ou devolvido");
-            }
-            if (momento == MomentoVistoria.DEVOLUCAO && pedido.getStatus() != StatusPedido.DEVOLVIDO) {
-                throw new RegraNegocioException(
-                        "As fotos da devolução só são aceitas depois de registrar a devolução");
-            }
+            // De novo com o pedido travado: o estado pode ter mudado enquanto a foto era reduzida
+            exigirMomentoAceito(pedido, momento);
             // Com o pedido travado, dois envios ao mesmo tempo não passam do limite nem repetem a ordem
             long quantas = fotos.countByPedidoIdAndMomento(pedidoId, momento);
             if (quantas >= MAXIMO_FOTOS_POR_MOMENTO) {
@@ -164,6 +161,15 @@ public class VistoriaService {
 
     private static FotoVistoriaResponse resposta(Long id, MomentoVistoria momento, int ordem, LocalDateTime criadaEm) {
         return new FotoVistoriaResponse(id, momento, ordem, criadaEm);
+    }
+
+    private static void exigirMomentoAceito(PedidoAluguel pedido, MomentoVistoria momento) {
+        if (momento == MomentoVistoria.RETIRADA && !COM_RETIRADA.contains(pedido.getStatus())) {
+            throw new RegraNegocioException("As fotos da retirada só são aceitas com o carro retirado ou devolvido");
+        }
+        if (momento == MomentoVistoria.DEVOLUCAO && pedido.getStatus() != StatusPedido.DEVOLVIDO) {
+            throw new RegraNegocioException("As fotos da devolução só são aceitas depois de registrar a devolução");
+        }
     }
 
     private static MomentoVistoria momento(String informado) {

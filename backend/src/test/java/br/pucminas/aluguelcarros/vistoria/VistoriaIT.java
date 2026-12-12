@@ -217,6 +217,20 @@ class VistoriaIT {
     }
 
     @Test
+    void pedidoEMomentoSaoConferidosAntesDeLerAFoto() throws Exception {
+        // Com momento errado ou pedido de outra locadora, a foto nem é lida: sai o erro do pedido, não o da foto
+        PedidoAluguel p = pedidos.save(pedido(ana, StatusPedido.APROVADO));
+        byte[] enorme = ImagensDeTeste.pngDeCorUnica(7000, 6000);
+        mvc.perform(enviar(p, "QUALQUER", enorme, tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Escolha se a foto é da retirada ou da devolução"));
+        mvc.perform(enviar(p, "RETIRADA", enorme, tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("As fotos da retirada só são aceitas com o carro retirado ou devolvido"));
+        mvc.perform(enviar(p, "RETIRADA", enorme, tokenOutra)).andExpect(status().isNotFound());
+    }
+
+    @Test
     void fotoDaDevolucaoComOPedidoRetiradoDa400() throws Exception {
         PedidoAluguel p = pedidos.save(pedido(ana, StatusPedido.RETIRADO));
         mvc.perform(enviar(p, "DEVOLUCAO", png(), tokenDono))

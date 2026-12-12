@@ -7,6 +7,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.data.web.config.EnableSpringDataWebSupport;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+import br.pucminas.aluguelcarros.seguranca.RelogioConfig;
+
 // Classe principal: é por aqui que o Spring Boot inicia o sistema
 @SpringBootApplication
 // Páginas saem como { content, page: { size, number, totalElements, totalPages } }, formato estável
@@ -15,8 +17,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class AluguelCarrosApplication {
 
-    /** Fuso de todas as datas do sistema; o mesmo de spring.jpa.properties.hibernate.jdbc.time_zone. */
-    public static final String FUSO = "America/Sao_Paulo";
+    /** Fuso de todas as datas: o do relógio (RelogioConfig), igual ao hibernate.jdbc.time_zone do properties. */
+    public static final String FUSO = RelogioConfig.FUSO.getId();
 
     public static void main(String[] args) {
         fixarFuso();
