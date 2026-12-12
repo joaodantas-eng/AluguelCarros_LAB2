@@ -7,6 +7,8 @@ import java.awt.image.BufferedImage;
 
 import org.junit.jupiter.api.Test;
 
+import br.pucminas.aluguelcarros.midia.ImagensDeTeste;
+
 /** Desenho dos ícones e nome curto do manifest, sem Spring. */
 class GeradorDeIconeTest {
 
@@ -47,6 +49,14 @@ class GeradorDeIconeTest {
             temBranco = icone.getRGB(x, 96) == Color.WHITE.getRGB();
         }
         assertThat(temBranco).isTrue();
+    }
+
+    @Test
+    void logoQueNaoDaParaLerViraSemLogo() {
+        assertThat(GeradorDeIcone.ler("quebrado".getBytes(java.nio.charset.StandardCharsets.UTF_8))).isNull();
+        // Acima de 40 megapixels nem tenta decodificar (seriam GB de memória): cai na inicial
+        assertThat(GeradorDeIcone.ler(ImagensDeTeste.pngDeCorUnica(7000, 6000))).isNull();
+        assertThat(GeradorDeIcone.ler(ImagensDeTeste.png(4, 4))).isNotNull();
     }
 
     @Test

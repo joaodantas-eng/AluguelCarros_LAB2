@@ -23,6 +23,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
+import br.pucminas.aluguelcarros.midia.Imagens;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.LocadoraLogo;
 import br.pucminas.aluguelcarros.repository.LocadoraLogoRepository;
@@ -183,11 +184,18 @@ public class GeradorDeIcone {
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
     }
 
-    // Um logo que o ImageIO não consegue ler vira nulo, e o ícone cai na inicial
-    private static BufferedImage ler(byte[] bytes) {
+    /**
+     * Um logo que o ImageIO não consegue ler vira nulo, e o ícone cai na inicial, que fica no cache como
+     * "sem ícone" (não tenta de novo a cada pedido). Acima de 40 megapixels nem decodifica; e mesmo um
+     * OutOfMemoryError ao decodificar (logo antigo, gravado antes do limite) cai na inicial.
+     */
+    static BufferedImage ler(byte[] bytes) {
         try {
+            if (Imagens.grandeDemais(Imagens.dimensoes(bytes))) {
+                return null;
+            }
             return ImageIO.read(new ByteArrayInputStream(bytes));
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException | Error e) {
             return null;
         }
     }

@@ -20,6 +20,8 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -27,12 +29,13 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import br.pucminas.aluguelcarros.contrato.LeitorAssinaturas.Conferencia;
 import br.pucminas.aluguelcarros.dto.PedidoResponse;
-
 import br.pucminas.aluguelcarros.exception.ConflitoException;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
@@ -49,6 +52,11 @@ import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
 /**
  * Contrato de locação: gera o PDF, recebe as versões assinadas pelo gov.br e o "assinado no balcão".
  * Endereço, CNH e RG só entram no PDF.
+ *
+ * <p>Gerar e conferir PDFs (até 10 MB) leva tempo, e o pool tem só 5 conexões: por isso gerar e enviar
+ * correm em três passos. (1) uma leitura curta confere as regras e junta os dados; (2) fora de transação,
+ * o PDF é gerado ou lido e conferido; (3) uma transação curta trava a linha do contrato, confere de novo a
+ * situação e grava. Se o contrato mudou entre (1) e (3), a resposta é 409 {@link #CONFLITO}.
  */
 @Service
 public class ContratoService {
@@ -82,24 +90,41 @@ public class ContratoService {
     private final LocadoraLogoRepository logos;
     private final Clock relogio;
     private final SecureRandom sorteio = new SecureRandom();
+    private final TransactionTemplate leitura;
+    private final TransactionTemplate gravacao;
 
     public ContratoService(ContratoRepository contratos, PedidoRepository pedidos,
-            LocadoraLogoRepository logos, Clock relogio) {
+            LocadoraLogoRepository logos, Clock relogio, PlatformTransactionManager transacoes) {
         this.contratos = contratos;
         this.pedidos = pedidos;
         this.logos = logos;
         this.relogio = relogio;
+        this.leitura = new TransactionTemplate(transacoes);
+        this.leitura.setReadOnly(true);
+        this.gravacao = new TransactionTemplate(transacoes);
     }
 
-    @Transactional
+    /** O que a geração do PDF precisa, lido na transação curta do passo 1. */
+    private record ParaGerar(String texto, String codigo, boolean contratoExistia, LocalDateTime agora,
+            byte[] logo, String logoTipo) {
+    }
+
+    /** O que o envio de uma versão assinada precisa: a versão anterior e o hash dela, para conferir no passo 3. */
+    private record Anterior(byte[] pdf, String hash, String codigo) {
+    }
+
     public byte[] gerar(UsuarioLogado cliente, Long pedidoId, DadosContratoRequest dados) {
-        PedidoAluguel pedido = pedidos.findByIdAndClienteId(pedidoId, cliente.usuarioId())
-                .orElseThrow(() -> new NaoEncontradoException("Pedido não encontrado"));
-        if (pedido.getStatus() != StatusPedido.APROVADO) {
-            throw new RegraNegocioException("O contrato só pode ser gerado depois que o pedido for aprovado");
-        }
+        ParaGerar p = leitura.execute(status -> paraGerar(cliente, pedidoId, dados));
+        byte[] pdf = GeradorContratoPdf.gerar(p.texto(), p.codigo(), pedidoId, p.logo(), p.logoTipo());
+        String hash = sha256(pdf);
+        gravacao.executeWithoutResult(status -> gravarGerado(cliente, pedidoId, p, pdf, hash));
+        return pdf;
+    }
+
+    // Passo 1 da geração: regras e dados, sem travar nada
+    private ParaGerar paraGerar(UsuarioLogado cliente, Long pedidoId, DadosContratoRequest dados) {
+        PedidoAluguel pedido = pedidoAprovadoDoCliente(cliente, pedidoId);
         Locadora locadora = pedido.getLocadora();
-        exigirContratoOuExistente(pedido);
         // Validação depois de trim, com as mensagens exatas (sem prefixo de campo)
         String endereco = dados.endereco() == null ? "" : dados.endereco().trim();
         if (endereco.length() < 10 || endereco.length() > 200) {
@@ -114,29 +139,42 @@ public class ContratoService {
             throw new RegraNegocioException("Informe o RG");
         }
 
-        ContratoLocacao contrato = contratos.travarPorPedido(pedidoId).orElse(null);
-        if (contrato != null && (contrato.getSituacao() == SituacaoContrato.COMPLETO
-                || contrato.getSituacao() == SituacaoContrato.ASSINADO_BALCAO
-                || contrato.getHashFinal() != null)) {
+        ContratoLocacao existente = contratos.findByPedidoId(pedidoId).orElse(null);
+        if (existente != null && completo(existente)) {
             throw new RegraNegocioException(JA_COMPLETO);
         }
-        if (contrato == null) {
-            contrato = new ContratoLocacao(pedido, locadora.getId(), sortearCodigo());
-        }
+        String codigo = existente != null ? existente.getCodigo() : sortearCodigo();
 
         LocalDateTime agora = LocalDateTime.now(relogio);
         String texto = ModeloContrato.preencher(
                 locadora.getModeloContrato() != null ? locadora.getModeloContrato() : ModeloContrato.padrao(),
-                valores(pedido, contrato.getCodigo(), agora.toLocalDate(), endereco, cnh, rg));
+                valores(pedido, codigo, agora.toLocalDate(), endereco, cnh, rg));
         byte[] logo = null;
         if (locadora.getLogoTipo() != null) {
             logo = logos.findById(locadora.getId()).map(l -> l.getBytes()).orElse(null);
         }
-        byte[] pdf = GeradorContratoPdf.gerar(texto, contrato.getCodigo(), pedido.getId(), logo,
-                locadora.getLogoTipo());
+        return new ParaGerar(texto, codigo, existente != null, agora, logo, locadora.getLogoTipo());
+    }
+
+    // Passo 3 da geração: trava, confere de novo e grava o PDF gerado fora da transação
+    private void gravarGerado(UsuarioLogado cliente, Long pedidoId, ParaGerar p, byte[] pdf, String hash) {
+        PedidoAluguel pedido = pedidoAprovadoDoCliente(cliente, pedidoId);
+        ContratoLocacao contrato = contratos.travarPorPedido(pedidoId).orElse(null);
+        if (contrato != null && completo(contrato)) {
+            throw new RegraNegocioException(JA_COMPLETO);
+        }
+        // O código está impresso no PDF: se o contrato surgiu (ou foi trocado) no meio, este PDF não vale
+        if (p.contratoExistia() != (contrato != null)
+                || (contrato != null && !contrato.getCodigo().equals(p.codigo()))) {
+            throw new ConflitoException(CONFLITO);
+        }
+        if (contrato == null) {
+            contrato = new ContratoLocacao(pedido, pedido.getLocadora().getId(), p.codigo());
+        }
+        LocalDateTime agora = p.agora();
 
         contrato.setPdfGerado(pdf);
-        contrato.setHashGerado(sha256(pdf));
+        contrato.setHashGerado(hash);
         contrato.setGeradoEm(agora);
         contrato.setSituacao(SituacaoContrato.AGUARDANDO_CLIENTE);
         contrato.setPdfCliente(null);
@@ -147,17 +185,53 @@ public class ContratoService {
         contrato.setClienteNome(c.getNome());
         contrato.setClienteCpf(c.getCpf());
         gravar(contrato);
-        return pdf;
+    }
+
+    // Pedido do cliente (outro dono é 404) e aprovado
+    private PedidoAluguel pedidoAprovadoDoCliente(UsuarioLogado cliente, Long pedidoId) {
+        PedidoAluguel pedido = pedidos.findByIdAndClienteId(pedidoId, cliente.usuarioId())
+                .orElseThrow(() -> new NaoEncontradoException("Pedido não encontrado"));
+        if (pedido.getStatus() != StatusPedido.APROVADO) {
+            throw new RegraNegocioException("O contrato só pode ser gerado depois que o pedido for aprovado");
+        }
+        exigirContratoOuExistente(pedido);
+        return pedido;
     }
 
     // ---------- versões assinadas ----------
 
     /** O cliente envia o PDF que assinou no gov.br; pode reenviar enquanto a locadora não assinou. */
-    @Transactional
     public PedidoResponse enviarDoCliente(UsuarioLogado cliente, Long pedidoId, MultipartFile arquivo) {
+        Anterior gerado = leitura.execute(status -> {
+            ContratoLocacao c = contratoParaOCliente(cliente, pedidoId, contratos.findByPedidoId(pedidoId));
+            return new Anterior(c.getPdfGerado(), c.getHashGerado(), c.getCodigo());
+        });
+        // Fora de transação: ler o PDF, contar as assinaturas e comparar com o gerado
+        byte[] pdf = pdfValido(arquivo);
+        if (LeitorAssinaturas.contar(pdf) < 1) {
+            throw new RegraNegocioException("Este contrato ainda não foi assinado");
+        }
+        Conferencia conferencia = conferir(pdf, gerado.pdf(), gerado.codigo());
+        String hash = sha256(pdf);
+        return gravacao.execute(status -> {
+            ContratoLocacao contrato = contratoParaOCliente(cliente, pedidoId, contratos.travarPorPedido(pedidoId));
+            exigirMesmaVersao(gerado, contrato.getHashGerado(), contrato.getCodigo());
+            contrato.setPdfCliente(pdf);
+            contrato.setHashCliente(hash);
+            contrato.setClienteEnviouEm(LocalDateTime.now(relogio));
+            contrato.setConferidoPorCodigo(conferencia == Conferencia.POR_CODIGO);
+            contrato.setSituacao(SituacaoContrato.ASSINADO_CLIENTE);
+            contratos.save(contrato);
+            return PedidoResponse.paraCliente(contrato.getPedido(), ResumoContrato.de(contrato));
+        });
+    }
+
+    // Regras do envio do cliente, conferidas na leitura (passo 1) e de novo com a linha travada (passo 3)
+    private ContratoLocacao contratoParaOCliente(UsuarioLogado cliente, Long pedidoId,
+            Optional<ContratoLocacao> encontrado) {
         PedidoAluguel pedido = pedidos.findByIdAndClienteId(pedidoId, cliente.usuarioId())
                 .orElseThrow(() -> new NaoEncontradoException("Pedido não encontrado"));
-        ContratoLocacao contrato = contratos.travarPorPedido(pedidoId).orElse(null);
+        ContratoLocacao contrato = encontrado.orElse(null);
         if (contrato != null && completo(contrato)) {
             throw new RegraNegocioException(JA_COMPLETO);
         }
@@ -168,26 +242,45 @@ public class ContratoService {
         if (contrato == null || contrato.getPdfGerado() == null) {
             throw new RegraNegocioException("Gere o contrato antes de enviar a versão assinada");
         }
-        byte[] pdf = pdfValido(arquivo);
-        if (LeitorAssinaturas.contar(pdf) < 1) {
-            throw new RegraNegocioException("Este contrato ainda não foi assinado");
-        }
-        Conferencia conferencia = conferir(pdf, contrato.getPdfGerado(), contrato.getCodigo());
-        contrato.setPdfCliente(pdf);
-        contrato.setHashCliente(sha256(pdf));
-        contrato.setClienteEnviouEm(LocalDateTime.now(relogio));
-        contrato.setConferidoPorCodigo(conferencia == Conferencia.POR_CODIGO);
-        contrato.setSituacao(SituacaoContrato.ASSINADO_CLIENTE);
-        contratos.save(contrato);
-        return PedidoResponse.paraCliente(pedido, ResumoContrato.de(contrato));
+        return contrato;
     }
 
     /** A equipe envia a versão com a assinatura do cliente e a da locadora: o contrato fica completo. */
-    @Transactional
     public PedidoResponse enviarDaEquipe(UsuarioLogado equipe, Long pedidoId, MultipartFile arquivo) {
+        Anterior doCliente = leitura.execute(status -> {
+            ContratoLocacao c = contratoParaAEquipe(equipe, pedidoId, contratos.findByPedidoId(pedidoId));
+            return new Anterior(c.getPdfCliente(), c.getHashCliente(), c.getCodigo());
+        });
+        // Fora de transação: ler o PDF, contar as assinaturas e comparar com a versão do cliente
+        byte[] pdf = pdfValido(arquivo);
+        if (LeitorAssinaturas.contar(pdf) < 2) {
+            throw new RegraNegocioException("O contrato precisa ter a assinatura do cliente e a da locadora");
+        }
+        Conferencia conferencia = conferir(pdf, doCliente.pdf(), doCliente.codigo());
+        String hash = sha256(pdf);
+        return gravacao.execute(status -> {
+            ContratoLocacao contrato = contratoParaAEquipe(equipe, pedidoId, contratos.travarPorPedido(pedidoId));
+            exigirMesmaVersao(doCliente, contrato.getHashCliente(), contrato.getCodigo());
+            PedidoAluguel pedido = contrato.getPedido();
+            contrato.setPdfFinal(pdf);
+            contrato.setHashFinal(hash);
+            contrato.setFinalEnviadoEm(LocalDateTime.now(relogio));
+            contrato.setFinalEnviadoPorId(equipe.usuarioId());
+            if (conferencia == Conferencia.POR_CODIGO) {
+                contrato.setConferidoPorCodigo(true);
+            }
+            contrato.setSituacao(SituacaoContrato.COMPLETO);
+            completar(contrato, pedido);
+            contratos.save(contrato);
+            return PedidoResponse.paraEquipe(pedido, ResumoContrato.de(contrato));
+        });
+    }
+
+    // Regras do envio da equipe, conferidas na leitura (passo 1) e de novo com a linha travada (passo 3)
+    private ContratoLocacao contratoParaAEquipe(UsuarioLogado equipe, Long pedidoId,
+            Optional<ContratoLocacao> encontrado) {
         PedidoAluguel pedido = daLocadora(equipe, pedidoId);
-        ContratoLocacao contrato = contratos.travarPorPedido(pedidoId)
-                .filter(c -> c.getLocadoraId().equals(equipe.locadoraId())).orElse(null);
+        ContratoLocacao contrato = encontrado.filter(c -> c.getLocadoraId().equals(equipe.locadoraId())).orElse(null);
         if (contrato != null && completo(contrato)) {
             throw new RegraNegocioException(JA_COMPLETO);
         }
@@ -198,22 +291,14 @@ public class ContratoService {
         if (contrato == null || contrato.getSituacao() != SituacaoContrato.ASSINADO_CLIENTE) {
             throw new RegraNegocioException("O cliente ainda não enviou o contrato assinado");
         }
-        byte[] pdf = pdfValido(arquivo);
-        if (LeitorAssinaturas.contar(pdf) < 2) {
-            throw new RegraNegocioException("O contrato precisa ter a assinatura do cliente e a da locadora");
+        return contrato;
+    }
+
+    // A versão comparada fora da transação tem que ser a mesma que está no banco agora
+    private static void exigirMesmaVersao(Anterior conferida, String hashAtual, String codigoAtual) {
+        if (!Objects.equals(conferida.hash(), hashAtual) || !conferida.codigo().equals(codigoAtual)) {
+            throw new ConflitoException(CONFLITO);
         }
-        Conferencia conferencia = conferir(pdf, contrato.getPdfCliente(), contrato.getCodigo());
-        contrato.setPdfFinal(pdf);
-        contrato.setHashFinal(sha256(pdf));
-        contrato.setFinalEnviadoEm(LocalDateTime.now(relogio));
-        contrato.setFinalEnviadoPorId(equipe.usuarioId());
-        if (conferencia == Conferencia.POR_CODIGO) {
-            contrato.setConferidoPorCodigo(true);
-        }
-        contrato.setSituacao(SituacaoContrato.COMPLETO);
-        completar(contrato, pedido);
-        contratos.save(contrato);
-        return PedidoResponse.paraEquipe(pedido, ResumoContrato.de(contrato));
     }
 
     /** Cliente que não consegue usar o gov.br: a equipe registra que o contrato foi assinado no papel. */

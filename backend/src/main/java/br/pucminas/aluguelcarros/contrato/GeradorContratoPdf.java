@@ -19,6 +19,8 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
+import br.pucminas.aluguelcarros.midia.Imagens;
+
 /** Monta o PDF do contrato (A4, Helvetica) a partir do texto já preenchido. */
 public final class GeradorContratoPdf {
 
@@ -109,9 +111,13 @@ public final class GeradorContratoPdf {
             return null;
         }
         try {
+            // Acima de 40 megapixels nem decodifica (GB de memória); logo antigo, gravado antes do limite
+            if (Imagens.grandeDemais(Imagens.dimensoes(logo))) {
+                return null;
+            }
             BufferedImage img = ImageIO.read(new ByteArrayInputStream(logo));
             return img == null ? null : LosslessFactory.createFromImage(doc, img);
-        } catch (Exception | LinkageError e) {
+        } catch (Exception | LinkageError | OutOfMemoryError e) {
             return null;
         }
     }

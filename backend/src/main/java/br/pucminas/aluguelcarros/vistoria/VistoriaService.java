@@ -8,14 +8,15 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.midia.ArquivoDeImagem;
 import br.pucminas.aluguelcarros.midia.MidiaService;
-import br.pucminas.aluguelcarros.midia.TipoImagem;
 import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.StatusPedido;
@@ -41,13 +42,15 @@ public class VistoriaService {
     private final PedidoRepository pedidos;
     private final FuncionarioRepository funcionarios;
     private final Clock relogio;
+    private final TransactionTemplate transacao;
 
     public VistoriaService(FotoVistoriaRepository fotos, PedidoRepository pedidos, FuncionarioRepository funcionarios,
-            Clock relogio) {
+            Clock relogio, PlatformTransactionManager transacoes) {
         this.fotos = fotos;
         this.pedidos = pedidos;
         this.funcionarios = funcionarios;
         this.relogio = relogio;
+        this.transacao = new TransactionTemplate(transacoes);
     }
 
     // ---------- equipe ----------
@@ -65,31 +68,33 @@ public class VistoriaService {
                 .orElseThrow(VistoriaService::fotoNaoEncontrada);
     }
 
-    @Transactional
+    // A foto é conferida e reduzida antes da transação: o pedido só fica travado (e a conexão presa) para gravar
     public FotoVistoriaResponse adicionar(UsuarioLogado equipe, Long pedidoId, String momentoInformado,
             MultipartFile arquivo) {
-        PedidoAluguel pedido = pedidoTravado(equipe, pedidoId);
-        MomentoVistoria momento = momento(momentoInformado);
-        if (momento == MomentoVistoria.RETIRADA && !COM_RETIRADA.contains(pedido.getStatus())) {
-            throw new RegraNegocioException("As fotos da retirada só são aceitas com o carro retirado ou devolvido");
-        }
-        if (momento == MomentoVistoria.DEVOLUCAO && pedido.getStatus() != StatusPedido.DEVOLVIDO) {
-            throw new RegraNegocioException("As fotos da devolução só são aceitas depois de registrar a devolução");
-        }
-        byte[] bytes = MidiaService.bytesValidos(arquivo, MidiaService.TAMANHO_MAXIMO_FOTO,
-                MidiaService.FOTO_GRANDE_DEMAIS);
-        // Com o pedido travado, dois envios ao mesmo tempo não passam do limite nem repetem a ordem
-        long quantas = fotos.countByPedidoIdAndMomento(pedidoId, momento);
-        if (quantas >= MAXIMO_FOTOS_POR_MOMENTO) {
-            throw new RegraNegocioException(
-                    "Cada momento da vistoria pode ter no máximo " + MAXIMO_FOTOS_POR_MOMENTO + " fotos");
-        }
-        Funcionario quem = funcionarios.findByIdAndLocadoraId(equipe.usuarioId(), equipe.locadoraId())
-                .orElseThrow(() -> new NaoEncontradoException("Funcionário não encontrado"));
-        String tipo = TipoImagem.detectar(bytes).orElseThrow().getTipoMime();
-        FotoVistoria nova = fotos.save(new FotoVistoria(pedido, momento, (int) quantas, tipo, bytes,
-                LocalDateTime.now(relogio), quem));
-        return resposta(nova.getId(), nova.getMomento(), nova.getOrdem(), nova.getCriadaEm());
+        MidiaService.FotoPreparada foto = MidiaService.fotoPreparada(arquivo);
+        return transacao.execute(status -> {
+            PedidoAluguel pedido = pedidoTravado(equipe, pedidoId);
+            MomentoVistoria momento = momento(momentoInformado);
+            if (momento == MomentoVistoria.RETIRADA && !COM_RETIRADA.contains(pedido.getStatus())) {
+                throw new RegraNegocioException(
+                        "As fotos da retirada só são aceitas com o carro retirado ou devolvido");
+            }
+            if (momento == MomentoVistoria.DEVOLUCAO && pedido.getStatus() != StatusPedido.DEVOLVIDO) {
+                throw new RegraNegocioException(
+                        "As fotos da devolução só são aceitas depois de registrar a devolução");
+            }
+            // Com o pedido travado, dois envios ao mesmo tempo não passam do limite nem repetem a ordem
+            long quantas = fotos.countByPedidoIdAndMomento(pedidoId, momento);
+            if (quantas >= MAXIMO_FOTOS_POR_MOMENTO) {
+                throw new RegraNegocioException(
+                        "Cada momento da vistoria pode ter no máximo " + MAXIMO_FOTOS_POR_MOMENTO + " fotos");
+            }
+            Funcionario quem = funcionarios.findByIdAndLocadoraId(equipe.usuarioId(), equipe.locadoraId())
+                    .orElseThrow(() -> new NaoEncontradoException("Funcionário não encontrado"));
+            FotoVistoria nova = fotos.save(new FotoVistoria(pedido, momento, (int) quantas, foto.tipo(), foto.bytes(),
+                    LocalDateTime.now(relogio), quem));
+            return resposta(nova.getId(), nova.getMomento(), nova.getOrdem(), nova.getCriadaEm());
+        });
     }
 
     @Transactional

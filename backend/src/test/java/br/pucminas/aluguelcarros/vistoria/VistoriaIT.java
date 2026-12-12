@@ -39,6 +39,7 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 import br.pucminas.aluguelcarros.contrato.ContratoLocacao;
 import br.pucminas.aluguelcarros.contrato.ContratoRepository;
 import br.pucminas.aluguelcarros.contrato.SituacaoContrato;
+import br.pucminas.aluguelcarros.midia.ImagensDeTeste;
 import br.pucminas.aluguelcarros.model.Automovel;
 import br.pucminas.aluguelcarros.model.Cambio;
 import br.pucminas.aluguelcarros.model.Categoria;
@@ -194,6 +195,25 @@ class VistoriaIT {
             .andExpect(jsonPath("$.mensagem").value("Cada momento da vistoria pode ter no máximo 12 fotos"));
         // O limite é por momento: a devolução ainda tem espaço
         mvc.perform(enviar(p, "DEVOLUCAO", png, tokenDono)).andExpect(status().isCreated());
+    }
+
+    @Test
+    void fotoGrandeDaVistoriaSaiReduzidaEAcimaDe40MegapixelsERecusada() throws Exception {
+        PedidoAluguel p = pedidos.save(pedido(ana, StatusPedido.RETIRADO));
+        long fotoId = json.readTree(mvc.perform(enviar(p, "RETIRADA", ImagensDeTeste.jpeg(4000, 3000), tokenDono))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asLong();
+        byte[] gravada = mvc.perform(comToken(get(rotaEquipe(p) + "/" + fotoId), tokenDono))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("image/jpeg"))
+            .andReturn().getResponse().getContentAsByteArray();
+        BufferedImage lida = ImageIO.read(new java.io.ByteArrayInputStream(gravada));
+        assertThat(lida.getWidth()).isEqualTo(1600);
+        assertThat(lida.getHeight()).isEqualTo(1200);
+
+        mvc.perform(enviar(p, "RETIRADA", ImagensDeTeste.pngDeCorUnica(7000, 6000), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A imagem é grande demais. Envie uma foto de até 40 megapixels."));
+        assertThat(fotos.countByPedidoId(p.getId())).isEqualTo(1);
     }
 
     @Test

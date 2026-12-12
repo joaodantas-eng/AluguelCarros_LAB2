@@ -1,5 +1,7 @@
 package br.pucminas.aluguelcarros;
 
+import java.util.TimeZone;
+
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.data.web.config.EnableSpringDataWebSupport;
@@ -13,7 +15,21 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class AluguelCarrosApplication {
 
+    /** Fuso de todas as datas do sistema; o mesmo de spring.jpa.properties.hibernate.jdbc.time_zone. */
+    public static final String FUSO = "America/Sao_Paulo";
+
     public static void main(String[] args) {
+        fixarFuso();
         SpringApplication.run(AluguelCarrosApplication.class, args);
+    }
+
+    /**
+     * O LocalDateTime vira Timestamp no fuso padrão da JVM, e o hibernate.jdbc.time_zone converte desse fuso
+     * para o do banco. Num servidor em UTC, sem isto, toda data gravada ou lida andaria 3 horas. Fixar o fuso
+     * da JVM antes do Spring deixa o sistema igual em qualquer servidor. Os testes não passam por aqui: o pom
+     * passa o mesmo fuso com -Duser.timezone.
+     */
+    static void fixarFuso() {
+        TimeZone.setDefault(TimeZone.getTimeZone(FUSO));
     }
 }

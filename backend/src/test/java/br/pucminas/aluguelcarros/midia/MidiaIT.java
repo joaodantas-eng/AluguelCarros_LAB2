@@ -442,6 +442,55 @@ class MidiaIT {
         mvc.perform(comToken(delete("/api/locadora/configuracoes/logo"), tokenDono)).andExpect(status().isNoContent());
     }
 
+    // ---------- imagens grandes ----------
+
+    @Test
+    void fotoDeCelularE4000Por3000AceitaEGravadaCom1600NoLadoMaior() throws Exception {
+        byte[] jpeg = ImagensDeTeste.jpeg(4000, 3000);
+        String corpo = mvc.perform(enviarFoto(onix.getId(), "carro.jpg", jpeg, tokenDono))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        byte[] gravada = mvc.perform(get(json.readTree(corpo).get("url").asText()))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("image/jpeg"))
+            .andReturn().getResponse().getContentAsByteArray();
+        BufferedImage lida = ImageIO.read(new java.io.ByteArrayInputStream(gravada));
+        assertThat(lida.getWidth()).isEqualTo(1600);
+        assertThat(lida.getHeight()).isEqualTo(1200);
+    }
+
+    @Test
+    void pngGrandeReduzidoVoltaComoJpeg() throws Exception {
+        String corpo = mvc.perform(enviarFoto(onix.getId(), "carro.png", png(3200, 1600), tokenDono))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        mvc.perform(get(json.readTree(corpo).get("url").asText()))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("image/jpeg"));
+    }
+
+    @Test
+    void fotoAcimaDe40MegapixelsERecusada() throws Exception {
+        mvc.perform(enviarFoto(onix.getId(), "carro.png", ImagensDeTeste.pngDeCorUnica(7000, 6000), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A imagem é grande demais. Envie uma foto de até 40 megapixels."));
+        assertThat(fotos.count()).isZero();
+    }
+
+    @Test
+    void logoAcimaDe40MegapixelsERecusado() throws Exception {
+        mvc.perform(enviarLogo(ImagensDeTeste.pngDeCorUnica(7000, 6000), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A imagem é grande demais. Envie uma foto de até 40 megapixels."));
+        assertThat(logos.findById(locadoraA.getId())).isEmpty();
+    }
+
+    @Test
+    void logoComMaisDe2000PixelsDeLadoERecusado() throws Exception {
+        mvc.perform(enviarLogo(ImagensDeTeste.pngDeCorUnica(2001, 100), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("O logo pode ter no máximo 2000 pixels de lado."));
+        mvc.perform(enviarLogo(ImagensDeTeste.pngDeCorUnica(2000, 100), tokenDono)).andExpect(status().isOk());
+    }
+
     // ---------- apoio ----------
 
     private long enviar(Long automovelId, String token) throws Exception {
