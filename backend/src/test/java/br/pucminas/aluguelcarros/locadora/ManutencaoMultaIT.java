@@ -423,7 +423,7 @@ class ManutencaoMultaIT {
         Long id = criarMulta(onix, "2026-12-02T10:00");
         assertThat(pedidoDaMulta(id)).isEqualTo(p.getId());
 
-        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna)).andExpect(status().isNoContent());
+        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna).content("{\"senhaAtual\":\"segredo123\"}")).andExpect(status().isNoContent());
 
         assertThat(pedidos.findById(p.getId())).isEmpty();
         assertThat(multas.findById(id)).isPresent();

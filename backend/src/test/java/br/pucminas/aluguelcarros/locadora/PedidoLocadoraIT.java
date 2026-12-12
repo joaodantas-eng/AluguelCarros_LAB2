@@ -266,6 +266,30 @@ class PedidoLocadoraIT {
     }
 
     @Test
+    void segundaRetiradaDoMesmoCarroSemDevolverORecusa() throws Exception {
+        locadoraA.setExigirContrato(false);
+        locadoraA = locadoras.save(locadoraA);
+        Long primeiro = pedido(onix, ana, StatusPedido.APROVADO, "2026-11-24T09:00", "2026-11-26T09:00").getId();
+        Long segundo = pedido(onix, bruno, StatusPedido.APROVADO, "2026-11-24T09:00", "2026-11-26T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + primeiro + "/retirada"), tokenAtendente))
+            .andExpect(status().isOk());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + segundo + "/retirada"), tokenAtendente))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("O carro ainda não foi devolvido do pedido nº " + primeiro
+                    + ". Registre a devolução dele antes."));
+        assertThat(pedidos.findById(segundo).orElseThrow().getStatus()).isEqualTo(StatusPedido.APROVADO);
+
+        definirAgora(LocalDateTime.parse("2026-11-26T10:00"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + primeiro + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T08:30\"}"))
+            .andExpect(status().isOk());
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + segundo + "/retirada"), tokenAtendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("RETIRADO"));
+    }
+
+    @Test
     void fluxoSemKmContinuaIgual() throws Exception {
         Long id = pedidoComRegrasGravadas();
         // PATCH sem corpo, como hoje

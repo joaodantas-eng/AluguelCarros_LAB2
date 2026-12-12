@@ -455,7 +455,7 @@ class AutenticacaoIT {
 
         MvcResult resultado = mvc.perform(put("/api/cliente/perfil").header("Authorization", "Bearer " + antigo)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaNova\":\"novaSenha1\"}"))
+                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaAtual\":\"segredo123\",\"senhaNova\":\"novaSenha1\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.token").isNotEmpty())
             .andReturn();
@@ -506,7 +506,7 @@ class AutenticacaoIT {
     void trocaDeSenhaComSenhaDe73BytesDa400() throws Exception {
         mvc.perform(put("/api/cliente/perfil").header("Authorization", "Bearer " + tokens.gerar(clienteA))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaNova\":\"" + SENHA_73_BYTES + "\"}"))
+                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaAtual\":\"segredo123\",\"senhaNova\":\"" + SENHA_73_BYTES + "\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("A senha pode ter no máximo 72 caracteres"));
     }

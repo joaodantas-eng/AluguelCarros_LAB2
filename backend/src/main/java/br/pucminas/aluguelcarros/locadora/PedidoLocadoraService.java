@@ -32,6 +32,7 @@ import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.regras.Extras;
 import br.pucminas.aluguelcarros.regras.RegrasAluguel;
 import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
+import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
 import br.pucminas.aluguelcarros.repository.MultaRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
@@ -42,6 +43,7 @@ import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
 public class PedidoLocadoraService {
 
     private final PedidoRepository pedidos;
+    private final AutomovelRepository automoveis;
     private final FuncionarioRepository funcionarios;
     private final ContratoRepository contratos;
     private final ContratoService contratoService;
@@ -49,10 +51,12 @@ public class PedidoLocadoraService {
     private final MultaRepository multas;
     private final Clock relogio;
 
-    public PedidoLocadoraService(PedidoRepository pedidos, FuncionarioRepository funcionarios,
+    public PedidoLocadoraService(PedidoRepository pedidos, AutomovelRepository automoveis,
+            FuncionarioRepository funcionarios,
             ContratoRepository contratos, ContratoService contratoService, ManutencaoService manutencao,
             MultaRepository multas, Clock relogio) {
         this.pedidos = pedidos;
+        this.automoveis = automoveis;
         this.funcionarios = funcionarios;
         this.contratos = contratos;
         this.contratoService = contratoService;
@@ -149,6 +153,13 @@ public class PedidoLocadoraService {
             throw new RegraNegocioException("A retirada só pode ser marcada a partir do dia agendado ("
                     + diaAgendado.format(DateTimeFormatter.ofPattern("dd/MM")) + ").");
         }
+        // Mesma trava da reserva: duas retiradas do mesmo carro ao mesmo tempo esperam uma pela outra
+        automoveis.travarPorId(pedido.getAutomovel().getId());
+        pedidos.findByAutomovelIdAndStatusIn(pedido.getAutomovel().getId(), EnumSet.of(StatusPedido.RETIRADO))
+                .stream().findFirst().ifPresent(retirado -> {
+                    throw new RegraNegocioException("O carro ainda não foi devolvido do pedido nº " + retirado.getId()
+                            + ". Registre a devolução dele antes.");
+                });
         ResumoContrato contrato = contratos.resumoDoPedido(pedido.getId()).orElse(null);
         SituacaoContrato situacao = PedidoResponse.situacaoContrato(pedido, contrato);
         if (pedido.getLocadora().isExigirContrato() && situacao != SituacaoContrato.COMPLETO

@@ -6,6 +6,17 @@ export function corpoDosDados({ nome, celular }) {
 }
 
 // "Trocar senha": só a senha muda; nome e celular vão como estão salvos, sem o que foi editado e não salvo
-export function corpoDaTrocaDeSenha(salvo, senhaNova) {
-  return { nome: salvo.nome, celular: salvo.celular, senhaNova }
+// A troca pede a senha atual (o servidor recusa sem ela)
+export function corpoDaTrocaDeSenha(salvo, senhaAtual, senhaNova) {
+  return { nome: salvo.nome, celular: salvo.celular, senhaAtual, senhaNova }
+}
+
+// O campo "Senha atual" só aparece quando a pessoa começa a digitar a senha nova
+export function pedeSenhaAtual(senhaNova) {
+  return senhaNova.length > 0
+}
+
+// Excluir a conta também confirma a senha atual
+export function corpoDaExclusao(senhaAtual) {
+  return { senhaAtual }
 }

@@ -8,7 +8,7 @@ import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { situacaoDoCadastro } from '../utils/aluguel'
-import { corpoDaTrocaDeSenha, corpoDosDados } from '../utils/perfil'
+import { corpoDaTrocaDeSenha, corpoDosDados, pedeSenhaAtual } from '../utils/perfil'
 import { formatarCelular, formatarCpf } from '../utils/formatar'
 import { enderecoVitrine } from '../utils/vitrine'
 import { linkWhatsApp, mensagemCadastro } from '../utils/whatsapp'
@@ -26,6 +26,8 @@ function Perfil({ setSessao }) {
   const [nome, setNome] = useState('')
   const [celular, setCelular] = useState('')
   const [senhaNova, setSenhaNova] = useState('')
+  const [senhaAtual, setSenhaAtual] = useState('')
+  const [senhaParaExcluir, setSenhaParaExcluir] = useState('')
   const [erroCarga, setErroCarga] = useState('')
   const [aviso, setAviso] = useState(null) // { tom, titulo, texto }
   const [ocupado, setOcupado] = useState(null) // 'dados' | 'senha' | 'conta' enquanto espera a API
@@ -68,7 +70,7 @@ function Perfil({ setSessao }) {
     setOcupado(trocandoSenha ? 'senha' : 'dados')
     try {
       // "Trocar senha" manda só a senha (nome e celular vão como estão salvos, sem o que foi editado e não salvo)
-      const atualizado = await atualizarPerfil(trocandoSenha ? corpoDaTrocaDeSenha(perfil, senhaNova) : corpoDosDados({ nome, celular }))
+      const atualizado = await atualizarPerfil(trocandoSenha ? corpoDaTrocaDeSenha(perfil, senhaAtual, senhaNova) : corpoDosDados({ nome, celular }))
       // Com a senha trocada, o api.js já guardou o token novo; o App passa a usar a sessão atualizada
       if (atualizado.token) setSessao(sessaoSalva())
       setPerfil(atualizado)
@@ -78,6 +80,7 @@ function Perfil({ setSessao }) {
         setCelular(formatarCelular(atualizado.celular))
       }
       setSenhaNova('')
+      setSenhaAtual('')
       mostrar({
         tom: 'ok',
         titulo: trocandoSenha ? 'Senha trocada.' : 'Dados atualizados.',
@@ -100,12 +103,13 @@ function Perfil({ setSessao }) {
     setAviso(null)
     setOcupado('conta')
     try {
-      await excluirConta()
+      await excluirConta(senhaParaExcluir)
       sair()
       saiu.current = true
       navigate('/l/' + slug)
     } catch (e) {
       mostrar({ tom: 'atencao', titulo: 'Não deu para excluir a conta.', texto: e.message })
+      setSenhaParaExcluir('')
       setConfirmandoExclusao(false)
       setOcupado(null)
     }
@@ -194,6 +198,17 @@ function Perfil({ setSessao }) {
                   onChange={(e) => setSenhaNova(e.target.value)}
                   required
                 />
+                {pedeSenhaAtual(senhaNova) && (
+                  <Campo
+                    rotulo="Senha atual"
+                    type="password"
+                    autoComplete="current-password"
+                    dica="Para sua segurança, confirme a senha que você usa hoje."
+                    value={senhaAtual}
+                    onChange={(e) => setSenhaAtual(e.target.value)}
+                    required
+                  />
+                )}
                 <Botao type="submit" variante="secundario" bloco disabled={ocupado !== null}>
                   {ocupado === 'senha' ? 'Trocando…' : 'Trocar senha'}
                 </Botao>
@@ -213,11 +228,28 @@ function Perfil({ setSessao }) {
                   <Aviso tom="atencao" icone="alerta" titulo="Excluir sua conta?">
                     Seus pedidos também serão apagados e não dá para desfazer. Quem tem pedido em andamento não consegue
                     excluir a conta.
+                    <div className="ac-aviso-acao">
+                      <Campo
+                        rotulo="Senha atual"
+                        type="password"
+                        autoComplete="current-password"
+                        dica="Digite a senha que você usa hoje para confirmar."
+                        value={senhaParaExcluir}
+                        onChange={(e) => setSenhaParaExcluir(e.target.value)}
+                      />
+                    </div>
                     <div className="ac-aviso-acao ac-aviso-acoes">
-                      <Botao variante="perigo" onClick={excluir} disabled={ocupado !== null}>
+                      <Botao variante="perigo" onClick={excluir} disabled={ocupado !== null || senhaParaExcluir === ''}>
                         {ocupado === 'conta' ? 'Excluindo…' : 'Sim, excluir minha conta'}
                       </Botao>
-                      <Botao variante="secundario" onClick={() => setConfirmandoExclusao(false)} disabled={ocupado !== null}>
+                      <Botao
+                        variante="secundario"
+                        onClick={() => {
+                          setSenhaParaExcluir('')
+                          setConfirmandoExclusao(false)
+                        }}
+                        disabled={ocupado !== null}
+                      >
                         Voltar
                       </Botao>
                     </div>

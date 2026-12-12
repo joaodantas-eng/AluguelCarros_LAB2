@@ -411,7 +411,7 @@ class VistoriaIT {
         long apagada = enviarEPegarId(semContrato, "RETIRADA");
         long apagadaDevolucao = enviarEPegarId(semContrato, "DEVOLUCAO");
 
-        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna)).andExpect(status().isNoContent());
+        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna).contentType(MediaType.APPLICATION_JSON).content("{\"senhaAtual\":\"segredo123\"}")).andExpect(status().isNoContent());
 
         assertThat(pedidos.findById(semContrato.getId())).isEmpty();
         assertThat(fotos.findById(apagada)).isEmpty();

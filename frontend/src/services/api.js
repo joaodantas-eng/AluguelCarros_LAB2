@@ -4,6 +4,8 @@
 // do login (JWT) no cabeçalho Authorization.
 // =====================================================================
 
+import { corpoDaExclusao } from '../utils/perfil'
+
 const URL_BASE = '/api'
 const CHAVE_SESSAO = 'sessao'
 export const PREFIXO_CONTRATO = 'alugacar.contrato.'
@@ -220,8 +222,8 @@ export async function atualizarPerfil(dados) {
   return perfil
 }
 
-export function excluirConta() {
-  return requisicao('/cliente/perfil', 'DELETE')
+export function excluirConta(senhaAtual) {
+  return requisicao('/cliente/perfil', 'DELETE', corpoDaExclusao(senhaAtual))
 }
 
 // ===================== CLIENTE: PEDIDOS =====================

@@ -196,7 +196,7 @@ class ContratoCicloDeVidaIT {
         PedidoAluguel incompleto = pedidos.save(pedido(locadora, carro, ana, StatusPedido.CANCELADO));
         contrato(incompleto, SituacaoContrato.ASSINADO_CLIENTE);
 
-        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna)).andExpect(status().isNoContent());
+        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna).contentType(MediaType.APPLICATION_JSON).content("{\"senhaAtual\":\"segredo123\"}")).andExpect(status().isNoContent());
 
         assertThat(clientes.findById(ana.getId())).isEmpty();
         assertThat(pedidos.findById(comContrato.getId()).orElseThrow().getCliente()).isNull();
@@ -239,7 +239,7 @@ class ContratoCicloDeVidaIT {
         PedidoAluguel p = pedidos.save(pedido(locadora, carro, ana, StatusPedido.APROVADO));
         contrato(p, SituacaoContrato.COMPLETO);
 
-        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna))
+        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna).contentType(MediaType.APPLICATION_JSON).content("{\"senhaAtual\":\"segredo123\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("Você tem um aluguel em andamento"));
         assertThat(pedidos.findById(p.getId()).orElseThrow().getCliente()).isNotNull();

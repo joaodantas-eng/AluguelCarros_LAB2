@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 /** Perfil do cliente logado (perfil CLIENTE). */
@@ -31,13 +32,15 @@ public class PerfilClienteController {
     }
 
     @PutMapping
-    public PerfilResponse alterar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PerfilRequest dados) {
-        return service.alterar(UsuarioLogado.de(jwt), dados);
+    public PerfilResponse alterar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PerfilRequest dados,
+            HttpServletRequest requisicao) {
+        return service.alterar(UsuarioLogado.de(jwt), dados, requisicao.getRemoteAddr());
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void excluir(@AuthenticationPrincipal Jwt jwt) {
-        service.excluir(UsuarioLogado.de(jwt));
+    public void excluir(@AuthenticationPrincipal Jwt jwt, @RequestBody(required = false) ExclusaoContaRequest dados,
+            HttpServletRequest requisicao) {
+        service.excluir(UsuarioLogado.de(jwt), dados, requisicao.getRemoteAddr());
     }
 }

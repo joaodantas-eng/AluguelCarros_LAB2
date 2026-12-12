@@ -53,6 +53,7 @@ import br.pucminas.aluguelcarros.repository.AutomovelRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
+import br.pucminas.aluguelcarros.seguranca.LimiteDeTentativas;
 import br.pucminas.aluguelcarros.seguranca.RelogioConfig;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTeste;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTesteConfig;
@@ -79,6 +80,7 @@ class PedidoClienteIT {
     @Autowired PasswordEncoder encoder;
     @Autowired TokenService tokens;
     @Autowired RelogioDeTeste relogio;
+    @Autowired LimiteDeTentativas limite;
 
     Locadora locadoraA;
     Locadora locadoraB;
@@ -105,6 +107,7 @@ class PedidoClienteIT {
     @AfterEach
     void apagarDados() {
         relogio.voltarAoNormal();
+        limite.limpar();
         List<Long> minhas = List.of(locadoraA.getId(), locadoraB.getId());
         pedidos.deleteAll(pedidos.findAll().stream().filter(p -> minhas.contains(p.getLocadora().getId())).toList());
         clientes.deleteAll(clientes.findAll().stream().filter(c -> minhas.contains(c.getLocadora().getId())).toList());
@@ -327,7 +330,7 @@ class PedidoClienteIT {
             .andExpect(jsonPath("$.celular").value("31988887777"));
 
         mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna)
-                .content("{\"nome\":\"Ana Souza\",\"celular\":\"(31) 97777-6666\",\"senhaNova\":\"novasenha\"}"))
+                .content("{\"nome\":\"Ana Souza\",\"celular\":\"(31) 97777-6666\",\"senhaAtual\":\"segredo123\",\"senhaNova\":\"novasenha\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.nome").value("Ana Souza"))
             .andExpect(jsonPath("$.celular").value("31977776666"));
@@ -343,7 +346,7 @@ class PedidoClienteIT {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("Celular deve ter DDD e número (10 ou 11 dígitos)"));
         mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna)
-                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaNova\":\"" + "a".repeat(80) + "\"}"))
+                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaAtual\":\"segredo123\",\"senhaNova\":\"" + "a".repeat(80) + "\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").exists());
     }
@@ -356,7 +359,7 @@ class PedidoClienteIT {
         assertThat(encoder.matches("segredo123", clientes.findById(ana.getId()).orElseThrow().getSenha())).isTrue();
 
         mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna)
-                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaNova\":\"12345\"}"))
+                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaAtual\":\"segredo123\",\"senhaNova\":\"12345\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("A senha precisa ter pelo menos 6 caracteres"));
     }
@@ -365,17 +368,83 @@ class PedidoClienteIT {
     void senhaNovaIgualAAtualDa400() throws Exception {
         String hashAntes = clientes.findById(ana.getId()).orElseThrow().getSenha();
         mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna)
-                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaNova\":\"segredo123\"}"))
+                .content("{\"nome\":\"Ana\",\"celular\":\"31988887777\",\"senhaAtual\":\"segredo123\",\"senhaNova\":\"segredo123\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("A senha nova precisa ser diferente da atual"));
         assertThat(clientes.findById(ana.getId()).orElseThrow().getSenha()).isEqualTo(hashAntes);
+    }
+
+    private static final String SENHA_ATUAL = "{\"senhaAtual\":\"segredo123\"}";
+
+    private static String perfil(String senhaAtual, String senhaNova) {
+        return "{\"nome\":\"Ana\",\"celular\":\"31988887777\""
+                + (senhaAtual == null ? "" : ",\"senhaAtual\":\"" + senhaAtual + "\"")
+                + (senhaNova == null ? "" : ",\"senhaNova\":\"" + senhaNova + "\"") + "}";
+    }
+
+    @Test
+    void trocarSenhaSemASenhaAtualDa400ENaoTroca() throws Exception {
+        String hashAntes = clientes.findById(ana.getId()).orElseThrow().getSenha();
+        mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna).content(perfil(null, "novasenha")))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Informe a senha atual."));
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSenha()).isEqualTo(hashAntes);
+    }
+
+    @Test
+    void trocarSenhaComASenhaAtualErradaDa400ENaoTroca() throws Exception {
+        String hashAntes = clientes.findById(ana.getId()).orElseThrow().getSenha();
+        mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna).content(perfil("errada123", "novasenha")))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A senha atual não confere."));
+        assertThat(clientes.findById(ana.getId()).orElseThrow().getSenha()).isEqualTo(hashAntes);
+    }
+
+    @Test
+    void trocarSenhaComASenhaAtualCertaTroca() throws Exception {
+        mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna).content(perfil("segredo123", "novasenha")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.token").isNotEmpty());
+        assertThat(encoder.matches("novasenha", clientes.findById(ana.getId()).orElseThrow().getSenha())).isTrue();
+    }
+
+    @Test
+    void alterarSoNomeECelularNaoPedeSenha() throws Exception {
+        mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna).content(perfil(null, null)))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void aSextaSenhaAtualErradaDoClienteDa429() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna).content(perfil("errada123", "novasenha")))
+                .andExpect(status().isBadRequest());
+        }
+        mvc.perform(comToken(put("/api/cliente/perfil"), tokenAna).content(perfil("errada123", "novasenha")))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(jsonPath("$.mensagem").value("Muitas tentativas. Espere 15 minutos e tente de novo."));
+        // Bloqueado: nem a senha certa passa, e o mesmo vale para excluir a conta
+        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna).content(SENHA_ATUAL))
+            .andExpect(status().isTooManyRequests());
+        assertThat(clientes.findById(ana.getId())).isPresent();
+    }
+
+    @Test
+    void excluirContaSemSenhaOuComSenhaErradaRecusa() throws Exception {
+        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Informe a senha atual."));
+        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna).content("{\"senhaAtual\":\"errada123\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("A senha atual não confere."));
+        assertThat(clientes.findById(ana.getId())).isPresent();
     }
 
     @Test
     void excluirContaComAluguelEmAndamentoRecusa() throws Exception {
         criar(tokenAna, "2026-12-13T09:00", "2026-12-15T09:00");
 
-        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna))
+        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna).content(SENHA_ATUAL))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("Você tem um aluguel em andamento"));
     }
@@ -385,7 +454,7 @@ class PedidoClienteIT {
         Long id = criar(tokenAna, "2026-12-13T09:00", "2026-12-15T09:00");
         mudarStatus(id, StatusPedido.CANCELADO);
 
-        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna))
+        mvc.perform(comToken(delete("/api/cliente/perfil"), tokenAna).content(SENHA_ATUAL))
             .andExpect(status().isNoContent());
 
         assertThat(clientes.findById(ana.getId())).isEmpty();
