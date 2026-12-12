@@ -1,22 +1,9 @@
 // Regras e textos do Relatório do mês (dono), sem React, para testar.
-const MESES = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-]
+import { NOMES_DOS_MESES } from './datas'
 
 // [{ valor: 1, rotulo: 'janeiro' }, ...] para o seletor de mês
 export function opcoesDeMes() {
-  return MESES.map((rotulo, i) => ({ valor: i + 1, rotulo }))
+  return NOMES_DOS_MESES.map((rotulo, i) => ({ valor: i + 1, rotulo }))
 }
 
 // Anos do seletor: do ano atual para trás, 5 anos (o mais novo primeiro)
@@ -27,7 +14,7 @@ export function opcoesDeAno(hoje) {
 
 // "novembro de 2026"
 export function rotuloDoMes(ano, mes) {
-  return MESES[mes - 1] + ' de ' + ano
+  return NOMES_DOS_MESES[mes - 1] + ' de ' + ano
 }
 
 export function diasDoMes(ano, mes) {

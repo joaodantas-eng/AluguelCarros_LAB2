@@ -11,7 +11,7 @@ import { alternarAdicional, comAdicionais, rotuloDoAdicional } from '../utils/ad
 import { saiAprovado } from '../utils/aprovacao'
 import { paraParametro } from '../utils/datas'
 import { criarTrava } from '../utils/envioUnico'
-import { formatarPreco } from '../utils/formatar'
+import { formatarPreco } from '../utils/dinheiro'
 import { avisoDoPedido, documentosDoCarro, linhasDoResumo } from '../utils/pedido'
 import { enderecoVitrine } from '../utils/vitrine'
 import CaixaRegras from './CaixaRegras'

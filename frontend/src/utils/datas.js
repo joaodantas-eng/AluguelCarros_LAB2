@@ -1,12 +1,43 @@
 // Datas da vitrine. Tudo na hora local do navegador (o sistema trabalha no horário de Brasília).
 // Na URL e na API as datas andam como texto "2026-12-12T09:00", sem fuso.
 
-const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+// Os dias da semana e os meses abreviados ("Ter", "dez") e por extenso ("dezembro")
+export const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+export const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+export const NOMES_DOS_MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+]
+
+export const DIA_EM_MS = 24 * 60 * 60 * 1000
+
 const FORMATO = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/
 
-function doisDigitos(n) {
+// 9 -> "09"
+export function doisDigitos(n) {
   return String(n).padStart(2, '0')
+}
+
+// Date -> "2026-12-10" (o dia no computador, não em UTC), como a API espera um LocalDate
+export function diaLocal(data) {
+  return data.getFullYear() + '-' + doisDigitos(data.getMonth() + 1) + '-' + doisDigitos(data.getDate())
+}
+
+// "2026-12-20" + 15 -> "2027-01-04"; aceita dias negativos. A conta é em UTC para o horário de verão não atrapalhar.
+export function somarDias(dia, dias) {
+  const data = new Date(dia + 'T00:00:00Z')
+  data.setUTCDate(data.getUTCDate() + dias)
+  return data.toISOString().slice(0, 10)
 }
 
 // "2026-12-12T09:00" (ou com segundos) -> Date local; qualquer outra coisa -> null
@@ -68,7 +99,7 @@ export function rotuloData(valor) {
   if (!data) return ''
   const minutos = data.getMinutes()
   const hora = data.getHours() + 'h' + (minutos ? doisDigitos(minutos) : '')
-  return DIAS[data.getDay()] + ', ' + data.getDate() + ' ' + MESES[data.getMonth()] + ' · ' + hora
+  return SEMANA[data.getDay()] + ', ' + data.getDate() + ' ' + MESES[data.getMonth()] + ' · ' + hora
 }
 
 // "2026-12-17" (LocalDate da API) ou Date -> "17 dez"

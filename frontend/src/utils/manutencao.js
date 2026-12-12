@@ -1,4 +1,6 @@
-import { formatarData, lerReais } from './formatar'
+import { somarDias } from './datas'
+import { lerReais } from './dinheiro'
+import { formatarData } from './formatar'
 
 // Mesmos números do back-end (regras.VencimentoManutencao)
 export const DIAS_DE_AVISO = 15
@@ -19,20 +21,6 @@ export const SITUACOES_MULTA = [
 ]
 
 const NOME_DO_TIPO = Object.fromEntries(TIPOS_MANUTENCAO)
-
-// Date -> "2026-12-10" (dia do computador, não UTC)
-export function diaLocal(data) {
-  const mes = String(data.getMonth() + 1).padStart(2, '0')
-  const dia = String(data.getDate()).padStart(2, '0')
-  return data.getFullYear() + '-' + mes + '-' + dia
-}
-
-// "2026-12-20" + 15 -> "2027-01-04" (conta em UTC para o horário de verão não atrapalhar)
-function somarDias(dia, dias) {
-  const data = new Date(dia + 'T00:00:00Z')
-  data.setUTCDate(data.getUTCDate() + dias)
-  return data.toISOString().slice(0, 10)
-}
 
 function formatarKm(km) {
   return Number(km).toLocaleString('pt-BR')

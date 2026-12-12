@@ -1,6 +1,7 @@
 import { categoriaPorCodigo } from '../utils/categorias'
 import { rotuloDia } from '../utils/datas'
-import { detalhesDoCarro, formatarPreco } from '../utils/formatar'
+import { formatarPreco } from '../utils/dinheiro'
+import { detalhesDoCarro } from '../utils/formatar'
 import FotoCarro from './FotoCarro'
 import Icone from './Icone'
 import NumeroFrota from './NumeroFrota'

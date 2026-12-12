@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { lerReais } from './formatar'
+import { lerReais } from './dinheiro'
 import {
   adicionalDoFormulario,
   adicionalParaFormulario,

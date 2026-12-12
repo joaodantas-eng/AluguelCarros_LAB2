@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { categoriaPorCodigo } from '../utils/categorias'
-import { formatarPreco } from '../utils/formatar'
+import { formatarPreco } from '../utils/dinheiro'
 
 function classeDaCategoria(categoria) {
   return 'ac-cat-' + (categoriaPorCodigo(categoria)?.classe || 'todos')

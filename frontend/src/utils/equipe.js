@@ -1,7 +1,7 @@
 // Regras e textos da área da equipe (pedidos e clientes), sem React, para testar.
 import { tituloDaAba } from './aba'
-import { lerData, rotuloData } from './datas'
-import { formatarPreco } from './formatar'
+import { DIA_EM_MS, lerData, rotuloData } from './datas'
+import { formatarPreco } from './dinheiro'
 import { linhasDoValor } from './pedido'
 
 const NAVEGACAO = [
@@ -122,8 +122,6 @@ export function acaoDoMembro(membro) {
 export function podeGerarSenhaProvisoria(membro) {
   return membro.papel === 'ATENDENTE'
 }
-
-const DIA_EM_MS = 24 * 60 * 60 * 1000
 
 // O botão "Lembrar pelo WhatsApp" aparece no pedido APROVADO com celular (conta excluída não tem)
 // e a retirada hoje ou nos próximos 2 dias (conta por dia do calendário, não por hora).

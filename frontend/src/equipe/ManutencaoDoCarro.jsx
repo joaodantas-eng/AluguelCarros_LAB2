@@ -8,12 +8,12 @@ import useHoje from '../ui/useHoje'
 import {
   TIPOS_MANUTENCAO,
   corpoDoLembrete,
-  diaLocal,
   estaVencendo,
   nomeDoLembrete,
   ordenarLembretes,
   textosDoVencimento,
 } from '../utils/manutencao'
+import { diaLocal } from '../utils/datas'
 import Confirmar from './Confirmar'
 
 const VAZIO = { tipo: 'TROCA_OLEO', descricao: '', dataLimite: '', kmLimite: '' }

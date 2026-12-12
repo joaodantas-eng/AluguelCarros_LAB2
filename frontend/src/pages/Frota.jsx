@@ -16,7 +16,7 @@ import Botao from '../ui/Botao'
 import FotoCarroEquipe from '../ui/FotoCarroEquipe'
 import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
-import { formatarPreco } from '../utils/formatar'
+import { formatarPreco } from '../utils/dinheiro'
 import { etiquetasDoCarro } from '../utils/manutencao'
 
 function nomeDoCarro(carro) {

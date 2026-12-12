@@ -1,5 +1,6 @@
 import { rotuloData } from './datas'
-import { formatarCpf, formatarDataHora, formatarPreco } from './formatar'
+import { formatarPreco } from './dinheiro'
+import { formatarCpf, formatarDataHora } from './formatar'
 import { primeiroNome } from './vitrine'
 
 // Número com DDD (10 ou 11 dígitos) ganha o 55 do Brasil; com país, fica como está

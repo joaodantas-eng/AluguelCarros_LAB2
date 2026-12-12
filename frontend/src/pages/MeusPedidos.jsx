@@ -16,7 +16,7 @@ import { comprovanteDisponivel, situacaoDoPagamento, situacaoDosExtras, textoDoP
 import { linhasDoValor, temTotalAParte } from '../utils/pedido'
 import { rotuloData } from '../utils/datas'
 import { temVistoria } from '../utils/vistoria'
-import { formatarPreco } from '../utils/formatar'
+import { formatarPreco } from '../utils/dinheiro'
 import { enderecoVitrine, primeiroNome } from '../utils/vitrine'
 import { linkWhatsApp, mensagemDocumentos } from '../utils/whatsapp'
 

@@ -3,13 +3,11 @@ import {
   colunasDosDias,
   distribuirEmLinhas,
   etiquetaDeAtraso,
-  hojeComoTexto,
   linkDoPedido,
   periodoComoTexto,
   posicaoDaFaixa,
   rotuloDaFaixa,
   rotuloDoPeriodo,
-  somarDias,
   textoDaFaixa,
 } from './agenda'
 
@@ -38,17 +36,6 @@ const bloqueio = (extra) => ({
 })
 
 describe('datas da agenda', () => {
-  it('hoje vira AAAA-MM-DD na hora local', () => {
-    expect(hojeComoTexto(new Date(2026, 11, 8, 23, 30))).toBe('2026-12-08')
-    expect(hojeComoTexto(new Date(2027, 0, 3, 0, 5))).toBe('2027-01-03')
-  })
-
-  it('soma e subtrai dias, virando o mês e o ano', () => {
-    expect(somarDias('2026-12-08', 7)).toBe('2026-12-15')
-    expect(somarDias('2026-12-28', 7)).toBe('2027-01-04')
-    expect(somarDias('2026-03-02', -7)).toBe('2026-02-23')
-  })
-
   it('o período aparece como "8 dez a 21 dez"', () => {
     expect(rotuloDoPeriodo('2026-12-08', 14)).toBe('8 dez a 21 dez')
     expect(rotuloDoPeriodo('2026-12-28', 14)).toBe('28 dez a 10 jan')

@@ -1,7 +1,7 @@
 // Adicionais do pedido (cadeirinha, motorista extra, entrega...), sem React, para testar.
 // O cálculo é o mesmo do back-end (RegrasAluguel.valorDoAdicional): valor × diárias (POR_DIA) ou o valor uma vez
 // (POR_ALUGUEL), e o desconto por período não vale para os adicionais.
-import { formatarMoeda, lerReais } from './formatar'
+import { centavos, formatarMoeda, lerReais } from './dinheiro'
 
 export const MAXIMO_ADICIONAIS = 10
 
@@ -16,8 +16,6 @@ export const OPCOES_COBRANCA = [
 export function rotuloDoAdicional(adicional) {
   return adicional.nome + ' · ' + formatarMoeda(adicional.valor) + ' ' + (COBRANCAS[adicional.cobranca] || '')
 }
-
-const centavos = (valor) => Math.round(Number(valor || 0) * 100)
 
 // Quanto o adicional custa no aluguel, em reais (a conta é feita em centavos para não somar errado)
 export function valorDoAdicional(adicional, diarias) {

@@ -3,7 +3,6 @@ import {
   avisoDaFrota,
   corpoDaMulta,
   corpoDoLembrete,
-  diaLocal,
   estaVencendo,
   nomeDoLembrete,
   ordenarLembretes,
@@ -105,10 +104,6 @@ describe('manutenção', () => {
     expect(avisoDaFrota({ manutencoesVencendo: 0, multasPendentes: 3 })).toBe('3 multas pendentes')
     expect(avisoDaFrota({ manutencoesVencendo: 0, multasPendentes: 0 })).toBeNull()
     expect(avisoDaFrota(null)).toBeNull()
-  })
-
-  test('dia local de uma data', () => {
-    expect(diaLocal(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05')
   })
 })
 

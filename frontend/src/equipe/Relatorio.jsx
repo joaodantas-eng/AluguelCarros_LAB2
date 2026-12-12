@@ -3,7 +3,7 @@ import { Navigate, useOutletContext } from 'react-router-dom'
 import { relatorioDoMes, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Campo from '../ui/Campo'
-import { formatarPreco } from '../utils/formatar'
+import { formatarPreco } from '../utils/dinheiro'
 import {
   formatarPercentual,
   larguraDaBarra,

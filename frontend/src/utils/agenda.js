@@ -1,25 +1,6 @@
 // Regras e textos da Agenda da frota, sem React, para testar.
 // As datas da agenda andam como texto "AAAA-MM-DD" (LocalDate da API); as contas usam UTC para não sofrer com fuso.
-import { rotuloDia } from './datas'
-
-const DIA_EM_MS = 24 * 60 * 60 * 1000
-const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-
-const NOMES_DOS_MESES = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-]
+import { DIA_EM_MS, MESES, NOMES_DOS_MESES, SEMANA, rotuloDia, somarDias } from './datas'
 
 const STATUS = {
   EM_ANALISE: 'Em análise',
@@ -28,19 +9,10 @@ const STATUS = {
   DEVOLVIDO: 'Devolvido',
 }
 
-function doisDigitos(n) {
-  return String(n).padStart(2, '0')
-}
-
 // "2026-12-08" -> milissegundos UTC da meia-noite desse dia
 function emMs(texto) {
   const [ano, mes, dia] = texto.split('-').map(Number)
   return Date.UTC(ano, mes - 1, dia)
-}
-
-function deMs(ms) {
-  const data = new Date(ms)
-  return data.getUTCFullYear() + '-' + doisDigitos(data.getUTCMonth() + 1) + '-' + doisDigitos(data.getUTCDate())
 }
 
 function diasEntre(de, ate) {
@@ -53,14 +25,7 @@ function diaEMes(texto) {
   return dia + '/' + mes
 }
 
-// O dia de hoje na hora local, como a API espera: "2026-12-08"
-export function hojeComoTexto(agora) {
-  return agora.getFullYear() + '-' + doisDigitos(agora.getMonth() + 1) + '-' + doisDigitos(agora.getDate())
-}
-
-export function somarDias(texto, dias) {
-  return deMs(emMs(texto) + dias * DIA_EM_MS)
-}
+export { somarDias }
 
 // "8 dez a 21 dez"
 export function rotuloDoPeriodo(inicio, dias) {

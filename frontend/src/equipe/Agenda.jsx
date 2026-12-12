@@ -8,7 +8,6 @@ import {
   colunasDosDias,
   distribuirEmLinhas,
   etiquetaDeAtraso,
-  hojeComoTexto,
   linkDoPedido,
   posicaoDaFaixa,
   rotuloDaFaixa,
@@ -17,6 +16,7 @@ import {
   somarDias,
   textoDaFaixa,
 } from '../utils/agenda'
+import { diaLocal } from '../utils/datas'
 
 const DIAS = 14
 
@@ -184,7 +184,7 @@ function Lista({ agenda }) {
 // Agenda da frota (/equipe/agenda, dono e atendente): 14 dias a partir de hoje, com os pedidos e os bloqueios
 // de cada carro ativo. Grade a partir de 900px; lista no celular.
 function Agenda() {
-  const hoje = hojeComoTexto(useHoje())
+  const hoje = diaLocal(useHoje())
   const [inicio, setInicio] = useState(hoje)
   // Na virada do dia, o início acompanha só se ainda era o "hoje" antigo; se a pessoa navegou, fica onde está
   const [hojeVisto, setHojeVisto] = useState(hoje)

@@ -1,6 +1,6 @@
 // Km, combustível e extras da retirada e da devolução (sem React, para testar).
 // O cálculo dos extras é do back (regras/Extras.java, com as regras gravadas no pedido); aqui só se mostra.
-import { dinheiro } from './regras'
+import { formatarMoedaComEspaco } from './dinheiro'
 
 export const NIVEIS_COMBUSTIVEL = [
   { codigo: 'VAZIO', nome: 'Vazio' },
@@ -66,11 +66,11 @@ export function linhasDaRetiradaEDevolucao(pedido) {
 // o total dos extras e o total geral. Sem extras, nada.
 export function linhasDosExtras(pedido) {
   const linhas = []
-  if (pedido.kmExcedente > 0) linhas.push(['Km excedente', km(pedido.kmExcedente) + ' = ' + dinheiro(pedido.valorKmExtra)])
-  if (pedido.horasAtraso > 0) linhas.push(['Atraso', pedido.horasAtraso + ' h = ' + dinheiro(pedido.valorAtraso)])
+  if (pedido.kmExcedente > 0) linhas.push(['Km excedente', km(pedido.kmExcedente) + ' = ' + formatarMoedaComEspaco(pedido.valorKmExtra)])
+  if (pedido.horasAtraso > 0) linhas.push(['Atraso', pedido.horasAtraso + ' h = ' + formatarMoedaComEspaco(pedido.valorAtraso)])
   if (Number(pedido.valorExtras) > 0) {
-    linhas.push(['Total dos extras', dinheiro(pedido.valorExtras)])
-    linhas.push(['Total geral', dinheiro(pedido.totalGeral)])
+    linhas.push(['Total dos extras', formatarMoedaComEspaco(pedido.valorExtras)])
+    linhas.push(['Total geral', formatarMoedaComEspaco(pedido.totalGeral)])
   }
   return linhas
 }
@@ -111,16 +111,16 @@ export function corpoDaPrevia(devolucaoReal, km, combustivel, kmRetirada) {
 export function linhasDaPrevia(previa) {
   const linhas = []
   if (temValor(previa.kmRodado)) linhas.push('Km rodado: ' + km(previa.kmRodado))
-  if (previa.kmExcedente > 0) linhas.push('Km excedente: ' + km(previa.kmExcedente) + ' = ' + dinheiro(previa.valorKmExtra))
-  if (previa.horasAtraso > 0) linhas.push('Atraso: ' + previa.horasAtraso + ' h = ' + dinheiro(previa.valorAtraso))
-  linhas.push(Number(previa.valorExtras) > 0 ? 'Total dos extras: ' + dinheiro(previa.valorExtras) : 'Sem extras')
+  if (previa.kmExcedente > 0) linhas.push('Km excedente: ' + km(previa.kmExcedente) + ' = ' + formatarMoedaComEspaco(previa.valorKmExtra))
+  if (previa.horasAtraso > 0) linhas.push('Atraso: ' + previa.horasAtraso + ' h = ' + formatarMoedaComEspaco(previa.valorAtraso))
+  linhas.push(Number(previa.valorExtras) > 0 ? 'Total dos extras: ' + formatarMoedaComEspaco(previa.valorExtras) : 'Sem extras')
   return linhas
 }
 
 // A segunda confirmação quando há extras; null sem extras (a devolução sai no primeiro toque)
 export function perguntaDosExtras(previa) {
   if (!previa || !(Number(previa.valorExtras) > 0)) return null
-  return 'Confirmar a devolução com ' + dinheiro(previa.valorExtras) + ' de extras?'
+  return 'Confirmar a devolução com ' + formatarMoedaComEspaco(previa.valorExtras) + ' de extras?'
 }
 
 // Os campos da caixa: na correção (só o dono), o que foi gravado; na devolução, vazios (a data vem de fora)

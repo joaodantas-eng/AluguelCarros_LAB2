@@ -1,7 +1,8 @@
 // Pagamento do pedido e comprovante (sem React, para testar). O site só registra a situação.
 import { rotuloDia } from './datas'
 import { linhasDoPedido } from './equipe'
-import { dinheiro, frasesDasRegras } from './regras'
+import { formatarMoedaComEspaco } from './dinheiro'
+import { frasesDasRegras } from './regras'
 
 // Pedido que já foi aprovado: é a partir daí que existe pagamento e comprovante
 const COM_PAGAMENTO = ['APROVADO', 'RETIRADO', 'DEVOLVIDO']
@@ -35,13 +36,13 @@ export function textoDoPagamento(pedido) {
 export function situacaoDosExtras(pedido) {
   if (!temExtras(pedido)) return null
   if (pedido.extrasPagos) return { texto: 'Extras pagos', icone: 'check', tom: 'ok' }
-  return { texto: 'Extras de ' + dinheiro(pedido.valorExtras) + ' a combinar', icone: 'dinheiro', tom: 'espera' }
+  return { texto: 'Extras de ' + formatarMoedaComEspaco(pedido.valorExtras) + ' a combinar', icone: 'dinheiro', tom: 'espera' }
 }
 
 // O botão da equipe para os extras, como acaoDePagamento; null sem extras
 export function acaoDosExtras(pedido) {
   if (!temExtras(pedido)) return null
-  const valor = dinheiro(pedido.valorExtras)
+  const valor = formatarMoedaComEspaco(pedido.valorExtras)
   if (pedido.extrasPagos) {
     return {
       pago: false,
@@ -63,7 +64,7 @@ export function acaoDosExtras(pedido) {
 // Título da caixa Pix: com o aluguel já pago e extras em aberto, a chave é para os extras
 export function tituloDoPix(pedido) {
   if (pedido.status === 'DEVOLVIDO' && temExtras(pedido) && !pedido.extrasPagos && estaPago(pedido)) {
-    return 'Pague os extras de ' + dinheiro(pedido.valorExtras) + ' pelo Pix'
+    return 'Pague os extras de ' + formatarMoedaComEspaco(pedido.valorExtras) + ' pelo Pix'
   }
   return 'Pague pelo Pix'
 }

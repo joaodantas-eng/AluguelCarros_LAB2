@@ -1,6 +1,6 @@
 // Textos da página do carro, da revisão do pedido e do pedido enviado (sem React, para testar).
 import { rotuloData } from './datas'
-import { formatarMoeda, formatarPreco } from './formatar'
+import { centavos, formatarMoeda, formatarPreco } from './dinheiro'
 
 // "2 diárias × R$ 219" ou "1 diária × R$ 129,50"
 export function contaDiarias(quantidade, valorDiaria) {
@@ -9,7 +9,6 @@ export function contaDiarias(quantidade, valorDiaria) {
 
 // O total sem o desconto e sem os adicionais (diárias × diária), em centavos para não somar errado
 export function subtotalDe(valorTotal, valorDesconto, valorAdicionais = 0) {
-  const centavos = (valor) => Math.round(Number(valor || 0) * 100)
   return (centavos(valorTotal) + centavos(valorDesconto) - centavos(valorAdicionais)) / 100
 }
 

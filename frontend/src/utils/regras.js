@@ -1,5 +1,6 @@
 // Regras claras do aluguel (combustível, km, franquia e atraso), sem React, para testar.
 // As frases são as mesmas de RegrasDoAluguel.frases() no back-end.
+import { formatarMoedaComEspaco } from './dinheiro'
 
 export const OPCOES_COMBUSTIVEL = [
   { codigo: 'MESMO_NIVEL', nome: 'Mesmo nível da retirada' },
@@ -14,13 +15,6 @@ const FRASE_COMBUSTIVEL = {
 
 const temValor = (valor) => valor !== null && valor !== undefined && valor !== ''
 
-// 2000 -> "R$ 2.000,00" (sempre com centavos, e com espaço comum, como no back-end e no contrato)
-export function dinheiro(valor) {
-  return Number(valor)
-    .toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-    .replace(/\s/g, ' ')
-}
-
 // Os itens da caixa "Regras do aluguel" ({ icone, texto }); uma regra sem valor não aparece
 export function itensDasRegras(regras) {
   if (!regras) return []
@@ -33,14 +27,14 @@ export function itensDasRegras(regras) {
   } else {
     itens.push({
       icone: 'local',
-      texto: 'Até ' + regras.kmLimiteDia + ' km por dia; acima disso, ' + dinheiro(regras.valorKmExcedente) + ' por km',
+      texto: 'Até ' + regras.kmLimiteDia + ' km por dia; acima disso, ' + formatarMoedaComEspaco(regras.valorKmExcedente) + ' por km',
     })
   }
   if (temValor(regras.franquiaSeguro)) {
-    itens.push({ icone: 'cadeado', texto: 'Franquia do seguro: ' + dinheiro(regras.franquiaSeguro) })
+    itens.push({ icone: 'cadeado', texto: 'Franquia do seguro: ' + formatarMoedaComEspaco(regras.franquiaSeguro) })
   }
   if (temValor(regras.taxaAtrasoHora)) {
-    itens.push({ icone: 'relogio', texto: 'Atraso: ' + dinheiro(regras.taxaAtrasoHora) + ' por hora' })
+    itens.push({ icone: 'relogio', texto: 'Atraso: ' + formatarMoedaComEspaco(regras.taxaAtrasoHora) + ' por hora' })
   }
   return itens
 }

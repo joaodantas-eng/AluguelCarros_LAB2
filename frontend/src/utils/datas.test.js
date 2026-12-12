@@ -1,5 +1,20 @@
 import { describe, expect, test } from 'vitest'
-import { datasSugeridas, diarias, lerDatas, msAteOProximoDia, paraParametro, rotuloData, rotuloDia } from './datas'
+import {
+  DIA_EM_MS,
+  MESES,
+  NOMES_DOS_MESES,
+  SEMANA,
+  datasSugeridas,
+  diaLocal,
+  diarias,
+  doisDigitos,
+  lerDatas,
+  msAteOProximoDia,
+  paraParametro,
+  rotuloData,
+  rotuloDia,
+  somarDias,
+} from './datas'
 
 // "Agora" fixo dos testes: terça, 24 nov 2026, 15:30 (hora de Brasília)
 const agora = new Date(2026, 10, 24, 15, 30)
@@ -82,5 +97,30 @@ describe('datas', () => {
     expect(diarias(inicio, depoisDe(49))).toBe(3)
     expect(diarias(inicio, depoisDe(2))).toBe(1)
     expect(diarias(inicio, depoisDe(24))).toBe(1)
+  })
+})
+
+describe('ajudantes de dia', () => {
+  test('dois dígitos, semana e meses', () => {
+    expect(doisDigitos(9)).toBe('09')
+    expect(doisDigitos(12)).toBe('12')
+    expect(SEMANA[2]).toBe('Ter')
+    expect(MESES[11]).toBe('dez')
+    expect(NOMES_DOS_MESES[2]).toBe('março')
+    expect(DIA_EM_MS).toBe(86_400_000)
+  })
+
+  test('o dia local vira AAAA-MM-DD na hora do computador', () => {
+    expect(diaLocal(new Date(2026, 11, 8, 23, 30))).toBe('2026-12-08')
+    expect(diaLocal(new Date(2027, 0, 3, 0, 5))).toBe('2027-01-03')
+    expect(diaLocal(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05')
+  })
+
+  test('soma e subtrai dias, virando o mês e o ano', () => {
+    expect(somarDias('2026-12-08', 7)).toBe('2026-12-15')
+    expect(somarDias('2026-12-28', 7)).toBe('2027-01-04')
+    expect(somarDias('2026-03-02', -7)).toBe('2026-02-23')
+    expect(somarDias('2026-12-31', 1)).toBe('2027-01-01')
+    expect(somarDias('2027-01-01', -1)).toBe('2026-12-31')
   })
 })
