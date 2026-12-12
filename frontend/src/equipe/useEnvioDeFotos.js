@@ -43,7 +43,10 @@ export function useEnvioDeFotos(enviar, { aoEnviar, aoMudarEnviando } = {}) {
         mudarEnvio(item.chave, { estado: 'ok' })
       } catch (e) {
         // Sessão vencida: a pessoa já está indo para a tela de entrada; as outras fotos não vão
-        if (ehSessaoVencida(e)) return
+        if (ehSessaoVencida(e)) {
+          marcarEnviando(false)
+          return
+        }
         mudarEnvio(item.chave, { estado: 'erro', mensagem: e.message })
       }
     }

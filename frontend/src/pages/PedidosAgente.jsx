@@ -267,8 +267,10 @@ function CaixaDevolver({ pedido, corrigindo = false, ocupado, aoConfirmar, aoVol
         setConfirmacao({ corpo, pergunta, linhas: linhasDaPrevia(dados) })
         return
       }
-    } catch {
-      // A devolução de verdade responde com o mesmo erro, mostrado no cartão
+    } catch (e) {
+      // Sessão vencida: a pessoa já está indo para a tela de entrada
+      if (ehSessaoVencida(e)) return
+      // Outro erro: a devolução de verdade responde com o mesmo erro, mostrado no cartão
     } finally {
       setConferindo(false)
     }
