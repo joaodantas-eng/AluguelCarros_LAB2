@@ -20,6 +20,11 @@ function devolverFoco(elemento) {
 function Folha({ aberta = true, titulo, aoFechar, fechavel = true, botaoFechar = false, className = '', children }) {
   const dialogo = useRef(null)
   const idTitulo = useId()
+  const deveFicarAberta = useRef(aberta)
+
+  useLayoutEffect(() => {
+    deveFicarAberta.current = aberta
+  })
 
   useLayoutEffect(() => {
     const elemento = dialogo.current
@@ -40,6 +45,16 @@ function Folha({ aberta = true, titulo, aoFechar, fechavel = true, botaoFechar =
       onCancel={(evento) => {
         evento.preventDefault()
         if (fechavel) aoFechar()
+      }}
+      // Sem poder fechar, o Esc é ignorado já no teclado (assim o navegador nem tenta fechar)
+      onKeyDown={(evento) => {
+        if (evento.key === 'Escape' && !fechavel) evento.preventDefault()
+      }}
+      // Dois Esc seguidos podem fazer o navegador fechar o <dialog> mesmo com o cancel recusado: se a folha ainda
+      // deve estar aberta (ex.: ação em andamento), abre de novo, sem mexer no foco de quem abriu
+      onClose={() => {
+        const elemento = dialogo.current
+        if (deveFicarAberta.current && elemento && elemento.isConnected && !elemento.open) elemento.showModal()
       }}
     >
       <div className="ac-folha-topo">

@@ -110,17 +110,37 @@ function Pedidos() {
   )
 
   // Foco depois de fechar uma caixa do cartão: { id, tipo } volta ao botão que abriu a caixa ("Voltar");
-  // { id } vai para o próprio cartão (a ação deu certo e o botão pode nem existir mais)
+  // { id } vai para o próprio cartão (a ação deu certo e o botão pode nem existir mais). Se, com a lista nova,
+  // o cartão sair da lista (ex.: aprovado no filtro "Em análise"), o foco vai para o aviso de sucesso ou,
+  // sem aviso, para o título da tela, em vez de cair no body.
   const cartoes = useRef(new Map())
   const focoPendente = useRef(null)
+  const avisoNaTela = useRef(null)
+  const tituloDaTela = useRef(null)
   useLayoutEffect(() => {
     const foco = focoPendente.current
     if (!foco) return
-    focoPendente.current = null
     const cartao = cartoes.current.get(foco.id)
-    if (!cartao) return
-    const botao = foco.tipo ? cartao.querySelector('[data-acao="' + foco.tipo + '"]') : null
-    ;(botao || cartao).focus()
+    if (foco.tipo) {
+      focoPendente.current = null
+      if (!cartao) return
+      const botao = cartao.querySelector('[data-acao="' + foco.tipo + '"]')
+      ;(botao || cartao).focus()
+      return
+    }
+    if (!cartao) {
+      focoPendente.current = null
+      const ativo = document.activeElement
+      if (!ativo || ativo === document.body || !ativo.isConnected) (avisoNaTela.current || tituloDaTela.current)?.focus()
+      return
+    }
+    if (!foco.focado) {
+      cartao.focus()
+      foco.focado = true
+    }
+    // Espera a lista nova chegar: só então se sabe se o cartão continua nela
+    if (carga.carregando) foco.esperouCarga = true
+    else if (foco.esperouCarga) focoPendente.current = null
   })
 
   // Depois de cada ação (e ao abrir a tela), os números do painel e do menu são buscados de novo
@@ -190,7 +210,9 @@ function Pedidos() {
   return (
     <main className="ac-equipe-pagina">
       <header className="ac-equipe-cabecalho">
-        <h1 className="ac-titulo">Pedidos</h1>
+        <h1 className="ac-titulo" ref={tituloDaTela} tabIndex={-1}>
+          Pedidos
+        </h1>
         <p className="ac-suave ac-texto-sm">Aprove ou reprove os pedidos novos e registre a retirada e a devolução dos carros.</p>
       </header>
 
@@ -263,6 +285,8 @@ function Pedidos() {
           titulo={aviso.titulo}
           role={aviso.tom === 'ok' ? 'status' : 'alert'}
           className="ac-equipe-aviso"
+          ref={avisoNaTela}
+          tabIndex={-1}
         >
           {aviso.texto}
         </Aviso>
@@ -329,17 +353,32 @@ function Pedidos() {
               {!aberta && (pagamento || pagamentoExtras || corrigivel) && (
                 <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
                   {pagamento && (
-                    <Botao variante="secundario" className="ac-botao-compacto" data-acao="pagamento" onClick={() => abrir('pagamento')}>
+                    <Botao
+                      variante="secundario"
+                      className="ac-botao-compacto"
+                      data-acao="pagamento"
+                      onClick={() => abrir('pagamento')}
+                    >
                       {pagamento.botao}
                     </Botao>
                   )}
                   {pagamentoExtras && (
-                    <Botao variante="secundario" className="ac-botao-compacto" data-acao="pagamento-extras" onClick={() => abrir('pagamento-extras')}>
+                    <Botao
+                      variante="secundario"
+                      className="ac-botao-compacto"
+                      data-acao="pagamento-extras"
+                      onClick={() => abrir('pagamento-extras')}
+                    >
                       {pagamentoExtras.botao}
                     </Botao>
                   )}
                   {corrigivel && (
-                    <Botao variante="secundario" className="ac-botao-compacto" data-acao="corrigir" onClick={() => abrir('corrigir')}>
+                    <Botao
+                      variante="secundario"
+                      className="ac-botao-compacto"
+                      data-acao="corrigir"
+                      onClick={() => abrir('corrigir')}
+                    >
                       Corrigir devolução
                     </Botao>
                   )}
@@ -349,7 +388,11 @@ function Pedidos() {
               {!aberta && acoes.length > 0 && (
                 <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
                   {acoes.includes('avaliar') && (
-                    <Botao className="ac-botao-compacto" data-acao="avaliar" onClick={() => abrir('avaliar')}>
+                    <Botao
+                      className="ac-botao-compacto"
+                      data-acao="avaliar"
+                      onClick={() => abrir('avaliar')}
+                    >
                       Avaliar
                     </Botao>
                   )}
@@ -358,18 +401,28 @@ function Pedidos() {
                       className="ac-botao-compacto"
                       disabled={faltaContrato}
                       aria-describedby={faltaContrato ? 'sem-contrato-' + pedido.id : undefined}
-                      data-acao="retirada" onClick={() => abrir('retirada')}
+                      data-acao="retirada"
+                      onClick={() => abrir('retirada')}
                     >
                       Marcar retirada
                     </Botao>
                   )}
                   {acoes.includes('cancelar') && (
-                    <Botao variante="perigo" className="ac-botao-compacto" data-acao="cancelar" onClick={() => abrir('cancelar')}>
+                    <Botao
+                      variante="perigo"
+                      className="ac-botao-compacto"
+                      data-acao="cancelar"
+                      onClick={() => abrir('cancelar')}
+                    >
                       Cancelar
                     </Botao>
                   )}
                   {acoes.includes('devolver') && (
-                    <Botao className="ac-botao-compacto" data-acao="devolver" onClick={() => abrir('devolver')}>
+                    <Botao
+                      className="ac-botao-compacto"
+                      data-acao="devolver"
+                      onClick={() => abrir('devolver')}
+                    >
                       Registrar devolução
                     </Botao>
                   )}
