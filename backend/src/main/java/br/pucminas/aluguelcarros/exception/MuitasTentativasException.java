@@ -8,4 +8,8 @@ public class MuitasTentativasException extends RuntimeException {
     public MuitasTentativasException() {
         super(MENSAGEM);
     }
+
+    public MuitasTentativasException(String mensagem) {
+        super(mensagem);
+    }
 }

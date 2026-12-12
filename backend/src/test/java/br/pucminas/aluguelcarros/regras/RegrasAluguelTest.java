@@ -255,6 +255,35 @@ class RegrasAluguelTest {
     }
 
     @Test
+    void noventaDiariasPassamENoventaEUmaNao() {
+        LocalDateTime retirada = dh(1, 9, 0);
+        assertThat(RegrasAluguel.quantidadeDiarias(retirada, retirada.plusDays(90))).isEqualTo(90);
+        assertThatThrownBy(() -> RegrasAluguel.quantidadeDiarias(retirada, retirada.plusDays(90).plusMinutes(1)))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("O aluguel pode ter no máximo 90 diárias. Para períodos maiores, fale com a locadora.");
+    }
+
+    @Test
+    void retiradaAteUmAnoAFrente() {
+        Clock clock = Clock.fixed(
+                LocalDateTime.of(2026, 12, 1, 12, 0).atZone(ZoneId.of("America/Sao_Paulo")).toInstant(),
+                ZoneId.of("America/Sao_Paulo"));
+        LocalDateTime agora = LocalDateTime.of(2026, 12, 1, 12, 0);
+        RegrasAluguel.validarRetiradaFutura(agora.plusDays(365), clock);
+        assertThatThrownBy(() -> RegrasAluguel.validarRetiradaFutura(agora.plusDays(366), clock))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A retirada pode ser marcada até 1 ano à frente.");
+    }
+
+    @Test
+    void valorAcimaDoLimiteDoBancoRecusa() {
+        RegrasAluguel.conferirLimiteDeValor(new BigDecimal("99999999.99"));
+        assertThatThrownBy(() -> RegrasAluguel.conferirLimiteDeValor(new BigDecimal("100000000.00")))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("O valor passou do limite que o sistema aceita. Confira as datas e os valores.");
+    }
+
+    @Test
     void mensagemFormatada() {
         assertThat(RegrasAluguel.mensagemOcupado(LocalDate.of(2026, 12, 17)))
                 .isEqualTo("Este carro não está livre nessas datas. Livre a partir de 17/12.");

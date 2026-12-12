@@ -29,6 +29,9 @@ import br.pucminas.aluguelcarros.seguranca.UsuarioLogado;
 @Service
 public class PedidoClienteService {
 
+    /** Quantos pedidos um cliente pode ter esperando resposta (EM_ANALISE) ao mesmo tempo. */
+    public static final int MAXIMO_EM_ANALISE = 3;
+
     private final PedidoRepository pedidos;
     private final ClienteRepository clientes;
     private final DisponibilidadeService disponibilidade;
@@ -52,6 +55,11 @@ public class PedidoClienteService {
         Cliente cliente = clienteLogado(clientes, usuario);
         if (cliente.getSituacao() == SituacaoCliente.BLOQUEADO) {
             throw new RegraNegocioException("Seu cadastro está bloqueado. Fale com a locadora pelo WhatsApp.");
+        }
+        // Só o pedido novo conta; alterar um que já está em análise não passa por aqui. O cliente é de uma só locadora
+        if (pedidos.countByClienteIdAndStatus(cliente.getId(), StatusPedido.EM_ANALISE) >= MAXIMO_EM_ANALISE) {
+            throw new RegraNegocioException("Você já tem " + MAXIMO_EM_ANALISE
+                    + " pedidos esperando resposta nesta locadora. Aguarde a resposta antes de fazer outro.");
         }
         Locadora locadora = cliente.getLocadora();
         if (locadora.getRegrasAluguel() != null && !Boolean.TRUE.equals(dados.aceitouRegras())) {

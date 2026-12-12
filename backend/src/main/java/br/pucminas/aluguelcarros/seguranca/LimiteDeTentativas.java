@@ -3,6 +3,8 @@ package br.pucminas.aluguelcarros.seguranca;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
@@ -33,6 +35,11 @@ public class LimiteDeTentativas {
     static final int MAXIMO_POR_IP = 20;
     static final Duration JANELA = Duration.ofMinutes(15);
 
+    static final int MAXIMO_CADASTROS_POR_IP = 5;
+    static final Duration JANELA_DE_CADASTRO = Duration.ofHours(1);
+    static final String MENSAGEM_DE_CADASTRO =
+            "Muitos cadastros feitos daqui em pouco tempo. Tente de novo daqui a uma hora.";
+
     // Tentativas contadas desde a primeira da janela, o limite da chave e até quando ela está bloqueada (null = não está)
     private record Contagem(int falhas, int maximo, Instant inicio, Instant bloqueadaAte) {
     }
@@ -43,6 +50,8 @@ public class LimiteDeTentativas {
     private final Clock relogio;
     private final Map<String, Contagem> contagens = new ConcurrentHashMap<>();
     private final AtomicReference<Instant> proximaLimpeza;
+    // Cadastros de cliente por IP: os instantes dos últimos cadastros (janela deslizante de 1 hora)
+    private final Map<String, Deque<Instant>> cadastrosPorIp = new ConcurrentHashMap<>();
 
     public LimiteDeTentativas(Clock relogio) {
         this.relogio = relogio;
@@ -85,9 +94,35 @@ public class LimiteDeTentativas {
         devolver(chaveDeIp(ip));
     }
 
+    /**
+     * Reserva um cadastro de cliente para o IP: no máximo 5 em qualquer intervalo de 1 hora (janela deslizante:
+     * o cadastro mais antigo sai da conta uma hora depois dele). Lança 429 se já são 5. Só o que passou das
+     * conferências do cadastro chega aqui, então um CPF digitado errado não gasta o limite.
+     */
+    public void reservarCadastro(String ip) {
+        Instant agora = relogio.instant();
+        limparVencidas(agora);
+        boolean[] aceito = { false };
+        cadastrosPorIp.compute(ip, (k, recentes) -> {
+            Deque<Instant> fila = recentes == null ? new ArrayDeque<>() : recentes;
+            while (!fila.isEmpty() && !agora.isBefore(fila.peekFirst().plus(JANELA_DE_CADASTRO))) {
+                fila.pollFirst();
+            }
+            if (fila.size() < MAXIMO_CADASTROS_POR_IP) {
+                fila.addLast(agora);
+                aceito[0] = true;
+            }
+            return fila;
+        });
+        if (!aceito[0]) {
+            throw new MuitasTentativasException(MENSAGEM_DE_CADASTRO);
+        }
+    }
+
     // Só para os testes (de outros pacotes também), que compartilham a mesma instância
     public void limpar() {
         contagens.clear();
+        cadastrosPorIp.clear();
     }
 
     // Soma uma tentativa de forma atômica; devolve false (sem somar) se a chave está bloqueada
@@ -126,6 +161,7 @@ public class LimiteDeTentativas {
             return;
         }
         contagens.values().removeIf(c -> vencida(c, agora));
+        cadastrosPorIp.values().removeIf(f -> f.isEmpty() || !agora.isBefore(f.peekLast().plus(JANELA_DE_CADASTRO)));
     }
 
     // Vencida: o bloqueio acabou, ou (sem bloqueio) a primeira tentativa já saiu da janela de 15 minutos

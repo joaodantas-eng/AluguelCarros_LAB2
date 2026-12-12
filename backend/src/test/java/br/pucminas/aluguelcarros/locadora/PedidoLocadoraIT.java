@@ -223,6 +223,23 @@ class PedidoLocadoraIT {
     }
 
     @Test
+    void extraDeAtrasoGigantescoDa400EmVezDe500() throws Exception {
+        Long id = pedidoComRegrasGravadas();
+        PedidoAluguel p = pedidos.findById(id).orElseThrow();
+        p.setTaxaAtrasoHora(new BigDecimal("99999999.99"));
+        pedidos.save(p);
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente))
+            .andExpect(status().isOk());
+        definirAgora(LocalDateTime.parse("2026-11-26T12:00"));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/devolucao"), tokenAtendente)
+                .content("{\"devolucaoReal\":\"2026-11-26T11:30\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value(
+                "O valor passou do limite que o sistema aceita. Confira as datas e os valores."));
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.RETIRADO);
+    }
+
+    @Test
     void kmDaDevolucaoMenorQueODaRetiradaDa400() throws Exception {
         Long id = pedidoComRegrasGravadas();
         mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/retirada"), tokenAtendente)

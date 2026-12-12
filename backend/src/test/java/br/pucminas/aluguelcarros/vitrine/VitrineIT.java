@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,8 @@ import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 import br.pucminas.aluguelcarros.midia.FotoAutomovel;
 import br.pucminas.aluguelcarros.midia.FotoAutomovelRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
+import br.pucminas.aluguelcarros.seguranca.LimiteDeTentativas;
+import br.pucminas.aluguelcarros.seguranca.RelogioDeTeste;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTesteConfig;
 
 @SpringBootTest
@@ -52,13 +55,22 @@ class VitrineIT {
     @Autowired PedidoRepository pedidos;
     @Autowired FotoAutomovelRepository fotos;
     @Autowired PasswordEncoder encoder;
+    @Autowired RelogioDeTeste relogio;
+    @Autowired LimiteDeTentativas limite;
 
     Locadora locadoraA;
     Locadora locadoraB;
     Automovel onix;
 
+    @AfterEach
+    void relogioNormal() {
+        relogio.voltarAoNormal();
+        limite.limpar();
+    }
+
     @BeforeEach
     void criarDados() {
+        limite.limpar();
         locadoraA = locadoras.save(locadora("Locadora A", "locadora-a", "11111111000111"));
         locadoraB = locadoras.save(locadora("Locadora B", "locadora-b", "22222222000122"));
         onix = automoveis.save(carro(locadoraA, 1, "Chevrolet", "Onix", Categoria.HATCH, "219.00", true, "AAA1A11"));
@@ -408,7 +420,7 @@ class VitrineIT {
     @Test
     void cadastroCriaClienteEJaEntraLogado() throws Exception {
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
-                .content(cadastro("Ana", "123.456.789-00", "(31) 98888-7777", "segredo123")))
+                .content(cadastro("Ana", "529.982.247-25", "(31) 98888-7777", "segredo123")))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.token").isNotEmpty())
             .andExpect(jsonPath("$.nome").value("Ana"))
@@ -419,22 +431,22 @@ class VitrineIT {
     @Test
     void cadastroComCpfFormatadoSalvaSoDigitos() throws Exception {
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
-                .content(cadastro("Ana", "123.456.789-00", "(31) 98888-7777", "segredo123")))
+                .content(cadastro("Ana", "529.982.247-25", "(31) 98888-7777", "segredo123")))
             .andExpect(status().isCreated());
 
-        Cliente salvo = clientes.findByLocadoraIdAndCpf(locadoraA.getId(), "12345678900").orElseThrow();
+        Cliente salvo = clientes.findByLocadoraIdAndCpf(locadoraA.getId(), "52998224725").orElseThrow();
         org.assertj.core.api.Assertions.assertThat(salvo.getCelular()).isEqualTo("31988887777");
         org.assertj.core.api.Assertions.assertThat(encoder.matches("segredo123", salvo.getSenha())).isTrue();
     }
 
     @Test
     void cadastroComCpfRepetidoNaMesmaLocadoraRecusa() throws Exception {
-        String corpo = cadastro("Ana", "12345678900", "31988887777", "segredo123");
+        String corpo = cadastro("Ana", "52998224725", "31988887777", "segredo123");
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON).content(corpo))
             .andExpect(status().isCreated());
 
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
-                .content(cadastro("Outra", "123.456.789-00", "31977776666", "segredo123")))
+                .content(cadastro("Outra", "529.982.247-25", "31977776666", "segredo123")))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("Já existe uma conta com este CPF"));
     }
@@ -442,7 +454,7 @@ class VitrineIT {
     @Test
     void senhaMuitoLongaRecusaSem500() throws Exception {
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
-                .content(cadastro("Ana", "12345678900", "31988887777", "a".repeat(80))))
+                .content(cadastro("Ana", "52998224725", "31988887777", "a".repeat(80))))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").exists());
     }
@@ -451,7 +463,7 @@ class VitrineIT {
     void celularForaDoTamanhoRecusa() throws Exception {
         for (String celular : new String[] {"3198888", "3198888777712"}) {
             mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
-                    .content(cadastro("Ana", "12345678900", celular, "segredo123")))
+                    .content(cadastro("Ana", "52998224725", celular, "segredo123")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value("Celular deve ter DDD e número (10 ou 11 dígitos)"));
         }
@@ -466,7 +478,7 @@ class VitrineIT {
 
     @Test
     void mesmoCpfEmOutraLocadoraPermite() throws Exception {
-        String corpo = cadastro("Ana", "12345678900", "31988887777", "segredo123");
+        String corpo = cadastro("Ana", "52998224725", "31988887777", "segredo123");
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON).content(corpo))
             .andExpect(status().isCreated());
         mvc.perform(post("/api/l/locadora-b/clientes").contentType(MediaType.APPLICATION_JSON).content(corpo))
@@ -476,7 +488,7 @@ class VitrineIT {
     @Test
     void senhaCurtaRecusa() throws Exception {
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
-                .content(cadastro("Ana", "12345678900", "31988887777", "12345")))
+                .content(cadastro("Ana", "52998224725", "31988887777", "12345")))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value("A senha precisa ter pelo menos 6 caracteres"));
     }
@@ -484,12 +496,16 @@ class VitrineIT {
     @Test
     void cadastroSemCelularOuComCpfInvalidoRecusa() throws Exception {
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
-                .content(cadastro("Ana", "12345678900", "", "segredo123")))
+                .content(cadastro("Ana", "52998224725", "", "segredo123")))
             .andExpect(status().isBadRequest());
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
                 .content(cadastro("Ana", "123", "31988887777", "segredo123")))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.mensagem").value("CPF inválido"));
+            .andExpect(jsonPath("$.mensagem").value("Confira o CPF: os números não formam um CPF válido."));
+        mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                .content(cadastro("Ana", "52998224724", "31988887777", "segredo123")))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Confira o CPF: os números não formam um CPF válido."));
     }
 
     @Test
@@ -498,8 +514,38 @@ class VitrineIT {
         locadoras.saveAndFlush(locadoraB);
 
         mvc.perform(post("/api/l/locadora-b/clientes").contentType(MediaType.APPLICATION_JSON)
-                .content(cadastro("Ana", "12345678900", "31988887777", "segredo123")))
+                .content(cadastro("Ana", "52998224725", "31988887777", "segredo123")))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void sextoCadastroDoMesmoIpEmUmaHoraRecebe429() throws Exception {
+        String[] cpfs = {"52998224725", "11144477735", "39053344705", "12345678909", "10000000108", "20000000299"};
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                    .content(cadastro("Ana " + i, cpfs[i], "31988887777", "segredo123")))
+                .andExpect(status().isCreated());
+        }
+        mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                .content(cadastro("Ana 5", cpfs[5], "31988887777", "segredo123")))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(jsonPath("$.mensagem").value(
+                "Muitos cadastros feitos daqui em pouco tempo. Tente de novo daqui a uma hora."));
+
+        // A janela é deslizante: passada uma hora, o IP cadastra de novo
+        relogio.deslocar(java.time.Duration.ofMinutes(61));
+        mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                .content(cadastro("Ana 5", cpfs[5], "31988887777", "segredo123")))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void cadastroComCpfInvalidoNaoGastaOLimiteDoIp() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
+                    .content(cadastro("Ana", "52998224724", "31988887777", "segredo123")))
+                .andExpect(status().isBadRequest());
+        }
     }
 
     private void pedido(Automovel automovel, StatusPedido status, String retirada, String devolucao) {

@@ -30,6 +30,7 @@ import br.pucminas.aluguelcarros.model.SituacaoMulta;
 import br.pucminas.aluguelcarros.model.SituacaoPagamento;
 import br.pucminas.aluguelcarros.model.StatusPedido;
 import br.pucminas.aluguelcarros.regras.Extras;
+import br.pucminas.aluguelcarros.regras.RegrasAluguel;
 import br.pucminas.aluguelcarros.regras.RegrasDoAluguel;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
 import br.pucminas.aluguelcarros.repository.MultaRepository;
@@ -214,8 +215,10 @@ public class PedidoLocadoraService {
             throw new RegraNegocioException("O km da devolução não pode ser menor que o da retirada");
         }
         // Extras sempre com as regras gravadas no pedido, nunca as atuais da locadora
-        return Extras.calcular(RegrasDoAluguel.doPedido(pedido), pedido.getQuantidadeDiarias(),
+        Extras extras = Extras.calcular(RegrasDoAluguel.doPedido(pedido), pedido.getQuantidadeDiarias(),
                 pedido.getKmRetirada(), dados.km(), pedido.getDevolucao(), real);
+        RegrasAluguel.conferirLimiteDeValor(extras.valorKmExtra(), extras.valorAtraso(), extras.valorExtras());
+        return extras;
     }
 
     // Marca ou desmarca o pagamento dos extras da devolução, separado do pagamento do aluguel

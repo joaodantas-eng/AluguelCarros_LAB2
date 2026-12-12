@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.pucminas.aluguelcarros.dto.TokenResponse;
 import br.pucminas.aluguelcarros.model.Cambio;
 import br.pucminas.aluguelcarros.model.Categoria;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 /** Vitrine pública de cada locadora (sem login), identificada pelo slug. */
@@ -62,7 +63,8 @@ public class VitrineController {
 
     @PostMapping("/clientes")
     @ResponseStatus(HttpStatus.CREATED)
-    public TokenResponse cadastrar(@PathVariable String slug, @Valid @RequestBody CadastroClienteRequest dados) {
-        return service.cadastrar(slug, dados);
+    public TokenResponse cadastrar(@PathVariable String slug, @Valid @RequestBody CadastroClienteRequest dados,
+            HttpServletRequest requisicao) {
+        return service.cadastrar(slug, dados, requisicao.getRemoteAddr());
     }
 }

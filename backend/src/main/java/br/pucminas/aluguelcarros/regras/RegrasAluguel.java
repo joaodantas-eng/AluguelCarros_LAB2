@@ -20,6 +20,12 @@ public final class RegrasAluguel {
 
     private static final DateTimeFormatter DIA_MES = DateTimeFormatter.ofPattern("dd/MM", Locale.forLanguageTag("pt-BR"));
 
+    // Limites contra abuso e contra valores que o banco não guarda
+    public static final int MAXIMO_DE_DIARIAS = 90;
+    public static final int ANTECEDENCIA_MAXIMA_DIAS = 365;
+    // O maior valor que cabe nas colunas de dinheiro (10 dígitos, 2 casas)
+    public static final BigDecimal VALOR_MAXIMO = new BigDecimal("99999999.99");
+
     private RegrasAluguel() {
     }
 
@@ -31,7 +37,22 @@ public final class RegrasAluguel {
         Duration duracao = Duration.between(retirada, devolucao);
         long dias = duracao.toDays();
         boolean sobra = !duracao.equals(Duration.ofDays(dias));
-        return (int) (sobra ? dias + 1 : dias);
+        long diarias = sobra ? dias + 1 : dias;
+        if (diarias > MAXIMO_DE_DIARIAS) {
+            throw new RegraNegocioException("O aluguel pode ter no máximo " + MAXIMO_DE_DIARIAS
+                    + " diárias. Para períodos maiores, fale com a locadora.");
+        }
+        return (int) diarias;
+    }
+
+    /** Valor acima do que o banco guarda (R$ 99.999.999,99) vira 400, não 500. */
+    public static void conferirLimiteDeValor(BigDecimal... valores) {
+        for (BigDecimal valor : valores) {
+            if (valor != null && valor.compareTo(VALOR_MAXIMO) > 0) {
+                throw new RegraNegocioException(
+                        "O valor passou do limite que o sistema aceita. Confira as datas e os valores.");
+            }
+        }
     }
 
     // A partir de quantas diárias vale cada desconto por período
@@ -132,8 +153,12 @@ public final class RegrasAluguel {
     }
 
     public static void validarRetiradaFutura(LocalDateTime retirada, Clock clock) {
-        if (retirada.isBefore(LocalDateTime.now(clock))) {
+        LocalDateTime agora = LocalDateTime.now(clock);
+        if (retirada.isBefore(agora)) {
             throw new RegraNegocioException("A retirada não pode ser no passado");
+        }
+        if (retirada.isAfter(agora.plusDays(ANTECEDENCIA_MAXIMA_DIAS))) {
+            throw new RegraNegocioException("A retirada pode ser marcada até 1 ano à frente.");
         }
     }
 

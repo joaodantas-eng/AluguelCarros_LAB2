@@ -46,6 +46,7 @@ import br.pucminas.aluguelcarros.repository.BloqueioRepository;
 import br.pucminas.aluguelcarros.repository.ClienteRepository;
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
+import br.pucminas.aluguelcarros.seguranca.LimiteDeTentativas;
 import br.pucminas.aluguelcarros.seguranca.TokenService;
 
 /** Consultas públicas da vitrine (sem login) e cadastro do cliente. */
@@ -69,10 +70,11 @@ public class VitrineService {
     private final MidiaService midia;
     private final BloqueioRepository bloqueios;
     private final AdicionalRepository adicionais;
+    private final LimiteDeTentativas limite;
 
     public VitrineService(LocadoraRepository locadoras, AutomovelRepository automoveis, PedidoRepository pedidos,
             ClienteRepository clientes, PasswordEncoder encoder, TokenService tokens, Clock relogio,
-            MidiaService midia, BloqueioRepository bloqueios, AdicionalRepository adicionais) {
+            MidiaService midia, BloqueioRepository bloqueios, AdicionalRepository adicionais, LimiteDeTentativas limite) {
         this.locadoras = locadoras;
         this.automoveis = automoveis;
         this.pedidos = pedidos;
@@ -83,6 +85,7 @@ public class VitrineService {
         this.midia = midia;
         this.bloqueios = bloqueios;
         this.adicionais = adicionais;
+        this.limite = limite;
     }
 
     @Transactional(readOnly = true)
@@ -202,9 +205,9 @@ public class VitrineService {
     }
 
     @Transactional
-    public TokenResponse cadastrar(String slug, CadastroClienteRequest dados) {
+    public TokenResponse cadastrar(String slug, CadastroClienteRequest dados, String ip) {
         Locadora locadora = locadoraAtiva(slug);
-        String cpf = Cpf.normalizar(dados.cpf());
+        String cpf = Cpf.exigirValido(dados.cpf());
         String celular = dados.celular().replaceAll("\\D", "");
         if (celular.isEmpty()) {
             throw new RegraNegocioException("Informe o celular");
@@ -213,6 +216,8 @@ public class VitrineService {
             throw new RegraNegocioException("Celular deve ter DDD e número (10 ou 11 dígitos)");
         }
         Senha.conferirNova(dados.senha());
+        // Depois das conferências: um dado digitado errado não gasta o limite de 5 cadastros por hora do IP
+        limite.reservarCadastro(ip);
         if (clientes.existsByLocadoraIdAndCpf(locadora.getId(), cpf)) {
             throw new RegraNegocioException(CPF_REPETIDO);
         }

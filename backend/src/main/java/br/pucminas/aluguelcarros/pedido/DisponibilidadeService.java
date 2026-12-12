@@ -108,6 +108,8 @@ public class DisponibilidadeService {
                 automovel.getLocadora().getDescontoSemanaPct(), automovel.getLocadora().getDescontoMesPct(),
                 manter ? pedido.getAdicionais().stream().map(PedidoAdicional::comoItem).toList()
                         : lista.stream().map(Adicional::comoItem).toList());
+        RegrasAluguel.conferirLimiteDeValor(preco.subtotal(), preco.valorDesconto(), preco.valorAdicionais(),
+                preco.total());
         pedido.setValorTotal(preco.total());
         pedido.setDescontoPct(preco.descontoPct());
         pedido.setValorDesconto(preco.valorDesconto());
