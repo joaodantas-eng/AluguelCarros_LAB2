@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { buscarPerfil, cadastrarCliente, criarPedido, detalheAutomovel, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
@@ -102,11 +102,8 @@ function RevisarPedido({ sessao, setSessao }) {
     guardar(chaveRascunho, rascunhoParaGuardar({ dados, escolhidos, aceitou }))
   }, [chaveRascunho, dados, escolhidos, aceitou])
 
-  // A cada redesenho (o motivo muda de tamanho) e quando a doca muda de tamanho (girar a tela, fonte maior)
-  useLayoutEffect(() => {
-    const doca = portaChaves ? portaChaves.closest('.ac-doca') : null
-    if (doca && doca.offsetHeight !== alturaDoca) setAlturaDoca(doca.offsetHeight)
-  })
+  // Mede a doca ao aparecer e sempre que muda de tamanho (o motivo cresce, girar a tela, fonte maior):
+  // o ResizeObserver avisa já na primeira observação
   useEffect(() => {
     const doca = portaChaves ? portaChaves.closest('.ac-doca') : null
     if (!doca || typeof ResizeObserver === 'undefined') return undefined
