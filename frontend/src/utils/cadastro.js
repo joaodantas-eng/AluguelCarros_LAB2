@@ -13,9 +13,15 @@ export function corpoDoCadastro(dados) {
 export function errosDoCadastro(dados) {
   const erros = {}
   if (soDigitos(dados.cpf).length !== 11) erros.cpf = 'O CPF tem 11 números.'
-  const celular = soDigitos(dados.celular).length
-  if (celular !== 10 && celular !== 11) erros.celular = 'Digite o DDD e o número (10 ou 11 números).'
+  const celular = erroDoCelular(dados.celular)
+  if (celular) erros.celular = celular
   return erros
+}
+
+// O celular precisa do DDD e do número: 10 ou 11 dígitos (null quando está certo). Usado também no Perfil.
+export function erroDoCelular(celular) {
+  const digitos = soDigitos(celular).length
+  return digitos === 10 || digitos === 11 ? null : 'Digite o DDD e o número (10 ou 11 números).'
 }
 
 // Em qual campo a mensagem de erro da API aparece (null quando não é de um campo só)

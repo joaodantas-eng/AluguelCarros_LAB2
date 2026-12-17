@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { campoDoErro, corpoDoCadastro, errosDoCadastro } from './cadastro'
+import { campoDoErro, corpoDoCadastro, erroDoCelular, errosDoCadastro } from './cadastro'
 
 describe('corpoDoCadastro', () => {
   it('manda CPF e celular só com os dígitos', () => {
@@ -38,5 +38,14 @@ describe('campoDoErro', () => {
   it('mensagem que não é de um campo fica sem campo', () => {
     expect(campoDoErro('Muitos cadastros feitos daqui em pouco tempo. Tente de novo daqui a uma hora.')).toBe(null)
     expect(campoDoErro(undefined)).toBe(null)
+  })
+})
+
+describe('erroDoCelular', () => {
+  it('aceita 10 ou 11 dígitos e recusa o resto', () => {
+    expect(erroDoCelular('(31) 98765-4321')).toBe(null)
+    expect(erroDoCelular('(31) 3333-4444')).toBe(null)
+    expect(erroDoCelular('(31) 9876')).toBe('Digite o DDD e o número (10 ou 11 números).')
+    expect(erroDoCelular('')).toBe('Digite o DDD e o número (10 ou 11 números).')
   })
 })

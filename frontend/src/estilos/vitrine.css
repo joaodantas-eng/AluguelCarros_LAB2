@@ -539,9 +539,10 @@ a.ac-lista-item:hover {
 }
 
 /* ===================== REVISAR PEDIDO ===================== */
-/* A doca aqui é mais alta (o motivo em cima do botão "Enviar pedido"): o fim do formulário não fica atrás dela */
+/* A doca aqui é mais alta (o motivo em cima do botão "Enviar pedido"): a tela mede a altura dela
+   (--altura-doca) e o fim do formulário fica acima, com folga; sem a medida, um valor que cobre 3 linhas de motivo */
 .ac-revisar.ac-com-doca {
-  padding-bottom: 250px;
+  padding-bottom: calc(var(--altura-doca, 260px) + 16px);
 }
 
 .ac-revisar .ac-chaveiro {

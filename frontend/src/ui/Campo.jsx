@@ -1,4 +1,5 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { aplicarMascara } from '../utils/mascaras'
 import Icone from './Icone'
 
 // Campo com rótulo em cima e dica (ou erro) embaixo; o erro fica ligado ao controle (aria-describedby).
@@ -75,6 +76,43 @@ export function CampoSenha(props) {
       }
     />
   )
+}
+
+// Campo com máscara (CPF, celular): a pontuação entra enquanto a pessoa digita, colar funciona, e o cursor fica no
+// lugar ao corrigir no meio. mascarar: a função pura (utils/mascaras). aoMudar(textoMascarado).
+export function CampoMascarado({ mascarar, value, aoMudar, ref, ...props }) {
+  const elemento = useRef(null)
+  const cursor = useRef(null)
+
+  // Depois de redesenhar com o texto novo, põe o cursor onde a máscara mandou
+  useLayoutEffect(() => {
+    const campo = elemento.current
+    if (cursor.current === null || !campo || document.activeElement !== campo) return
+    campo.setSelectionRange(cursor.current, cursor.current)
+    cursor.current = null
+  })
+
+  function guardar(campo) {
+    elemento.current = campo
+    if (typeof ref === 'function') ref(campo)
+    else if (ref) ref.current = campo
+  }
+
+  function mudar(evento) {
+    const campo = evento.target
+    const resultado = aplicarMascara(value, campo.value, campo.selectionStart ?? campo.value.length, mascarar)
+    cursor.current = resultado.cursor
+    if (resultado.texto === value) {
+      // Nada mudou (ex.: uma letra): o React volta o texto e não redesenha; o cursor volta aqui mesmo
+      campo.value = value
+      campo.setSelectionRange(resultado.cursor, resultado.cursor)
+      cursor.current = null
+      return
+    }
+    aoMudar(resultado.texto)
+  }
+
+  return <Campo {...props} ref={guardar} value={value} onChange={mudar} />
 }
 
 // Busca com lupa (52px). rotulo vira o aria-label do campo.

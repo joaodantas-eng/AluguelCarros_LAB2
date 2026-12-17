@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { buscarPerfil, cadastrarCliente, criarPedido, detalheAutomovel, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
@@ -76,6 +76,10 @@ function RevisarPedido({ sessao, setSessao }) {
   const idFormulario = useId()
   const idMotivo = useId()
   const { dados } = cadastro
+  // Altura da doca (barra de envio + abas), medida: o fim do formulário nunca fica atrás dela, mesmo com o motivo
+  // em várias linhas numa tela estreita
+  const [portaChaves, setPortaChaves] = useState(null)
+  const [alturaDoca, setAlturaDoca] = useState(null)
 
   const textoRetirada = paraParametro(retirada)
   const textoDevolucao = paraParametro(devolucao)
@@ -97,6 +101,19 @@ function RevisarPedido({ sessao, setSessao }) {
   useEffect(() => {
     guardar(chaveRascunho, rascunhoParaGuardar({ dados, escolhidos, aceitou }))
   }, [chaveRascunho, dados, escolhidos, aceitou])
+
+  // A cada redesenho (o motivo muda de tamanho) e quando a doca muda de tamanho (girar a tela, fonte maior)
+  useLayoutEffect(() => {
+    const doca = portaChaves ? portaChaves.closest('.ac-doca') : null
+    if (doca && doca.offsetHeight !== alturaDoca) setAlturaDoca(doca.offsetHeight)
+  })
+  useEffect(() => {
+    const doca = portaChaves ? portaChaves.closest('.ac-doca') : null
+    if (!doca || typeof ResizeObserver === 'undefined') return undefined
+    const observador = new ResizeObserver(() => setAlturaDoca(doca.offsetHeight))
+    observador.observe(doca)
+    return () => observador.disconnect()
+  }, [portaChaves])
 
   // Erro que não é de um campo aparece no fim do formulário: a tela vai até ele
   useEffect(() => {
@@ -223,7 +240,11 @@ function RevisarPedido({ sessao, setSessao }) {
   }
 
   return (
-    <main className="ac-com-doca ac-revisar" aria-busy={!conferido}>
+    <main
+      className="ac-com-doca ac-revisar"
+      aria-busy={!conferido}
+      style={alturaDoca ? { '--altura-doca': alturaDoca + 'px' } : undefined}
+    >
       <div className="ac-coluna">
         {barra}
 
@@ -356,7 +377,7 @@ function RevisarPedido({ sessao, setSessao }) {
       </div>
 
       <NaDoca>
-        <div className="ac-porta-chaves ac-porta-chaves-envio">
+        <div className="ac-porta-chaves ac-porta-chaves-envio" ref={setPortaChaves}>
           <p className="ac-porta-chaves-texto" id={idMotivo} aria-live="polite">
             {motivo || 'Você não paga nada agora.'}
           </p>
@@ -383,4 +404,11 @@ function RevisarPedido({ sessao, setSessao }) {
   )
 }
 
-export default RevisarPedido
+// Um formulário por locadora e carro: trocar de carro (ou de locadora) na mesma rota monta a revisão de novo,
+// lendo o rascunho certo
+function RevisarPedidoDoCarro(props) {
+  const { slug, id } = useParams()
+  return <RevisarPedido key={slug + '|' + id} {...props} />
+}
+
+export default RevisarPedidoDoCarro

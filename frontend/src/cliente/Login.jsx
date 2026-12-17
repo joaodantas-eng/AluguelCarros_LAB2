@@ -6,7 +6,7 @@ import { useLocadora } from '../vitrine/contexto'
 import { useVoltar } from '../vitrine/navegacao'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
-import Campo, { CampoSenha } from '../ui/Campo'
+import { CampoMascarado, CampoSenha } from '../ui/Campo'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { mascararCpf, soDigitos } from '../utils/mascaras'
 import { destinoDepoisDoLogin } from '../utils/volta'
@@ -59,14 +59,14 @@ function Login({ sessao, setSessao }) {
             </Aviso>
           )}
 
-          <Campo
+          <CampoMascarado
             rotulo="CPF"
             inputMode="numeric"
             autoComplete="username"
             placeholder="000.000.000-00"
-            maxLength={14}
+            mascarar={mascararCpf}
             value={cpf}
-            onChange={(e) => setCpf(mascararCpf(e.target.value))}
+            aoMudar={setCpf}
             required
           />
           <CampoSenha

@@ -4,10 +4,11 @@ import { atualizarPerfil, buscarPerfil, excluirConta, sair, sessaoSalva, ehSessa
 import { useDatasDaVitrine, useLocadora } from '../vitrine/contexto'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
-import Campo, { CampoSenha } from '../ui/Campo'
+import Campo, { CampoMascarado, CampoSenha } from '../ui/Campo'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { situacaoDoCadastro } from '../utils/aluguel'
+import { erroDoCelular } from '../utils/cadastro'
 import { corpoDaTrocaDeSenha, corpoDosDados, pedeSenhaAtual } from '../utils/perfil'
 import { formatarCpf } from '../utils/formatar'
 import { mascararCelular } from '../utils/mascaras'
@@ -33,6 +34,8 @@ function Perfil({ setSessao }) {
   const [aviso, setAviso] = useState(null) // { tom, titulo, texto }
   const [ocupado, setOcupado] = useState(null) // 'dados' | 'senha' | 'conta' enquanto espera a API
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
+  const [erroCelular, setErroCelular] = useState(null)
+  const campoCelular = useRef(null)
   const saiu = useRef(false)
 
   // Ao sair ou excluir a conta, a sessão só sai do estado do App depois que a tela já mudou para a
@@ -68,6 +71,15 @@ function Perfil({ setSessao }) {
   async function salvar(evento, { trocandoSenha }) {
     evento.preventDefault()
     setAviso(null)
+    // O celular passa pela mesma conferência do cadastro; o erro fica no campo
+    if (!trocandoSenha) {
+      const erro = erroDoCelular(celular)
+      setErroCelular(erro)
+      if (erro) {
+        campoCelular.current?.focus()
+        return
+      }
+    }
     setOcupado(trocandoSenha ? 'senha' : 'dados')
     try {
       // "Trocar senha" manda só a senha (nome e celular vão como estão salvos, sem o que foi editado e não salvo)
@@ -176,14 +188,19 @@ function Perfil({ setSessao }) {
                   disabled
                   readOnly
                 />
-                <Campo
+                <CampoMascarado
+                  ref={campoCelular}
                   rotulo="Celular (WhatsApp)"
                   type="tel"
                   inputMode="numeric"
                   autoComplete="tel-national"
-                  maxLength={15}
+                  mascarar={mascararCelular}
                   value={celular}
-                  onChange={(e) => setCelular(mascararCelular(e.target.value))}
+                  aoMudar={(texto) => {
+                    setCelular(texto)
+                    setErroCelular(null)
+                  }}
+                  erro={erroCelular}
                   required
                 />
                 <Botao type="submit" bloco disabled={ocupado !== null}>

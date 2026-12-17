@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import Campo, { CampoSenha } from '../ui/Campo'
+import Campo, { CampoMascarado, CampoSenha } from '../ui/Campo'
 import { mascararCelular, mascararCpf } from '../utils/mascaras'
 import { ocultarCpf } from '../utils/pedido'
 
@@ -25,8 +25,12 @@ export function CamposDeCadastro({ dados, aoMudar, desabilitado, erros = {}, ten
     if (primeiro) campos.current[primeiro]?.focus()
   }, [tentativa])
 
-  function mudar(campo, mascarar = (valor) => valor) {
-    return (evento) => aoMudar({ ...dados, [campo]: mascarar(evento.target.value) }, campo)
+  function mudar(campo) {
+    return (evento) => aoMudar({ ...dados, [campo]: evento.target.value }, campo)
+  }
+
+  function mudarMascarado(campo) {
+    return (texto) => aoMudar({ ...dados, [campo]: texto }, campo)
   }
 
   function guardar(campo) {
@@ -48,28 +52,28 @@ export function CamposDeCadastro({ dados, aoMudar, desabilitado, erros = {}, ten
         erro={erros.nome}
         required
       />
-      <Campo
+      <CampoMascarado
         ref={guardar('cpf')}
         rotulo="CPF"
         inputMode="numeric"
         placeholder="000.000.000-00"
-        maxLength={14}
+        mascarar={mascararCpf}
         value={dados.cpf}
-        onChange={mudar('cpf', mascararCpf)}
+        aoMudar={mudarMascarado('cpf')}
         erro={erros.cpf}
         required
       />
-      <Campo
+      <CampoMascarado
         ref={guardar('celular')}
         rotulo="Celular (WhatsApp)"
         type="tel"
         inputMode="numeric"
         autoComplete="tel-national"
         placeholder="(31) 90000-0000"
-        maxLength={15}
         dica="A locadora avisa por aqui quando o pedido for aprovado."
+        mascarar={mascararCelular}
         value={dados.celular}
-        onChange={mudar('celular', mascararCelular)}
+        aoMudar={mudarMascarado('celular')}
         erro={erros.celular}
         required
       />
