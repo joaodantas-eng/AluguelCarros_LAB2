@@ -4,6 +4,7 @@ import { detalheAutomovel } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import { BotaoData } from '../ui/Campo'
+import { EsqueletoCarro } from '../ui/Esqueleto'
 import Icone from '../ui/Icone'
 import { rotuloDoAdicional } from '../utils/adicionais'
 import { categoriaPorCodigo } from '../utils/categorias'
@@ -12,10 +13,12 @@ import { formatarPreco } from '../utils/dinheiro'
 import { enderecoNoMapa } from '../utils/galeria'
 import { documentosDoCarro, textoDisponibilidade } from '../utils/pedido'
 import { enderecoVitrine } from '../utils/vitrine'
+import AvisoDatasPassadas from './AvisoDatasPassadas'
 import CaixaRegras from './CaixaRegras'
 import { useDatasDaVitrine, useLocadora } from './contexto'
 import GaleriaFotos from './GaleriaFotos'
 import { NaDoca } from './LayoutVitrine'
+import { useVoltar } from './navegacao'
 import SeletorDatas from './SeletorDatas'
 
 // Especificações em cartões: lugares, câmbio, malas e ar-condicionado (quando tem)
@@ -33,7 +36,8 @@ function especificacoes(carro) {
 function PaginaCarro() {
   const { slug, id } = useParams()
   const navigate = useNavigate()
-  const { retirada, devolucao, mudarDatas } = useDatasDaVitrine()
+  const voltar = useVoltar()
+  const { retirada, devolucao, passaram, mudarDatas } = useDatasDaVitrine()
   const { locadora } = useLocadora()
   const [seletorAberto, setSeletorAberto] = useState(false)
   const [carga, setCarga] = useState({ chave: null, carro: null, erro: null })
@@ -75,7 +79,16 @@ function PaginaCarro() {
   }
 
   if (!carro) {
-    return <main className="ac-com-doca" aria-busy="true" />
+    return (
+      <main className="ac-com-doca" aria-busy="true">
+        <div className="ac-coluna">
+          <p className="ac-so-leitor" role="status">
+            Carregando o carro…
+          </p>
+          <EsqueletoCarro />
+        </div>
+      </main>
+    )
   }
 
   const nome = carro.marca + ' ' + carro.modelo
@@ -95,7 +108,7 @@ function PaginaCarro() {
           key={carro.id}
           carro={carro}
           aoVoltar={() =>
-            navigate(enderecoVitrine(base + '/carros', retirada, devolucao, { categoria: carro.categoria }))
+            voltar(enderecoVitrine(base + '/carros', retirada, devolucao, { categoria: carro.categoria }))
           }
         />
 
@@ -121,6 +134,7 @@ function PaginaCarro() {
           </ul>
 
           <h2 className="ac-bloco">Quando você vai usar?</h2>
+          {passaram && <AvisoDatasPassadas className="ac-aviso-datas-carro" aoEscolher={() => setSeletorAberto(true)} />}
           <div className="ac-datas">
             <BotaoData rotulo="Retirada" valor={rotuloData(retirada)} onClick={() => setSeletorAberto(true)} />
             <BotaoData rotulo="Devolução" valor={rotuloData(devolucao)} onClick={() => setSeletorAberto(true)} />
@@ -223,12 +237,20 @@ function PaginaCarro() {
             <b>{formatarPreco(carro.valorTotal)}</b>
             <span>total · {quantidade + (quantidade === 1 ? ' diária' : ' diárias')}</span>
           </div>
-          <Botao
-            disabled={!livre}
-            onClick={() => navigate(enderecoVitrine(base + '/pedir/' + carro.id, retirada, devolucao))}
-          >
-            {livre ? 'Quero este carro' : 'Escolha outras datas'}
-          </Botao>
+          {livre ? (
+            // O carro já carregado vai junto: a revisão aparece na hora e só confere os valores
+            <Botao
+              onClick={() =>
+                navigate(enderecoVitrine(base + '/pedir/' + carro.id, retirada, devolucao), {
+                  state: { carro, chave: carga.chave },
+                })
+              }
+            >
+              Quero este carro
+            </Botao>
+          ) : (
+            <Botao onClick={() => setSeletorAberto(true)}>Mudar datas</Botao>
+          )}
         </div>
       </NaDoca>
 

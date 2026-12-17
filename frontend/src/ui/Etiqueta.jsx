@@ -13,9 +13,9 @@ function semMovimento() {
 // Etiqueta de chaveiro: a assinatura do design. Uma categoria (ou "Ver todos") a ser escolhida.
 // categoria: 'HATCH' | 'SEDA' | 'SUV'; sem categoria é a etiqueta neutra em tinta ("Ver todos").
 // canto: texto do canto ("12 livres"); desde: menor diária, em reais.
-// selecionada vai em aria-pressed. Ao tocar, a etiqueta balança
-// (sem balanço com prefers-reduced-motion).
-function Etiqueta({ categoria, nome, frase, canto, desde, selecionada = false, onClick, className = '', ...props }) {
+// selecionada vai em aria-pressed (sem ela, a etiqueta é só um botão que abre algo, sem aria-pressed).
+// Ao tocar, a etiqueta balança (sem balanço com prefers-reduced-motion).
+function Etiqueta({ categoria, nome, frase, canto, desde, selecionada, onClick, className = '', ...props }) {
   const [balancando, setBalancando] = useState(false)
 
   function tocar(evento) {

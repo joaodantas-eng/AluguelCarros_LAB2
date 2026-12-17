@@ -4,6 +4,7 @@ import { buscarPerfil, cadastrarCliente, criarPedido, detalheAutomovel, ehSessao
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import { CaixaMarcar } from '../ui/Campo'
+import { EsqueletoChaveiro } from '../ui/Esqueleto'
 import { Chaveiro } from '../ui/Etiqueta'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
@@ -17,6 +18,7 @@ import { enderecoVitrine } from '../utils/vitrine'
 import CaixaRegras from './CaixaRegras'
 import { useDatasDaVitrine, useLocadora } from './contexto'
 import DadosDoCliente from './DadosDoCliente'
+import { useVoltar } from './navegacao'
 import RegrasAluguel from './RegrasAluguel'
 
 const CPF_REPETIDO = 'Já existe uma conta com este CPF'
@@ -29,7 +31,8 @@ const DADOS_VAZIOS = { nome: '', cpf: '', celular: '', senha: '' }
 function RevisarPedido({ sessao, setSessao }) {
   const { slug, id } = useParams()
   const navigate = useNavigate()
-  const { pathname, search } = useLocation()
+  const voltar = useVoltar()
+  const { pathname, search, state } = useLocation()
   const { locadora } = useLocadora()
   const { retirada, devolucao } = useDatasDaVitrine()
   const [carga, setCarga] = useState({ chave: null, carro: null, erro: null })
@@ -75,11 +78,15 @@ function RevisarPedido({ sessao, setSessao }) {
   const enderecoCarro = enderecoVitrine(base + '/carros/' + id, retirada, devolucao)
   const enderecoEntrar = base + '/entrar?volta=' + encodeURIComponent(pathname + search)
   const outrosCarros = enderecoVitrine(base + '/carros', retirada, devolucao)
-  const carro = carga.carro
+  // A página do carro manda o carro já carregado (mesmo carro e mesmas datas): ele aparece na hora,
+  // e o pedido acima só confere os valores. Até a conferência chegar, enviar fica travado.
+  const carroDaPagina = state && state.chave === chave && state.carro ? state.carro : null
+  const conferido = carga.chave === chave && Boolean(carga.carro)
+  const carro = conferido ? carga.carro : carroDaPagina
   const perfilAtual = cliente && perfil.token === token ? perfil.dados : null
 
   const barra = (
-    <BarraInterna titulo="Revisar pedido" subtitulo="Falta só um passo" aoVoltar={() => navigate(enderecoCarro)} />
+    <BarraInterna titulo="Revisar pedido" subtitulo="Falta só um passo" aoVoltar={() => voltar(enderecoCarro)} />
   )
 
   if (carga.erro) {
@@ -105,7 +112,15 @@ function RevisarPedido({ sessao, setSessao }) {
   if (!carro) {
     return (
       <main className="ac-com-abas" aria-busy="true">
-        <div className="ac-coluna">{barra}</div>
+        <div className="ac-coluna">
+          {barra}
+          <p className="ac-so-leitor" role="status">
+            Carregando o pedido…
+          </p>
+          <div className="ac-calha">
+            <EsqueletoChaveiro />
+          </div>
+        </div>
       </main>
     )
   }
@@ -159,7 +174,7 @@ function RevisarPedido({ sessao, setSessao }) {
   }
 
   return (
-    <main className="ac-com-abas ac-revisar">
+    <main className="ac-com-abas ac-revisar" aria-busy={!conferido}>
       <div className="ac-coluna">
         {barra}
 
@@ -273,7 +288,7 @@ function RevisarPedido({ sessao, setSessao }) {
                   )}
                 </Aviso>
               )}
-              <Botao type="submit" bloco disabled={enviando || !livre || (temRegras && !aceitou)}>
+              <Botao type="submit" bloco disabled={enviando || !conferido || !livre || (temRegras && !aceitou)}>
                 {enviando ? 'Enviando…' : 'Enviar pedido'}
               </Botao>
             </div>

@@ -3,6 +3,11 @@
    Tudo fica dentro de .ac (a raiz das telas).
    ===================================================================== */
 
+/* Sem a margem de 8px do navegador: com ela, a tela de 100vh sobrava 16px e rolava à toa */
+body {
+  margin: 0;
+}
+
 .ac {
   min-height: 100vh;
   background: var(--ground);

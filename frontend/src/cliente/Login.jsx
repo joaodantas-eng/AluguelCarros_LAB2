@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { entrarCliente, ehEquipe } from '../services/api'
 import AvisoEquipe from '../vitrine/AvisoEquipe'
 import { useLocadora } from '../vitrine/contexto'
+import { useVoltar } from '../vitrine/navegacao'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Campo from '../ui/Campo'
@@ -11,12 +12,13 @@ import { destinoDepoisDoLogin } from '../utils/volta'
 import { linkWhatsApp, mensagemEsqueciSenha } from '../utils/whatsapp'
 
 // Entrar do cliente (/l/:slug/entrar): CPF e senha. Depois do login vai para "volta" (se for um
-// caminho desta locadora) ou para a vitrine.
+// caminho desta locadora) ou para a vitrine. "Voltar" leva ao mesmo lugar, sem entrar.
 function Login({ sessao, setSessao }) {
   const { slug } = useParams()
   const { locadora } = useLocadora()
   const [parametros] = useSearchParams()
   const navigate = useNavigate()
+  const voltar = useVoltar()
   const [cpf, setCpf] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -45,7 +47,7 @@ function Login({ sessao, setSessao }) {
   return (
     <main className="ac-com-abas">
       <div className="ac-coluna">
-        <BarraInterna titulo="Entrar" subtitulo={locadora.nome} aoVoltar={() => navigate('/l/' + slug)} />
+        <BarraInterna titulo="Entrar" subtitulo={locadora.nome} aoVoltar={() => voltar(destinoDepoisDoLogin(volta, slug))} />
 
         <form className="ac-calha ac-formulario" onSubmit={entrar}>
           <p className="ac-suave">Entre com seu CPF e sua senha para ver seus aluguéis.</p>

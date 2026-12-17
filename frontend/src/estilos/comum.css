@@ -491,6 +491,19 @@ button.ac-etiqueta-selecionada:hover {
   display: none;
 }
 
+/* Dica de rolagem: a borda do lado que ainda tem chips esmaece (a faixa continua além da tela) */
+.ac-chips[data-mais-depois] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+
+.ac-chips[data-mais-antes] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+}
+
+.ac-chips[data-mais-antes][data-mais-depois] {
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
+
 .ac-chip {
   display: inline-flex;
   align-items: center;

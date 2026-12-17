@@ -2,6 +2,7 @@ import BotaoInstalar from '../ui/BotaoInstalar'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { formatarCelular } from '../utils/formatar'
+import { enderecoNoMapa } from '../utils/galeria'
 import { linkTelefone } from '../utils/telefone'
 import { linkWhatsApp } from '../utils/whatsapp'
 import { useLocadora } from './contexto'
@@ -89,14 +90,17 @@ function Ajuda() {
               </li>
             )}
             {locadora.endereco && (
-              <li className="ac-lista-item">
-                <span className="ac-lista-icone">
-                  <Icone nome="local" />
-                </span>
-                <span className="ac-lista-texto">
-                  <b>{locadora.endereco}</b>
-                  <span>Endereço</span>
-                </span>
+              <li>
+                <a className="ac-lista-item" href={enderecoNoMapa(locadora.endereco)} target="_blank" rel="noopener noreferrer">
+                  <span className="ac-lista-icone">
+                    <Icone nome="local" />
+                  </span>
+                  <span className="ac-lista-texto">
+                    <b>{locadora.endereco}</b>
+                    <span>Endereço · Ver no mapa</span>
+                  </span>
+                  <Icone nome="avancar" />
+                </a>
               </li>
             )}
           </ul>

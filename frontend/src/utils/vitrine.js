@@ -26,10 +26,40 @@ export function rotuloPeriodo(retirada, devolucao) {
   return inicio + ' a ' + fim
 }
 
-// "SUVs", "Sedãs", "Hatchs"; sem categoria, "Todos os carros"
-export function nomePlural(codigo) {
+// Nome da categoria no meio da frase, sem plural inventado: "hatch", "sedã", "SUV" (sigla fica maiúscula)
+function nomeNaFrase(categoria) {
+  return categoria.nome === categoria.nome.toUpperCase() ? categoria.nome : categoria.nome.toLowerCase()
+}
+
+// Título da lista: "Carros hatch", "Carros SUV"; sem categoria, "Todos os carros"
+export function tituloDaCategoria(codigo) {
   const categoria = categoriaPorCodigo(codigo)
-  return categoria ? categoria.nome + 's' : 'Todos os carros'
+  return categoria ? 'Carros ' + nomeNaFrase(categoria) : 'Todos os carros'
+}
+
+// Botão que abre a lista: "Ver carros hatch"; sem categoria, "Ver todos os carros"
+export function rotuloVerCarros(codigo) {
+  const categoria = categoriaPorCodigo(codigo)
+  return categoria ? 'Ver carros ' + nomeNaFrase(categoria) : 'Ver todos os carros'
+}
+
+// Quanto a etiqueta balança antes de abrir a lista: 250 ms; nada com movimento reduzido
+export const ATRASO_DO_BALANCO_MS = 250
+
+export function atrasoAntesDeAbrir(movimentoReduzido) {
+  return movimentoReduzido ? 0 : ATRASO_DO_BALANCO_MS
+}
+
+// A lista tem algum filtro que a pessoa pode limpar (categoria, câmbio ou busca)?
+export function temFiltros(parametros) {
+  return ['categoria', 'cambio', 'busca'].some((nome) => (parametros.get(nome) || '').trim() !== '')
+}
+
+// Os mesmos parâmetros sem os filtros (as datas e a ordem ficam)
+export function semFiltros(parametros) {
+  const proximos = new URLSearchParams(parametros)
+  ;['categoria', 'cambio', 'busca'].forEach((nome) => proximos.delete(nome))
+  return proximos
 }
 
 export function contagemLivres(quantidade) {

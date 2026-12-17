@@ -1,15 +1,26 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { listarAutomoveisVitrine } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import CartaoCarro from '../ui/CartaoCarro'
 import Chip, { Chips } from '../ui/Chip'
+import { EsqueletoCartoes } from '../ui/Esqueleto'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { CATEGORIAS, categoriaPorCodigo } from '../utils/categorias'
 import { diarias, paraParametro } from '../utils/datas'
-import { contagemLivres, enderecoVitrine, nomePlural, ordenarCarros, rotuloPeriodo } from '../utils/vitrine'
+import {
+  contagemLivres,
+  enderecoVitrine,
+  ordenarCarros,
+  rotuloPeriodo,
+  semFiltros,
+  temFiltros,
+  tituloDaCategoria,
+} from '../utils/vitrine'
+import AvisoDatasPassadas from './AvisoDatasPassadas'
 import { useDatasDaVitrine } from './contexto'
+import { useVoltar } from './navegacao'
 import SeletorDatas from './SeletorDatas'
 
 const ORDENS = [
@@ -22,9 +33,9 @@ const ORDENS = [
 // (os livres primeiro). Filtros e busca ficam na URL, junto com as datas.
 function Categoria() {
   const { slug } = useParams()
-  const navigate = useNavigate()
+  const voltar = useVoltar()
   const [parametros, setParametros] = useSearchParams()
-  const { retirada, devolucao, mudarDatas } = useDatasDaVitrine()
+  const { retirada, devolucao, passaram, mudarDatas } = useDatasDaVitrine()
   const [seletorAberto, setSeletorAberto] = useState(false)
   const [carga, setCarga] = useState({ chave: null, carros: [], erro: null })
 
@@ -60,27 +71,44 @@ function Categoria() {
     )
   }
 
+  function limparFiltros() {
+    setParametros((atuais) => semFiltros(atuais), { replace: true })
+  }
+
   const base = '/l/' + slug
   const carregando = carga.chave !== chave
   const carros = ordenarCarros(carga.carros, ordem)
   const livres = carros.filter((c) => c.livre !== false).length
   const quantidade = diarias(retirada, devolucao)
+  // Primeira carga (ou nada na tela ainda): a forma dos cartões no lugar da lista
+  const esqueleto = carregando && !carga.erro && carros.length === 0
+  const mudarDatasBotao = (
+    <Botao variante="secundario" onClick={() => setSeletorAberto(true)}>
+      Mudar datas
+    </Botao>
+  )
 
   return (
     <main className="ac-com-abas">
       <div className="ac-coluna">
         <BarraInterna
-          titulo={nomePlural(categoria)}
+          titulo={tituloDaCategoria(categoria)}
           subtitulo={
             rotuloPeriodo(retirada, devolucao) + ' · ' + quantidade + (quantidade === 1 ? ' diária' : ' diárias')
           }
-          aoVoltar={() => navigate(enderecoVitrine(base, retirada, devolucao))}
+          aoVoltar={() => voltar(enderecoVitrine(base, retirada, devolucao))}
           acao={
             <Botao variante="fantasma" onClick={() => setSeletorAberto(true)}>
               Mudar datas
             </Botao>
           }
         />
+
+        {passaram && (
+          <div className="ac-calha ac-aviso-datas">
+            <AvisoDatasPassadas aoEscolher={() => setSeletorAberto(true)} />
+          </div>
+        )}
 
         <Chips rotulo="Filtros" className="ac-calha ac-chips-categoria">
           {CATEGORIAS.map((c) => (
@@ -114,7 +142,7 @@ function Categoria() {
           {(carregando || carros.length > 0) && (
             <div className="ac-ordem">
               <p aria-live="polite">
-                {carregando && carga.chave === null ? 'Procurando carros…' : contagemLivres(livres)}
+                {esqueleto ? 'Procurando carros…' : contagemLivres(livres)}
               </p>
               <select
                 aria-label="Ordenar"
@@ -137,16 +165,31 @@ function Categoria() {
           )}
 
           {!carga.erro && !carregando && carros.length === 0 && (
-            <p className="ac-vazio">
-              {busca ? "Nenhum carro encontrado para '" + busca + "'" : 'Nenhum carro com esses filtros.'}
-            </p>
+            <div className="ac-vazio">
+              <p>
+                {busca
+                  ? 'Nenhum carro encontrado para “' + busca + '”.'
+                  : temFiltros(parametros)
+                    ? 'Nenhum carro com esses filtros.'
+                    : 'Nenhum carro na frota por enquanto.'}
+              </p>
+              {temFiltros(parametros) && (
+                <div className="ac-vazio-acao">
+                  <Botao variante="secundario" onClick={limparFiltros}>
+                    Limpar filtros
+                  </Botao>
+                </div>
+              )}
+            </div>
           )}
+
+          {esqueleto && <EsqueletoCartoes />}
 
           <ul className="ac-pilha" aria-busy={carregando}>
             {carros.map((carro) => (
               <li key={carro.id}>
                 {carro.livre === false ? (
-                  <CartaoCarro carro={carro} />
+                  <CartaoCarro carro={carro} acao={mudarDatasBotao} />
                 ) : (
                   <CartaoCarro
                     carro={carro}

@@ -62,14 +62,16 @@ export function datasSugeridas(agora) {
   return { retirada, devolucao }
 }
 
-// Usa as datas da URL só se as duas fazem sentido; senão, volta para a sugestão
+// Usa as datas da URL só se as duas fazem sentido; senão, volta para a sugestão.
+// passaram: a URL trazia datas que já passaram (link antigo). A tela usa a sugestão para carregar,
+// mas avisa a pessoa em vez de trocar as datas em silêncio.
 export function lerDatas(searchParams, agora) {
   const retirada = lerData(searchParams.get('retirada'))
   const devolucao = lerData(searchParams.get('devolucao'))
   if (retirada && devolucao && retirada > agora && devolucao > retirada) {
-    return { retirada, devolucao }
+    return { retirada, devolucao, passaram: false }
   }
-  return datasSugeridas(agora)
+  return { ...datasSugeridas(agora), passaram: Boolean(retirada && devolucao && retirada <= agora) }
 }
 
 // Milissegundos até a próxima meia-noite (fuso do computador), com 1 s de folga para já cair no dia novo

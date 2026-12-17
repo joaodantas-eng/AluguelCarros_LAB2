@@ -11,6 +11,7 @@ import { aplicarLinksDoApp, linksDoApp } from '../utils/app'
 import { aplicarTema } from '../utils/tema'
 import { enderecoVitrine } from '../utils/vitrine'
 import { ContextoVitrine, useDatasDaVitrine } from './contexto'
+import { useRolagemDaVitrine } from './navegacao'
 
 // Vitrine pública da locadora (/l/:slug): carrega a locadora, aplica a cor dela, mostra a barra
 // de abas e entrega a locadora às telas filhas pelo contexto (useLocadora e useDatasDaVitrine,
@@ -28,6 +29,7 @@ function LayoutVitrine() {
   const { retirada, devolucao } = useDatasDaVitrine()
   const [carga, setCarga] = useState({ slug: null, locadora: null, erro: null })
   const [vaga, setVaga] = useState(null)
+  useRolagemDaVitrine()
 
   useEffect(() => {
     let ativo = true

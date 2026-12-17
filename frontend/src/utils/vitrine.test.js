@@ -1,5 +1,16 @@
 import { describe, expect, test } from 'vitest'
-import { contagemLivres, enderecoVitrine, nomePlural, ordenarCarros, primeiroNome, rotuloPeriodo } from './vitrine'
+import {
+  atrasoAntesDeAbrir,
+  contagemLivres,
+  enderecoVitrine,
+  ordenarCarros,
+  primeiroNome,
+  rotuloPeriodo,
+  rotuloVerCarros,
+  semFiltros,
+  temFiltros,
+  tituloDaCategoria,
+} from './vitrine'
 
 function carro(id, valorDiaria, ano, livre) {
   return { id, valorDiaria, ano, livre }
@@ -44,11 +55,30 @@ describe('vitrine', () => {
     expect(rotuloPeriodo(new Date(2026, 11, 12, 9), new Date(2026, 11, 12, 18))).toBe('12 dez')
   })
 
-  test('plural da categoria', () => {
-    expect(nomePlural('SUV')).toBe('SUVs')
-    expect(nomePlural('SEDA')).toBe('Sedãs')
-    expect(nomePlural('HATCH')).toBe('Hatchs')
-    expect(nomePlural(null)).toBe('Todos os carros')
+  test('nome da categoria sem plural inventado', () => {
+    expect(tituloDaCategoria('HATCH')).toBe('Carros hatch')
+    expect(tituloDaCategoria('SEDA')).toBe('Carros sedã')
+    expect(tituloDaCategoria('SUV')).toBe('Carros SUV')
+    expect(tituloDaCategoria(null)).toBe('Todos os carros')
+    expect(rotuloVerCarros('HATCH')).toBe('Ver carros hatch')
+    expect(rotuloVerCarros('SUV')).toBe('Ver carros SUV')
+    expect(rotuloVerCarros(null)).toBe('Ver todos os carros')
+  })
+
+  test('a etiqueta balança 250 ms antes de abrir, nada com movimento reduzido', () => {
+    expect(atrasoAntesDeAbrir(false)).toBe(250)
+    expect(atrasoAntesDeAbrir(true)).toBe(0)
+  })
+
+  test('limpar filtros tira categoria, câmbio e busca e mantém datas e ordem', () => {
+    const p = new URLSearchParams(
+      'categoria=SUV&cambio=AUTOMATICO&busca=onix&ordem=maior&retirada=2026-12-12T09:00&devolucao=2026-12-14T09:00',
+    )
+    expect(temFiltros(p)).toBe(true)
+    const limpos = semFiltros(p)
+    expect(temFiltros(limpos)).toBe(false)
+    expect(limpos.toString()).toBe('ordem=maior&retirada=2026-12-12T09%3A00&devolucao=2026-12-14T09%3A00')
+    expect(temFiltros(new URLSearchParams('busca=%20%20'))).toBe(false)
   })
 
   test('contagem de livres', () => {

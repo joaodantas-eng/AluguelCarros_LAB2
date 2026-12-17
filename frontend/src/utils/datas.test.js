@@ -62,6 +62,14 @@ describe('datas', () => {
     }
   })
 
+  test('lerDatas avisa quando as datas da URL já passaram', () => {
+    expect(lerDatas(parametros('2026-11-20T09:00', '2026-11-28T09:00'), agora).passaram).toBe(true)
+    expect(lerDatas(parametros('2026-11-24T15:30', '2026-11-28T09:00'), agora).passaram).toBe(true)
+    expect(lerDatas(parametros('2026-12-12T09:00', '2026-12-14T09:00'), agora).passaram).toBe(false)
+    expect(lerDatas(parametros('abc', '2026-12-14T09:00'), agora).passaram).toBe(false)
+    expect(lerDatas(parametros(undefined, undefined), agora).passaram).toBe(false)
+  })
+
   test('lerDatas aceita datas válidas', () => {
     const { retirada, devolucao } = lerDatas(parametros('2026-12-12T09:00', '2026-12-14T18:30'), agora)
     expect(paraParametro(retirada)).toBe('2026-12-12T09:00')

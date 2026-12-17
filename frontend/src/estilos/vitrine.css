@@ -711,3 +711,119 @@ a.ac-lista-item:hover {
   font-size: 15px;
 }
 
+
+/* ===================== ESQUELETOS (carregando) ===================== */
+/* A forma do que vai aparecer, num cinza do próprio fundo, com um brilho lento passando.
+   Sem o brilho com movimento reduzido. */
+.ac-esqueleto {
+  display: block;
+  background: linear-gradient(100deg, #e3e8ef 40%, #f1f4f8 50%, #e3e8ef 60%) 0 0 / 300% 100%;
+  animation: ac-esqueleto-brilho 1.6s ease-in-out infinite;
+}
+
+@keyframes ac-esqueleto-brilho {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+.ac-esqueleto-cartao {
+  overflow: hidden;
+  border-radius: var(--r-tag);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.ac-esqueleto-imagem {
+  height: 168px;
+}
+
+.ac-esqueleto-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.ac-esqueleto-linha1 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ac-esqueleto-texto {
+  height: 18px;
+  border-radius: var(--r-sm);
+}
+
+.ac-esqueleto-fino {
+  height: 12px;
+}
+
+/* Chaveiro: a etiqueta larga em tinta clara, com as linhas em branco translúcido */
+.ac-esqueleto-chaveiro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 188px;
+  margin-top: 16px;
+  padding: 40px 16px 16px;
+  border-radius: var(--r-tag);
+}
+
+.ac-esqueleto-claro {
+  display: block;
+  height: 14px;
+  border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.ac-esqueleto-galeria {
+  height: 250px;
+}
+
+.ac-esqueleto-specs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.ac-esqueleto-specs > span {
+  height: 64px;
+  border-radius: var(--r-md);
+}
+
+.ac-carro-sec .ac-esqueleto-linha1 {
+  margin-bottom: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-esqueleto {
+    animation: none;
+    background: #e3e8ef;
+  }
+}
+
+/* Aviso de datas que já passaram (link antigo) */
+.ac-aviso-datas {
+  margin-top: 16px;
+}
+
+.ac-aviso-datas-carro {
+  margin-bottom: 12px;
+}
+
+/* Ação no pé do cartão de carro ocupado ("Mudar datas") */
+.ac-cartao-acao {
+  margin-top: 12px;
+}
+
+/* Porta-chaves do início: a argola e o botão que abre a frota inteira */
+.ac-porta-chaves-botao {
+  flex: 1;
+}

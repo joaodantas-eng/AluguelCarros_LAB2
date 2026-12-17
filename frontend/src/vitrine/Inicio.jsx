@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { resumoVitrine, sessaoSalva } from '../services/api'
+import { ehEquipe, resumoVitrine, sessaoSalva } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import { BotaoData, Busca } from '../ui/Campo'
@@ -12,7 +12,8 @@ import { CATEGORIAS, categoriaPorCodigo } from '../utils/categorias'
 import { paraParametro, rotuloData } from '../utils/datas'
 import { formatarPreco } from '../utils/dinheiro'
 import { detalhesDoCarro } from '../utils/formatar'
-import { enderecoVitrine, nomePlural, primeiroNome, rotuloPeriodo } from '../utils/vitrine'
+import { atrasoAntesDeAbrir, enderecoVitrine, primeiroNome, rotuloVerCarros } from '../utils/vitrine'
+import AvisoDatasPassadas from './AvisoDatasPassadas'
 import { useDatasDaVitrine, useLocadora } from './contexto'
 import { NaDoca } from './LayoutVitrine'
 import SeletorDatas from './SeletorDatas'
@@ -28,13 +29,18 @@ function dadosDaEtiqueta(resumo, frase) {
   return { frase, canto: textoLivres(resumo.livres), desde: resumo.desdeDiaria }
 }
 
+function semMovimento() {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+}
+
 // Início da locadora: topo com as datas, busca, as 4 etiquetas, "Mais alugados" e o porta-chaves.
+// Tocar numa etiqueta abre a lista daquela categoria (a etiqueta balança rapidinho antes).
 function Inicio() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const { locadora } = useLocadora()
-  const { retirada, devolucao, mudarDatas } = useDatasDaVitrine()
-  const [escolhida, setEscolhida] = useState(null) // código da categoria; null = "Ver todos"
+  const { retirada, devolucao, passaram, mudarDatas } = useDatasDaVitrine()
+  const abrindo = useRef(0) // timer da navegação depois do balanço
   const [seletorAberto, setSeletorAberto] = useState(false)
   const [termo, setTermo] = useState('')
   const [carga, setCarga] = useState({ chave: null, resumo: null, erro: null })
@@ -53,13 +59,17 @@ function Inicio() {
     }
   }, [slug, textoRetirada, textoDevolucao, chave])
 
+  // Sair da tela antes do balanço terminar cancela a navegação pendente
+  useEffect(() => () => clearTimeout(abrindo.current), [])
+
   // Enquanto as datas novas carregam, as contagens antigas continuam na tela
   const resumo = carga.resumo
   const base = '/l/' + slug
 
   const sessao = sessaoSalva()
   const cliente = sessao && sessao.perfil === 'CLIENTE' && sessao.slug === slug ? sessao : null
-  const acaoTopo = cliente ? (
+  // Com a sessão da equipe aberta neste aparelho, o topo não oferece "Entrar" de cliente
+  const acaoTopo = ehEquipe(sessao) ? null : cliente ? (
     <Botao variante="fantasma" como={Link} to={base + '/perfil'}>
       <Icone nome="usuario" tamanho={18} />
       {primeiroNome(cliente.nome)}
@@ -75,8 +85,15 @@ function Inicio() {
     navigate(enderecoVitrine(base + '/carros', retirada, devolucao, { busca: termo.trim() }))
   }
 
-  const categoria = categoriaPorCodigo(escolhida)
-  const destino = enderecoVitrine(base + '/carros', retirada, devolucao, { categoria: escolhida })
+  // Abre a lista da categoria (null = todos). O balanço dura no máximo 250 ms antes de navegar e
+  // nunca segura o toque: um segundo toque troca o destino, e com movimento reduzido abre na hora.
+  function abrirCategoria(codigo) {
+    const destino = enderecoVitrine(base + '/carros', retirada, devolucao, { categoria: codigo })
+    clearTimeout(abrindo.current)
+    const atraso = atrasoAntesDeAbrir(semMovimento())
+    if (atraso === 0) navigate(destino)
+    else abrindo.current = setTimeout(() => navigate(destino), atraso)
+  }
 
   return (
     <main className="ac-com-doca">
@@ -93,10 +110,16 @@ function Inicio() {
           </div>
         </TopoLocadora>
 
+        {passaram && (
+          <div className="ac-calha ac-aviso-datas">
+            <AvisoDatasPassadas aoEscolher={() => setSeletorAberto(true)} />
+          </div>
+        )}
+
         <form className="ac-calha ac-busca-inicio" role="search" onSubmit={buscar}>
           <Busca
             rotulo="Buscar carro"
-            placeholder="Buscar modelo ou marca, ex.: Onix"
+            placeholder="Buscar carro"
             value={termo}
             onChange={(e) => setTermo(e.target.value)}
             enterKeyHint="search"
@@ -121,15 +144,13 @@ function Inicio() {
                 resumo?.categorias.find((r) => r.categoria === c.codigo),
                 c.frase,
               )}
-              selecionada={escolhida === c.codigo}
-              onClick={() => setEscolhida(c.codigo)}
+              onClick={() => abrirCategoria(c.codigo)}
             />
           ))}
           <Etiqueta
             nome="Ver todos"
             {...dadosDaEtiqueta(resumo?.todos, 'Toda a frota')}
-            selecionada={escolhida === null}
-            onClick={() => setEscolhida(null)}
+            onClick={() => abrirCategoria(null)}
           />
         </div>
 
@@ -172,16 +193,16 @@ function Inicio() {
       </div>
 
       <NaDoca>
-        <div className={'ac-porta-chaves ac-cat-' + (categoria?.classe || 'todos')}>
+        <div className="ac-porta-chaves ac-cat-todos">
           <span className="ac-porta-chaves-argola" aria-hidden="true">
             <Icone nome="chave" tamanho={22} espessura={2.2} />
           </span>
-          <span className="ac-porta-chaves-texto" aria-live="polite">
-            <small>Sua chave · {rotuloPeriodo(retirada, devolucao)}</small>
-            <b>{categoria ? 'Categoria: ' + categoria.nome : 'Toda a frota'}</b>
-          </span>
-          <Botao como={Link} to={destino}>
-            {categoria ? 'Ver ' + nomePlural(escolhida) : 'Ver carros'}
+          <Botao
+            className="ac-porta-chaves-botao"
+            como={Link}
+            to={enderecoVitrine(base + '/carros', retirada, devolucao)}
+          >
+            {rotuloVerCarros(null)}
           </Botao>
         </div>
       </NaDoca>

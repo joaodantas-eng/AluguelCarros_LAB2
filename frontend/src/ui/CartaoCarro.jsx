@@ -10,7 +10,8 @@ import NumeroFrota from './NumeroFrota'
 // Livre: faixa com a foto (ou o desenho), "Livre nas suas datas" e o total.
 // Ocupado: sem faixa, nome riscado, "Alugado nessas datas" e "Livre a partir de".
 // como: elemento ou componente (Link) para o cartão inteiro ser clicável; o resto vai para ele.
-function CartaoCarro({ carro, como: Elemento = 'div', className = '', ...props }) {
+// acao: botão no pé do cartão (ex.: "Mudar datas" no ocupado); só para cartão que não é link.
+function CartaoCarro({ carro, como: Elemento = 'div', acao, className = '', ...props }) {
   const ocupado = carro.livre === false
   const nome = carro.marca + ' ' + carro.modelo
   const classeCategoria = 'ac-cat-' + (categoriaPorCodigo(carro.categoria)?.classe || 'todos')
@@ -73,6 +74,7 @@ function CartaoCarro({ carro, como: Elemento = 'div', className = '', ...props }
             )}
           </div>
         )}
+        {acao && <div className="ac-cartao-acao">{acao}</div>}
       </div>
     </Elemento>
   )
