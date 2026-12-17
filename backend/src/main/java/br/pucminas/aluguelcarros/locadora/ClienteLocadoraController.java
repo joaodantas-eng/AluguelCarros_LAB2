@@ -81,7 +81,7 @@ public class ClienteLocadoraController {
                 if (Busca.pareceNumero(texto)) {
                     String digitos = Busca.soDigitos(texto);
                     alternativas.add(Busca.comecaCom(cb, c.get("cpf"), digitos));
-                    alternativas.add(Busca.comecaCom(cb, c.get("celular"), digitos));
+                    alternativas.add(Busca.comecaCom(cb, c.get("celular"), Busca.semCodigoDoPais(digitos)));
                 }
                 condicoes.add(cb.or(alternativas.toArray(new Predicate[0])));
             }

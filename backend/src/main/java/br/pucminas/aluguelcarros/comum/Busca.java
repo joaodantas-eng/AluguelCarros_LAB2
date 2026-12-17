@@ -21,6 +21,11 @@ public final class Busca {
         return texto.replaceAll("\\D", "");
     }
 
+    /** Celular colado com o código do Brasil ("+55 31 98888-7777"): o banco guarda sem o 55. */
+    public static String semCodigoDoPais(String digitos) {
+        return (digitos.length() == 12 || digitos.length() == 13) && digitos.startsWith("55") ? digitos.substring(2) : digitos;
+    }
+
     /** O nome contém o texto, sem diferenciar maiúsculas e minúsculas. */
     public static Predicate nomeContem(CriteriaBuilder cb, Expression<String> nome, String texto) {
         return cb.like(cb.lower(nome), "%" + escapar(texto.toLowerCase(Locale.ROOT)) + "%", '\\');

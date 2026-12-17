@@ -39,6 +39,7 @@ import br.pucminas.aluguelcarros.midia.FotoAutomovelRepository;
 import br.pucminas.aluguelcarros.repository.PedidoRepository;
 import br.pucminas.aluguelcarros.seguranca.LimiteDeTentativas;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTeste;
+import br.pucminas.aluguelcarros.seguranca.RelogioConfig;
 import br.pucminas.aluguelcarros.seguranca.RelogioDeTesteConfig;
 
 @SpringBootTest
@@ -70,6 +71,8 @@ class VitrineIT {
 
     @BeforeEach
     void criarDados() {
+        // As datas dos testes são fixas (dezembro de 2026): o "agora" também fica fixo, antes delas
+        relogio.parar(LocalDateTime.of(2026, 12, 10, 12, 0).atZone(RelogioConfig.FUSO).toInstant());
         limite.limpar();
         locadoraA = locadoras.save(locadora("Locadora A", "locadora-a", "11111111000111"));
         locadoraB = locadoras.save(locadora("Locadora B", "locadora-b", "22222222000122"));
@@ -533,7 +536,7 @@ class VitrineIT {
                 "Muitos cadastros feitos daqui em pouco tempo. Tente de novo daqui a uma hora."));
 
         // A janela é deslizante: passada uma hora, o IP cadastra de novo
-        relogio.deslocar(java.time.Duration.ofMinutes(61));
+        relogio.parar(LocalDateTime.of(2026, 12, 10, 13, 1).atZone(RelogioConfig.FUSO).toInstant());
         mvc.perform(post("/api/l/locadora-a/clientes").contentType(MediaType.APPLICATION_JSON)
                 .content(cadastro("Ana 5", cpfs[5], "31988887777", "segredo123")))
             .andExpect(status().isCreated());
