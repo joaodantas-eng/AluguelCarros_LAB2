@@ -150,6 +150,7 @@ function LayoutEquipe({ sessao, setSessao }) {
               aria-haspopup="dialog"
               aria-expanded={maisAberto}
               data-ativo={maisEstaAtivo(sessao.perfil, pathname) || undefined}
+              aria-current={maisEstaAtivo(sessao.perfil, pathname) ? 'page' : undefined}
               onClick={() => setMaisAberto(true)}
             >
               <Icone nome="pontos" tamanho={22} />

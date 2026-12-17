@@ -58,7 +58,7 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
   return (
     <li className="ac-aluguel">
       <div className="ac-aluguel-topo">
-        <NumeroFrota numero={pedido.numeroFrota} categoria={pedido.categoria} />
+        <NumeroFrota numero={pedido.numeroFrota} categoria={pedido.categoria} comCategoria />
         <span className={'ac-aluguel-status ac-aluguel-status-' + status.tom}>
           <Icone nome={status.icone} tamanho={16} />
           {status.texto}
