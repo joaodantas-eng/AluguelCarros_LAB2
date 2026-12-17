@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useOutletContext } from 'react-router-dom'
 import { apagarLogo, coresDisponiveis, enviarLogo, salvarConfiguracoes, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
@@ -8,14 +8,12 @@ import Campo from '../ui/Campo'
 import Icone from '../ui/Icone'
 import LogoLocadora from '../ui/LogoLocadora'
 import useAvisoAoSair from '../ui/useAvisoAoSair'
-import { abrirSecao, marcarSecao, SECOES_DA_LOCADORA, secaoDoErro, temMudanca } from '../utils/edicao'
+import { abrirSecao, erroDasRegrasComCampo, idDoCampoDaRegra, marcarSecao, SECOES_DA_LOCADORA, temMudanca } from '../utils/edicao'
 import { chavePixDaConfiguracao, pagamentoDoFormulario } from '../utils/pagamento'
 import { reduzirImagem } from '../utils/reduzirImagem'
 import {
   descontosDoFormulario,
   descontosParaFormulario,
-  erroDasRegras,
-  erroDosDescontos,
   OPCOES_COMBUSTIVEL,
   regrasDoFormulario,
   regrasParaFormulario,
@@ -104,11 +102,27 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
   const [removendoLogo, setRemovendoLogo] = useState(false)
   const [adicionais, setAdicionais] = useState([])
   const [conflito, setConflito] = useState(false) // 409: outra pessoa salvou antes
+  const [erroDoCampo, setErroDoCampo] = useState(null) // { campo, id, mensagem } da regra ou desconto com erro
+  const focarCampo = useRef(null) // id do campo que recebe o foco depois do redesenho
+  const [recarregando, setRecarregando] = useState(false)
   const [abertas, setAbertas] = useState([SECOES_DA_LOCADORA[0]])
   // O que está salvo: começa com o que veio do servidor e muda a cada "Salvar alterações" que dá certo
   const [original, setOriginal] = useState(() => fotoDoFormulario(dados, regras, descontos, chavePix))
   const mudou = temMudanca(original, fotoDoFormulario(dados, regras, descontos, chavePix))
-  useAvisoAoSair(mudou && !salvando)
+  useAvisoAoSair(mudou && !salvando && !recarregando)
+
+  // Com a seção do erro já aberta (depois do redesenho), o foco vai ao campo marcado
+  useEffect(() => {
+    if (!focarCampo.current) return
+    const campo = document.getElementById(focarCampo.current)
+    focarCampo.current = null
+    if (campo) campo.focus()
+  })
+
+  // "Recarregar a página" do 409: o aviso de saída já foi desligado neste redesenho, então o navegador não pergunta
+  useEffect(() => {
+    if (recarregando) window.location.reload()
+  }, [recarregando])
 
   // "Alterações salvas" fica na barra por alguns segundos e some
   useEffect(() => {
@@ -145,11 +159,18 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
   function alterarRegra(campo, valor) {
     setRegras((atual) => ({ ...atual, [campo]: valor }))
     setSalvo(false)
+    setErroDoCampo((atual) => (atual && atual.campo === campo ? null : atual))
   }
 
   function alterarDesconto(campo, valor) {
     setDescontos((atual) => ({ ...atual, [campo]: valor }))
     setSalvo(false)
+    setErroDoCampo((atual) => (atual && atual.campo === campo ? null : atual))
+  }
+
+  // Liga o campo de regra ou desconto ao erro dele (id fixo, aria-invalid e aria-describedby pelo Campo)
+  function marcaDoCampo(campo) {
+    return { id: idDoCampoDaRegra(campo), erro: erroDoCampo && erroDoCampo.campo === campo ? erroDoCampo.mensagem : undefined }
   }
 
   const corEscolhida = cores.find((c) => c.codigo === dados.cor)
@@ -158,16 +179,19 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
 
   async function salvar(evento) {
     evento.preventDefault()
-    const erroRegras = erroDasRegras(regras) || erroDosDescontos(descontos)
+    const erroRegras = erroDasRegrasComCampo(regras, descontos)
     if (erroRegras) {
-      setErro(erroRegras)
+      setErro(erroRegras.mensagem)
+      setErroDoCampo(erroRegras)
       setConflito(false)
       setSalvo(false)
-      setAbertas((atuais) => abrirSecao(atuais, secaoDoErro({ erroRegras })))
+      setAbertas((atuais) => abrirSecao(atuais, erroRegras.secao))
+      focarCampo.current = erroRegras.id
       return
     }
     setSalvando(true)
     setErro('')
+    setErroDoCampo(null)
     setConflito(false)
     try {
       const salvas = await salvarConfiguracoes({
@@ -197,14 +221,14 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
 
   // O logo é enviado na hora, sem esperar o "Salvar": só a imagem muda, o resto do formulário fica como está
   async function trocarLogo(evento) {
-    const original = evento.target.files[0]
+    const arquivoEscolhido = evento.target.files[0]
     evento.target.value = ''
-    if (!original) return
+    if (!arquivoEscolhido) return
     setErroLogo('')
     setLogoOcupado(true)
     try {
       // O limite de 1 MB vale para o logo já reduzido
-      const arquivo = await reduzirImagem(original, 'logo')
+      const arquivo = await reduzirImagem(arquivoEscolhido, 'logo')
       const erroLocal = erroDoArquivo(arquivo, 'logo')
       if (erroLocal) {
         setErroLogo(erroLocal)
@@ -404,6 +428,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
                   max="2000"
                   step="1"
                   value={regras.kmLimiteDia}
+                  {...marcaDoCampo('kmLimiteDia')}
                   onChange={(e) => alterarRegra('kmLimiteDia', e.target.value)}
                   dica="De 50 a 2000 km."
                   required
@@ -415,6 +440,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
                   min="0"
                   step="0.01"
                   value={regras.valorKmExcedente}
+                  {...marcaDoCampo('valorKmExcedente')}
                   onChange={(e) => alterarRegra('valorKmExcedente', e.target.value)}
                   required
                 />
@@ -429,6 +455,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
                 min="0"
                 step="0.01"
                 value={regras.franquiaSeguro}
+                {...marcaDoCampo('franquiaSeguro')}
                 onChange={(e) => alterarRegra('franquiaSeguro', e.target.value)}
                 dica="Deixe em branco se não houver."
               />
@@ -439,6 +466,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
                 min="0"
                 step="0.01"
                 value={regras.taxaAtrasoHora}
+                {...marcaDoCampo('taxaAtrasoHora')}
                 onChange={(e) => alterarRegra('taxaAtrasoHora', e.target.value)}
                 dica="Deixe em branco se não houver."
               />
@@ -470,6 +498,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
                 max="50"
                 step="1"
                 value={descontos.semana}
+                {...marcaDoCampo('semana')}
                 onChange={(e) => alterarDesconto('semana', e.target.value)}
                 dica="Deixe em branco se não houver."
               />
@@ -481,6 +510,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
                 max="50"
                 step="1"
                 value={descontos.mes}
+                {...marcaDoCampo('mes')}
                 onChange={(e) => alterarDesconto('mes', e.target.value)}
                 dica="Deixe em branco se não houver."
               />
@@ -546,7 +576,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
             <Aviso tom="atencao" icone="alerta" titulo="Não deu para salvar." role="alert" className="ac-barra-salvar-aviso">
               {erro}
               {conflito && (
-                <Botao variante="secundario" className="ac-botao-compacto" onClick={() => window.location.reload()}>
+                <Botao variante="secundario" className="ac-botao-compacto" onClick={() => setRecarregando(true)}>
                   Recarregar a página
                 </Botao>
               )}

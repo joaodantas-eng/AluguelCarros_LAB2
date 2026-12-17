@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { abrirSecao, carroDaRota, marcarSecao, secaoDoErro, SECOES_DA_LOCADORA, temMudanca } from './edicao'
+import {
+  abrirSecao,
+  carroDaRota,
+  erroDasRegrasComCampo,
+  marcarSecao,
+  secaoDoErro,
+  SECOES_DA_LOCADORA,
+  temMudanca,
+} from './edicao'
 
 describe('temMudanca', () => {
   const original = { nome: 'Estrela', intervalo: 0, itens: ['ar'], regras: { kmLivre: true, km: '' } }
@@ -30,6 +38,12 @@ describe('temMudanca', () => {
     expect(temMudanca(original, { ...original, itens: ['ar', 'gps'] })).toBe(true)
     expect(temMudanca(original, { ...original, itens: [] })).toBe(true)
     expect(temMudanca(original, { ...original, regras: { kmLivre: false, km: '' } })).toBe(true)
+  })
+
+  it('espaços nas pontas não contam', () => {
+    expect(temMudanca({ nome: 'Estrela' }, { nome: '  Estrela ' })).toBe(false)
+    expect(temMudanca({ nome: 'Estrela' }, { nome: ' ' })).toBe(true)
+    expect(temMudanca({ nome: '' }, { nome: '   ' })).toBe(false)
   })
 
   it('caixa marcada e desmarcada conta', () => {
@@ -74,5 +88,37 @@ describe('seções da Locadora', () => {
   it('marcar segue o que o details avisou', () => {
     expect(marcarSecao(['dados'], 'contrato', true)).toEqual(['dados', 'contrato'])
     expect(marcarSecao(['dados', 'contrato'], 'dados', false)).toEqual(['contrato'])
+  })
+})
+
+describe('erroDasRegrasComCampo', () => {
+  const regras = { combustivel: 'MESMO_NIVEL', kmLivre: false, kmLimiteDia: '200', valorKmExcedente: '0.8', franquiaSeguro: '', taxaAtrasoHora: '' }
+  const descontos = { semana: '', mes: '' }
+
+  it('tudo certo devolve null', () => {
+    expect(erroDasRegrasComCampo(regras, descontos)).toBe(null)
+  })
+
+  it('aponta o campo da regra com erro e o id dele', () => {
+    expect(erroDasRegrasComCampo({ ...regras, kmLimiteDia: '' }, descontos)).toEqual({
+      secao: 'regras',
+      campo: 'kmLimiteDia',
+      id: 'regra-kmLimiteDia',
+      mensagem: 'Informe o limite de km por dia',
+    })
+    expect(erroDasRegrasComCampo({ ...regras, kmLimiteDia: '20' }, descontos).campo).toBe('kmLimiteDia')
+    expect(erroDasRegrasComCampo({ ...regras, valorKmExcedente: '-1' }, descontos).campo).toBe('valorKmExcedente')
+    expect(erroDasRegrasComCampo({ ...regras, franquiaSeguro: '-1' }, descontos).campo).toBe('franquiaSeguro')
+    expect(erroDasRegrasComCampo({ ...regras, taxaAtrasoHora: '1.005' }, descontos).campo).toBe('taxaAtrasoHora')
+  })
+
+  it('aponta o desconto com erro', () => {
+    expect(erroDasRegrasComCampo(regras, { semana: '51', mes: '' })).toMatchObject({ campo: 'semana', id: 'regra-semana' })
+    expect(erroDasRegrasComCampo(regras, { semana: '10', mes: '-1' })).toMatchObject({ campo: 'mes', id: 'regra-mes' })
+    expect(erroDasRegrasComCampo(regras, { semana: '10', mes: '-1' }).mensagem).toBe('O desconto deve ficar entre 0 e 50%')
+  })
+
+  it('regra vem antes do desconto', () => {
+    expect(erroDasRegrasComCampo({ ...regras, franquiaSeguro: '-1' }, { semana: '51', mes: '' }).campo).toBe('franquiaSeguro')
   })
 })

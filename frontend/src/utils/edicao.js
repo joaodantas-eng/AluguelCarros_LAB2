@@ -1,9 +1,10 @@
 // Edição com proteção contra perda: saber se há mudança não salva, ler o id do carro no endereço e achar a
 // seção da tela Locadora onde está o erro. Sem React, para testar.
+import { descontosDoFormulario, erroDasRegras, erroDosDescontos } from './regras'
 
-// Valor simples como o formulário mostra: vazio e ausente são iguais, 5 e "5" também
+// Valor simples como o formulário mostra: vazio e ausente são iguais, 5 e "5" também, e espaços nas pontas não contam
 function textoDoValor(valor) {
-  return valor === null || valor === undefined ? '' : String(valor)
+  return valor === null || valor === undefined ? '' : String(valor).trim()
 }
 
 function ehObjeto(valor) {
@@ -43,6 +44,39 @@ export const SECOES_DA_LOCADORA = ['dados', 'regras', 'contrato', 'adicionais']
 // erroRegras: texto de erroDasRegras ou erroDosDescontos (os dois ficam em "Regras e preços").
 export function secaoDoErro({ erroRegras } = {}) {
   return erroRegras ? 'regras' : null
+}
+
+// Id do campo de regra ou desconto na tela Locadora (o mesmo que a tela põe no <input>)
+export function idDoCampoDaRegra(campo) {
+  return 'regra-' + campo
+}
+
+// O campo de cada mensagem de erroDasRegras (as mensagens são as mesmas do back-end)
+function campoDaMensagem(mensagem) {
+  const texto = mensagem.toLowerCase()
+  if (texto.includes('limite de km')) return 'kmLimiteDia'
+  if (texto.includes('km excedente')) return 'valorKmExcedente'
+  if (texto.includes('franquia')) return 'franquiaSeguro'
+  if (texto.includes('atraso')) return 'taxaAtrasoHora'
+  return null
+}
+
+// Confere regras e descontos antes de enviar. null quando está tudo certo; senão
+// { secao, campo, id, mensagem }: a tela abre a seção, marca o campo e leva o foco até ele.
+export function erroDasRegrasComCampo(regras, descontos) {
+  const mensagemRegras = erroDasRegras(regras)
+  if (mensagemRegras) {
+    const campo = campoDaMensagem(mensagemRegras)
+    return { secao: secaoDoErro({ erroRegras: mensagemRegras }), campo, id: campo && idDoCampoDaRegra(campo), mensagem: mensagemRegras }
+  }
+  const mensagemDescontos = erroDosDescontos(descontos)
+  if (mensagemDescontos) {
+    const { descontoSemanaPct } = descontosDoFormulario(descontos)
+    const semanaRuim = descontoSemanaPct !== null && erroDosDescontos({ ...descontos, mes: '' }) !== null
+    const campo = semanaRuim ? 'semana' : 'mes'
+    return { secao: secaoDoErro({ erroRegras: mensagemDescontos }), campo, id: idDoCampoDaRegra(campo), mensagem: mensagemDescontos }
+  }
+  return null
 }
 
 // Abre a seção (sem fechar as outras): devolve a lista nova de seções abertas
