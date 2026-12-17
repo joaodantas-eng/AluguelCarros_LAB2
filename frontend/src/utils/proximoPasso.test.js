@@ -6,17 +6,26 @@ describe('proximoPasso', () => {
     expect(proximoPasso({ status: 'EM_ANALISE' })).toEqual({ acao: 'AVALIAR', rotulo: 'Avaliar pedido', etapas: [] })
   })
 
-  test('aprovado sem contrato assinado: marcar no balcão, com as duas etapas por fazer', () => {
-    for (const situacaoContrato of ['AGUARDANDO_CLIENTE', 'ASSINADO_CLIENTE']) {
-      expect(proximoPasso({ status: 'APROVADO', situacaoContrato })).toEqual({
-        acao: 'ASSINAR_NO_BALCAO',
-        rotulo: 'Marcar contrato como assinado no balcão',
-        etapas: [
-          { texto: 'Contrato assinado', feita: false },
-          { texto: 'Retirada', feita: false },
-        ],
-      })
-    }
+  test('aprovado esperando o cliente assinar: marcar no balcão, com as duas etapas por fazer', () => {
+    expect(proximoPasso({ status: 'APROVADO', situacaoContrato: 'AGUARDANDO_CLIENTE' })).toEqual({
+      acao: 'ASSINAR_NO_BALCAO',
+      rotulo: 'Marcar contrato como assinado no balcão',
+      etapas: [
+        { texto: 'Contrato assinado', feita: false },
+        { texto: 'Retirada', feita: false },
+      ],
+    })
+  })
+
+  test('aprovado já assinado pelo cliente: enviar o contrato com a nossa assinatura', () => {
+    expect(proximoPasso({ status: 'APROVADO', situacaoContrato: 'ASSINADO_CLIENTE' })).toEqual({
+      acao: 'ENVIAR_CONTRATO',
+      rotulo: 'Enviar contrato com nossa assinatura',
+      etapas: [
+        { texto: 'Contrato assinado', feita: false },
+        { texto: 'Retirada', feita: false },
+      ],
+    })
   })
 
   test('aprovado com contrato assinado: marcar retirada, com o contrato feito', () => {

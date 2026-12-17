@@ -52,7 +52,8 @@ const FILTROS = [
   ['', 'Todos'],
 ]
 
-// Qual caixa do cartão o botão do próximo passo abre ('balcao' abre a confirmação do contrato)
+// Qual caixa do cartão o botão do próximo passo abre ('balcao' abre a confirmação do contrato).
+// ENVIAR_CONTRATO não está aqui: o envio do arquivo é o botão principal dentro do ContratoDoPedido.
 const TIPO_DO_PASSO = {
   AVALIAR: 'avaliar',
   ASSINAR_NO_BALCAO: 'balcao',
@@ -344,6 +345,7 @@ function Pedidos() {
               <ContratoDoPedido
                 pedido={pedido}
                 confirmandoBalcao={aberta === 'balcao'}
+                aoPedirBalcao={() => abrir('balcao')}
                 aoFecharBalcao={() => setAcao(null)}
                 aoConcluir={(titulo) => {
                   setAviso({ tom: 'ok', titulo })
@@ -362,7 +364,7 @@ function Pedidos() {
                 </ol>
               )}
 
-              {!caixaAberta && passo.acao && (
+              {!caixaAberta && tipoDoPasso && (
                 <Botao
                   bloco
                   className="ac-proximo-passo"

@@ -4,13 +4,15 @@ import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 import { avisoConferenciaEquipe, baixarArquivo, conferirArquivoContrato, mostrarContratoNoPedido, rotuloContratoEquipe, URL_VALIDADOR } from '../utils/contrato'
+import { proximoPasso } from '../utils/proximoPasso'
 import Confirmar from './Confirmar'
 
 // Contrato dentro do cartão do pedido da equipe: situação, baixar, assinar pela locadora e marcar o balcão.
 // aoConcluir(titulo) avisa o cartão pai, que mostra o aviso e busca a lista de novo.
 // O botão "Marcar contrato como assinado no balcão" é o próximo passo do cartão (fica no pai): confirmandoBalcao
-// abre a confirmação daqui, e aoFecharBalcao() avisa o pai que ela fechou.
-function ContratoDoPedido({ pedido, aoConcluir, confirmandoBalcao = false, aoFecharBalcao }) {
+// abre a confirmação daqui, e aoFecharBalcao() avisa o pai que ela fechou. Com o contrato já assinado pelo cliente,
+// o botão do balcão é secundário e fica aqui: aoPedirBalcao() pede ao pai para abrir a confirmação.
+function ContratoDoPedido({ pedido, aoConcluir, confirmandoBalcao = false, aoPedirBalcao, aoFecharBalcao }) {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
 
@@ -18,8 +20,11 @@ function ContratoDoPedido({ pedido, aoConcluir, confirmandoBalcao = false, aoFec
 
   const situacao = pedido.situacaoContrato
   const etiqueta = rotuloContratoEquipe(situacao)
-  const aprovado = pedido.status === 'APROVADO' // enviar e marcar balcão só valem antes da retirada
   const avisoConferencia = avisoConferenciaEquipe(pedido)
+  // Assinado pelo cliente: o próximo passo do cartão é enviar o contrato com a nossa assinatura, e o botão
+  // principal mora aqui (é o envio do arquivo). O balcão continua possível, como secundário.
+  const passo = proximoPasso(pedido)
+  const enviarEhOPasso = passo.acao === 'ENVIAR_CONTRATO'
 
   async function baixar(versao) {
     setErro('')
@@ -91,17 +96,10 @@ function ContratoDoPedido({ pedido, aoConcluir, confirmandoBalcao = false, aoFec
             Baixar o assinado pelo cliente
           </Botao>
         )}
-        {situacao === 'ASSINADO_CLIENTE' && aprovado && (
-          <label className={'ac-botao ac-botao-secundario ac-envio-arquivo ac-botao-compacto' + (ocupado ? ' ac-envio-desligado' : '')}>
-            {ocupado ? 'Enviando…' : 'Enviar contrato com nossa assinatura'}
-            <input
-              type="file"
-              className="ac-so-leitor"
-              accept="application/pdf,.pdf"
-              disabled={ocupado}
-              onChange={enviar}
-            />
-          </label>
+        {enviarEhOPasso && (
+          <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado} onClick={aoPedirBalcao}>
+            Marcar como assinado no balcão
+          </Botao>
         )}
         {situacao === 'COMPLETO' && (
           <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado} onClick={() => baixar('final')}>
@@ -110,8 +108,25 @@ function ContratoDoPedido({ pedido, aoConcluir, confirmandoBalcao = false, aoFec
         )}
       </div>
 
-      {situacao === 'ASSINADO_CLIENTE' && aprovado && (
-        <p className="ac-campo-dica">Baixe o PDF do cliente, assine e envie de volta em PDF (até 10 MB).</p>
+      {enviarEhOPasso && (
+        <>
+          <p className="ac-campo-dica">Baixe o PDF do cliente, assine e envie de volta em PDF (até 10 MB).</p>
+          <label
+            className={
+              'ac-botao ac-botao-primario ac-botao-bloco ac-proximo-passo ac-envio-arquivo' +
+              (ocupado ? ' ac-envio-desligado' : '')
+            }
+          >
+            {ocupado ? 'Enviando…' : passo.rotulo}
+            <input
+              type="file"
+              className="ac-so-leitor"
+              accept="application/pdf,.pdf"
+              disabled={ocupado}
+              onChange={enviar}
+            />
+          </label>
+        </>
       )}
 
       {situacao === 'COMPLETO' && (

@@ -2,7 +2,8 @@ import { retiradaLiberada } from './contrato'
 import { acaoDosExtras } from './pagamento'
 
 // O próximo passo de um pedido na tela de pedidos da equipe: o único botão principal do cartão.
-// acao: 'AVALIAR' | 'ASSINAR_NO_BALCAO' | 'RETIRAR' | 'DEVOLVER' | 'RECEBER_EXTRAS' | null (nada a fazer).
+// acao: 'AVALIAR' | 'ENVIAR_CONTRATO' | 'ASSINAR_NO_BALCAO' | 'RETIRAR' | 'DEVOLVER' | 'RECEBER_EXTRAS' | null
+// (nada a fazer). ENVIAR_CONTRATO: o cliente já assinou on-line e falta a locadora enviar o PDF assinado.
 // etapas: o que falta até a retirada no pedido aprovado de locadora que exige contrato; vazio nos demais.
 // Locadora sem contrato (situacaoContrato nula) vai direto do aprovado para a retirada, como no back-end.
 export function proximoPasso(pedido) {
@@ -16,6 +17,9 @@ export function proximoPasso(pedido) {
         { texto: 'Contrato assinado', feita: assinado },
         { texto: 'Retirada', feita: false },
       ]
+      if (pedido.situacaoContrato === 'ASSINADO_CLIENTE') {
+        return { acao: 'ENVIAR_CONTRATO', rotulo: 'Enviar contrato com nossa assinatura', etapas }
+      }
       if (!assinado) return { acao: 'ASSINAR_NO_BALCAO', rotulo: 'Marcar contrato como assinado no balcão', etapas }
       return { acao: 'RETIRAR', rotulo: 'Marcar retirada', etapas }
     }
