@@ -8,10 +8,11 @@ import Confirmar from './Confirmar'
 
 // Contrato dentro do cartão do pedido da equipe: situação, baixar, assinar pela locadora e marcar o balcão.
 // aoConcluir(titulo) avisa o cartão pai, que mostra o aviso e busca a lista de novo.
-function ContratoDoPedido({ pedido, aoConcluir }) {
+// O botão "Marcar contrato como assinado no balcão" é o próximo passo do cartão (fica no pai): confirmandoBalcao
+// abre a confirmação daqui, e aoFecharBalcao() avisa o pai que ela fechou.
+function ContratoDoPedido({ pedido, aoConcluir, confirmandoBalcao = false, aoFecharBalcao }) {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  const [confirmandoBalcao, setConfirmandoBalcao] = useState(false)
 
   if (!mostrarContratoNoPedido(pedido)) return null
 
@@ -60,11 +61,11 @@ function ContratoDoPedido({ pedido, aoConcluir }) {
     setOcupado(true)
     try {
       await marcarContratoBalcao(pedido.id)
-      setConfirmandoBalcao(false)
+      aoFecharBalcao()
       aoConcluir('Contrato do pedido nº ' + pedido.id + ' marcado como assinado no balcão.')
     } catch (e) {
       if (ehSessaoVencida(e)) return
-      setConfirmandoBalcao(false)
+      aoFecharBalcao()
       setErro(e.message)
     } finally {
       setOcupado(false)
@@ -91,7 +92,7 @@ function ContratoDoPedido({ pedido, aoConcluir }) {
           </Botao>
         )}
         {situacao === 'ASSINADO_CLIENTE' && aprovado && (
-          <label className={'ac-botao ac-botao-primario ac-envio-arquivo ac-botao-compacto' + (ocupado ? ' ac-envio-desligado' : '')}>
+          <label className={'ac-botao ac-botao-secundario ac-envio-arquivo ac-botao-compacto' + (ocupado ? ' ac-envio-desligado' : '')}>
             {ocupado ? 'Enviando…' : 'Enviar contrato com nossa assinatura'}
             <input
               type="file"
@@ -101,11 +102,6 @@ function ContratoDoPedido({ pedido, aoConcluir }) {
               onChange={enviar}
             />
           </label>
-        )}
-        {(situacao === 'AGUARDANDO_CLIENTE' || situacao === 'ASSINADO_CLIENTE') && aprovado && (
-          <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado} onClick={() => setConfirmandoBalcao(true)}>
-            Marcar como assinado no balcão
-          </Botao>
         )}
         {situacao === 'COMPLETO' && (
           <Botao variante="secundario" className="ac-botao-compacto" disabled={ocupado} onClick={() => baixar('final')}>
@@ -143,7 +139,7 @@ function ContratoDoPedido({ pedido, aoConcluir }) {
           perigo={false}
           ocupado={ocupado}
           aoConfirmar={marcarBalcao}
-          aoFechar={() => setConfirmandoBalcao(false)}
+          aoFechar={aoFecharBalcao}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { linkWhatsApp, mensagemCadastro, mensagemDocumentos, mensagemEsqueciSenha, mensagemLembrete, mensagemMulta, mensagemSenhaProvisoria } from './whatsapp'
+import { linkWhatsApp, mensagemCadastro, mensagemDocumentos, mensagemEsqueciSenha, mensagemLembrete, mensagemMulta, mensagemPedirDocumentos, mensagemSenhaProvisoria } from './whatsapp'
 
 describe('whatsapp', () => {
   test('acrescenta 55 em número brasileiro', () => {
@@ -104,5 +104,20 @@ describe('whatsapp', () => {
     expect(mensagemMulta(multa, { nome: '   ' })).toBe(esperado)
     expect(mensagemMulta(multa, undefined)).toBe(esperado)
     expect(mensagemMulta(multa, null)).toBe(esperado)
+  })
+
+  test('mensagem para pedir os documentos da aprovação', () => {
+    const pedido = { id: 12, clienteNome: 'Ana Souza', automovelDescricao: 'Chevrolet Onix', documentosExigidos: ['COMPROVANTE_RESIDENCIA', 'CNH'] }
+    expect(mensagemPedirDocumentos(pedido, { nome: 'Estrela' })).toBe(
+      'Olá, Ana! Aqui é da Estrela. Para aprovar o seu pedido nº 12 (Chevrolet Onix), mande por aqui: CNH e comprovante de residência.',
+    )
+    const comCaucao = { ...pedido, documentosExigidos: ['CNH', 'COMPROVANTE_RENDA', 'OUTRO', 'CAUCAO'] }
+    expect(mensagemPedirDocumentos(comCaucao, null)).toBe(
+      'Olá, Ana! Para aprovar o seu pedido nº 12 (Chevrolet Onix), mande por aqui: CNH, comprovante de renda e ' +
+        'outro documento (explicamos a seguir). Também vamos combinar a caução.',
+    )
+    expect(mensagemPedirDocumentos({ ...pedido, documentosExigidos: ['CAUCAO'] }, { nome: 'Estrela' })).toBe(
+      'Olá, Ana! Aqui é da Estrela. Para aprovar o seu pedido nº 12 (Chevrolet Onix), vamos combinar a caução por aqui?',
+    )
   })
 })

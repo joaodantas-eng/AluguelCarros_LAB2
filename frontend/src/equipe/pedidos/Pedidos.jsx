@@ -22,7 +22,6 @@ import Icone from '../../ui/Icone'
 import useCarga from '../../ui/useCarga'
 import useHoje from '../../ui/useHoje'
 import useValorAtrasado from '../../ui/useValorAtrasado'
-import { retiradaLiberada } from '../../utils/contrato'
 import { acaoDePagamento, acaoDosExtras } from '../../utils/pagamento'
 import { textoDaDevolucao } from '../../utils/extras'
 import {
@@ -35,6 +34,7 @@ import {
   podeCorrigirDevolucao,
 } from '../../utils/equipe'
 import { avisoDaFrota } from '../../utils/manutencao'
+import { proximoPasso } from '../../utils/proximoPasso'
 import { linkWhatsApp, mensagemLembrete } from '../../utils/whatsapp'
 import CaixaAvaliar from './CaixaAvaliar'
 import CaixaDevolver from './CaixaDevolver'
@@ -51,6 +51,15 @@ const FILTROS = [
   ['CANCELADO', 'Cancelados'],
   ['', 'Todos'],
 ]
+
+// Qual caixa do cartão o botão do próximo passo abre ('balcao' abre a confirmação do contrato)
+const TIPO_DO_PASSO = {
+  AVALIAR: 'avaliar',
+  ASSINAR_NO_BALCAO: 'balcao',
+  RETIRAR: 'retirada',
+  DEVOLVER: 'devolver',
+  RECEBER_EXTRAS: 'pagamento-extras',
+}
 
 // Os três números do painel do dia; cada um filtra a lista (a seleção "dia:..." vai ao servidor como dia=...)
 const PAINEL = [
@@ -78,7 +87,7 @@ function Pedidos() {
   const [ocupado, setOcupado] = useState(false)
 
   // Qual ação está aberta: { id: 3, tipo: 'avaliar' | 'devolver' | 'corrigir' | 'retirada' | 'pagamento' |
-  // 'pagamento-extras' | 'cancelar' }
+  // 'pagamento-extras' | 'cancelar' | 'balcao' }
   const [acao, setAcao] = useState(null)
   const [erroAcao, setErroAcao] = useState('') // erro da ação aberta, mostrado no próprio cartão
 
@@ -306,8 +315,14 @@ function Pedidos() {
             setAcao(null)
             setErroAcao('')
           }
-          // Locadora que exige contrato: sem as duas assinaturas (ou o balcão), a retirada fica travada
-          const faltaContrato = Boolean(pedido.situacaoContrato) && !retiradaLiberada(pedido.situacaoContrato)
+          // Um botão principal por cartão: o próximo passo. As demais ações ficam numa linha de botões secundários.
+          // A confirmação do balcão é uma folha do ContratoDoPedido: o cartão continua com os botões por trás.
+          const passo = proximoPasso(pedido)
+          const tipoDoPasso = TIPO_DO_PASSO[passo.acao]
+          const caixaAberta = aberta && aberta !== 'balcao'
+          const lembrete = mostraLembrete(pedido, agora)
+          const extrasSecundario = pagamentoExtras && passo.acao !== 'RECEBER_EXTRAS'
+          const vistoria = acoes.includes('vistoria')
           const abrir = (tipo) => {
             setAcao({ id: pedido.id, tipo })
             setAviso(null)
@@ -328,30 +343,51 @@ function Pedidos() {
 
               <ContratoDoPedido
                 pedido={pedido}
+                confirmandoBalcao={aberta === 'balcao'}
+                aoFecharBalcao={() => setAcao(null)}
                 aoConcluir={(titulo) => {
                   setAviso({ tom: 'ok', titulo })
                   setVersao((v) => v + 1)
                 }}
               />
 
-              {!aberta && mostraLembrete(pedido, agora) && (
-                <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
-                  <Botao
-                    como="a"
-                    variante="secundario"
-                    className="ac-botao-compacto"
-                    href={linkWhatsApp(pedido.clienteCelular, mensagemLembrete(pedido, configuracoes))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Icone nome="whatsapp" tamanho={18} />
-                    Lembrar pelo WhatsApp
-                  </Botao>
-                </div>
+              {!caixaAberta && passo.etapas.length > 0 && (
+                <ol className="ac-etapas" aria-label="Até a retirada">
+                  {passo.etapas.map((etapa) => (
+                    <li key={etapa.texto} className={etapa.feita ? 'ac-etapa-feita' : undefined}>
+                      {etapa.texto}{' '}
+                      <span className="ac-etapa-situacao">{etapa.feita ? '✓ feito' : 'ainda não'}</span>
+                    </li>
+                  ))}
+                </ol>
               )}
 
-              {!aberta && (pagamento || pagamentoExtras || corrigivel) && (
+              {!caixaAberta && passo.acao && (
+                <Botao
+                  bloco
+                  className="ac-proximo-passo"
+                  data-acao={tipoDoPasso}
+                  onClick={() => abrir(tipoDoPasso)}
+                >
+                  {passo.rotulo}
+                </Botao>
+              )}
+
+              {!caixaAberta && (lembrete || pagamento || extrasSecundario || corrigivel || vistoria) && (
                 <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
+                  {lembrete && (
+                    <Botao
+                      como="a"
+                      variante="secundario"
+                      className="ac-botao-compacto"
+                      href={linkWhatsApp(pedido.clienteCelular, mensagemLembrete(pedido, configuracoes))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Icone nome="whatsapp" tamanho={18} />
+                      Lembrar pelo WhatsApp
+                    </Botao>
+                  )}
                   {pagamento && (
                     <Botao
                       variante="secundario"
@@ -362,7 +398,7 @@ function Pedidos() {
                       {pagamento.botao}
                     </Botao>
                   )}
-                  {pagamentoExtras && (
+                  {extrasSecundario && (
                     <Botao
                       variante="secundario"
                       className="ac-botao-compacto"
@@ -382,51 +418,7 @@ function Pedidos() {
                       Corrigir devolução
                     </Botao>
                   )}
-                </div>
-              )}
-
-              {!aberta && acoes.length > 0 && (
-                <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
-                  {acoes.includes('avaliar') && (
-                    <Botao
-                      className="ac-botao-compacto"
-                      data-acao="avaliar"
-                      onClick={() => abrir('avaliar')}
-                    >
-                      Avaliar
-                    </Botao>
-                  )}
-                  {acoes.includes('retirada') && (
-                    <Botao
-                      className="ac-botao-compacto"
-                      disabled={faltaContrato}
-                      aria-describedby={faltaContrato ? 'sem-contrato-' + pedido.id : undefined}
-                      data-acao="retirada"
-                      onClick={() => abrir('retirada')}
-                    >
-                      Marcar retirada
-                    </Botao>
-                  )}
-                  {acoes.includes('cancelar') && (
-                    <Botao
-                      variante="perigo"
-                      className="ac-botao-compacto"
-                      data-acao="cancelar"
-                      onClick={() => abrir('cancelar')}
-                    >
-                      Cancelar
-                    </Botao>
-                  )}
-                  {acoes.includes('devolver') && (
-                    <Botao
-                      className="ac-botao-compacto"
-                      data-acao="devolver"
-                      onClick={() => abrir('devolver')}
-                    >
-                      Registrar devolução
-                    </Botao>
-                  )}
-                  {acoes.includes('vistoria') && (
+                  {vistoria && (
                     <Botao
                       como={Link}
                       variante="secundario"
@@ -441,15 +433,23 @@ function Pedidos() {
                 </div>
               )}
 
-              {!aberta && acoes.includes('retirada') && faltaContrato && (
-                <p className="ac-campo-dica ac-equipe-dica" id={'sem-contrato-' + pedido.id}>
-                  Falta o contrato assinado pelas duas partes
-                </p>
+              {!caixaAberta && acoes.includes('cancelar') && (
+                <div className="ac-equipe-cancelar">
+                  <button
+                    type="button"
+                    className="ac-link ac-link-perigo"
+                    data-acao="cancelar"
+                    onClick={() => abrir('cancelar')}
+                  >
+                    Cancelar pedido
+                  </button>
+                </div>
               )}
 
               {aberta === 'avaliar' && (
                 <CaixaAvaliar
                   pedido={pedido}
+                  locadora={configuracoes}
                   modoAprovacao={modoAprovacao}
                   configuracoesFalharam={!configuracoes}
                   aoTentarDeNovo={recarregarConfiguracoes}
@@ -527,7 +527,7 @@ function Pedidos() {
                 />
               )}
 
-              {aberta && erroAcao && (
+              {caixaAberta && erroAcao && (
                 <Aviso tom="atencao" icone="alerta" titulo="Não deu para concluir." role="alert" className="ac-equipe-erro">
                   {erroAcao}
                 </Aviso>

@@ -1,3 +1,4 @@
+import { documentosDaAprovacao } from './aprovacao'
 import { rotuloData } from './datas'
 import { formatarPreco } from './dinheiro'
 import { formatarCpf, formatarDataHora } from './formatar'
@@ -61,4 +62,25 @@ export function mensagemMulta(multa, locadora) {
     formatarDataHora(multa.dataInfracao) + ', no valor de ' + formatarPreco(multa.valor) + '. ' +
     'Podemos combinar o pagamento por aqui?'
   )
+}
+
+// "a", "a e b", "a, b e c"
+function listar(itens) {
+  if (itens.length <= 1) return itens.join('')
+  return itens.slice(0, -1).join(', ') + ' e ' + itens[itens.length - 1]
+}
+
+// Mensagem do botão "Pedir documentos pelo WhatsApp" da caixa de aprovar: lista os documentos que o carro pede
+// (a caução vai à parte, para combinar). Os documentos só passam pelo WhatsApp; o site não guarda nada (LGPD).
+// Sem o nome da locadora (configurações ainda carregando), sai sem o "Aqui é da ...".
+export function mensagemPedirDocumentos(pedido, locadora) {
+  const nomeLocadora = String(locadora?.nome || '').trim()
+  const documentos = documentosDaAprovacao(pedido.documentosExigidos)
+  const enviar = documentos.filter((d) => d.codigo !== 'CAUCAO').map((d) => d.nome)
+  const caucao = documentos.some((d) => d.codigo === 'CAUCAO')
+  const texto =
+    'Olá, ' + primeiroNome(pedido.clienteNome) + '! ' + (nomeLocadora ? 'Aqui é da ' + nomeLocadora + '. ' : '') +
+    'Para aprovar o seu pedido nº ' + pedido.id + ' (' + pedido.automovelDescricao + ')'
+  if (enviar.length === 0) return texto + (caucao ? ', vamos combinar a caução por aqui?' : ', vamos conversar por aqui?')
+  return texto + ', mande por aqui: ' + listar(enviar) + '.' + (caucao ? ' Também vamos combinar a caução.' : '')
 }

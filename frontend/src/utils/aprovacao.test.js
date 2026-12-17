@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { saiAprovado } from './aprovacao'
+import { documentosDaAprovacao, podeAprovar, saiAprovado } from './aprovacao'
 
 // Os mesmos casos de AprovacaoTest, no back-end
 const SITUACOES = ['AGUARDANDO', 'APROVADO', 'BLOQUEADO']
@@ -29,5 +29,38 @@ describe('aprovacao', () => {
   test('cliente sem login conta como aguardando', () => {
     expect(saiAprovado('POR_CLIENTE', null, false)).toBe(false)
     expect(saiAprovado('MISTO', undefined, false)).toBe(false)
+  })
+
+  test('podeAprovar: carro que não pede documento libera', () => {
+    expect(podeAprovar([], [])).toBe(true)
+    expect(podeAprovar(null, undefined)).toBe(true)
+  })
+
+  test('podeAprovar: com algum documento faltando, não libera', () => {
+    expect(podeAprovar(['CNH', 'COMPROVANTE_RESIDENCIA'], [])).toBe(false)
+    expect(podeAprovar(['CNH', 'COMPROVANTE_RESIDENCIA'], ['CNH'])).toBe(false)
+    expect(podeAprovar(['CNH', 'CAUCAO'], ['CAUCAO'])).toBe(false)
+  })
+
+  test('podeAprovar: com todos marcados, libera', () => {
+    expect(podeAprovar(['CNH', 'COMPROVANTE_RESIDENCIA'], ['COMPROVANTE_RESIDENCIA', 'CNH'])).toBe(true)
+    expect(podeAprovar(['CNH', 'COMPROVANTE_RENDA', 'CAUCAO', 'OUTRO'], ['CNH', 'COMPROVANTE_RENDA', 'CAUCAO', 'OUTRO'])).toBe(true)
+  })
+
+  test('podeAprovar: código desconhecido não trava a aprovação', () => {
+    expect(podeAprovar(['CNH', 'NOVO'], ['CNH'])).toBe(true)
+  })
+
+  test('documentosDaAprovacao: uma caixa por documento, na ordem fixa', () => {
+    expect(documentosDaAprovacao(['OUTRO', 'CNH', 'CAUCAO']).map((d) => d.rotulo)).toEqual([
+      'CNH recebida',
+      'Caução combinada',
+      'Outro documento recebido',
+    ])
+    expect(documentosDaAprovacao(['COMPROVANTE_RESIDENCIA', 'COMPROVANTE_RENDA']).map((d) => d.rotulo)).toEqual([
+      'Comprovante de residência recebido',
+      'Comprovante de renda recebido',
+    ])
+    expect(documentosDaAprovacao(undefined)).toEqual([])
   })
 })
