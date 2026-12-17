@@ -3,7 +3,7 @@
 import { DIA_EM_MS, MESES, NOMES_DOS_MESES, SEMANA, rotuloDia, somarDias } from './datas'
 
 const STATUS = {
-  EM_ANALISE: 'Em análise',
+  EM_ANALISE: 'Esperando resposta',
   APROVADO: 'Aprovado',
   RETIRADO: 'Retirado',
   DEVOLVIDO: 'Devolvido',

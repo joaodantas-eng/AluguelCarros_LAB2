@@ -196,8 +196,8 @@ a.ac-lista-item:hover {
 .ac-folha-fechar {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--r-md);
   background: var(--ground);
   color: var(--ink);

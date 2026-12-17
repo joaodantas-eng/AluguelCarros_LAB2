@@ -1,7 +1,7 @@
 import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import { rotuloDia } from '../utils/datas'
-import { linhasDoPedido } from '../utils/equipe'
+import { etiquetaDoCliente, linhasDoPedido } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
 import { contaDiarias, ocultarCpf, temTotalAParte } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
@@ -10,17 +10,11 @@ import { linkWhatsApp } from '../utils/whatsapp'
 import ResumoExtras from './ResumoExtras'
 import StatusBadge from './StatusBadge'
 
-// Etiqueta ao lado do nome quando o cadastro do cliente ainda não está aprovado
-const SITUACAO_DO_CLIENTE = {
-  AGUARDANDO: { texto: 'Cliente novo', icone: 'relogio' },
-  BLOQUEADO: { texto: 'Cliente bloqueado', icone: 'alerta' },
-}
-
 // Parte de cima do cartão de um pedido na área da equipe: carro, status, cliente, datas, total e caução,
 // e depois km, combustível e extras da retirada e da devolução.
 // nomeLocadora entra na mensagem pronta do WhatsApp.
 function DetalhesPedido({ pedido, nomeLocadora }) {
-  const etiqueta = SITUACAO_DO_CLIENTE[pedido.situacaoCliente]
+  const etiqueta = etiquetaDoCliente(pedido)
   const linhas = linhasDoPedido(pedido)
   // Com desconto ou adicionais, o destaque vai para a linha "Total"; sem eles, para a conta das diárias
   const linhaDoTotal = temTotalAParte(pedido) ? 'Total' : contaDiarias(pedido.quantidadeDiarias, pedido.valorDiaria)

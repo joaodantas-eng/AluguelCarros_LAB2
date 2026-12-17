@@ -3,7 +3,7 @@ import { acoesDoAluguel, separarAlugueis, situacaoDoCadastro, statusDoAluguel } 
 
 describe('statusDoAluguel', () => {
   it('dá texto e ícone a cada status', () => {
-    expect(statusDoAluguel('EM_ANALISE')).toMatchObject({ texto: 'Em análise', icone: 'relogio' })
+    expect(statusDoAluguel('EM_ANALISE')).toMatchObject({ texto: 'Esperando resposta', icone: 'relogio' })
     expect(statusDoAluguel('APROVADO')).toMatchObject({ texto: 'Aprovado', icone: 'check' })
     expect(statusDoAluguel('REPROVADO').texto).toBe('Reprovado')
     expect(statusDoAluguel('CANCELADO').texto).toBe('Cancelado')

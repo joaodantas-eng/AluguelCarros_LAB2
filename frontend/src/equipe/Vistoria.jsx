@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { apagarFotoVistoria, ehSessaoVencida, enviarFotoVistoria, fotoDaVistoria, vistoriaDoPedido } from '../services/api'
 import Aviso from '../ui/Aviso'
 import AvisoFalhaCarga from '../ui/AvisoFalhaCarga'
@@ -8,13 +8,14 @@ import FotoProtegida from '../ui/FotoProtegida'
 import Icone from '../ui/Icone'
 import { linkDoPedido } from '../utils/agenda'
 import {
+  aceitaFotos,
   fotosDoMomento,
   MAXIMO_FOTOS_VISTORIA,
   MOMENTOS,
   podeApagarFoto,
-  podeEnviarNoMomento,
   podeTentarDeNovo,
   textoDoPrazo,
+  textoSemFotos,
 } from '../utils/vistoria'
 import Confirmar from './Confirmar'
 import { useEnvioDeFotos } from './useEnvioDeFotos'
@@ -27,7 +28,8 @@ function SecaoDoMomento({ pedidoId, momento, vistoria, agora, travado, aoEnviar,
     { aoEnviar, aoMudarEnviando: setEnviando },
   )
   const fotos = fotosDoMomento(vistoria.fotos, momento.codigo)
-  const aceita = podeEnviarNoMomento(momento.codigo, vistoria.status)
+  // Vistoria fechada (48 horas depois da devolução) não recebe mais fotos
+  const aceita = aceitaFotos(momento.codigo, vistoria, agora)
   const cheio = fotos.length >= MAXIMO_FOTOS_VISTORIA
 
   const idTitulo = 'titulo-vistoria-' + momento.codigo
@@ -38,11 +40,7 @@ function SecaoDoMomento({ pedidoId, momento, vistoria, agora, travado, aoEnviar,
       </h2>
 
       {fotos.length === 0 && (
-        <p className="ac-suave ac-texto-sm">
-          {aceita
-            ? 'Nenhuma foto ainda.'
-            : 'As fotos da devolução entram depois de registrar a devolução do carro.'}
-        </p>
+        <p className="ac-suave ac-texto-sm">{textoSemFotos(momento.codigo, vistoria, agora)}</p>
       )}
 
       {fotos.length > 0 && (
@@ -110,6 +108,9 @@ function SecaoDoMomento({ pedidoId, momento, vistoria, agora, travado, aoEnviar,
 // As fotos protegem o cliente e a locadora: passado o prazo, ficam fixas.
 function Vistoria() {
   const { id } = useParams()
+  // Vindo da lista de pedidos, "Voltar" devolve à mesma lista (filtro e página); senão, ao próprio pedido
+  const { state } = useLocation()
+  const volta = state && typeof state.volta === 'string' && state.volta.startsWith('/equipe/pedidos') ? state.volta : null
   const [carga, setCarga] = useState({ id: null, vistoria: null, erro: null })
   const [apagando, setApagando] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -170,7 +171,7 @@ function Vistoria() {
           Fotos do carro na retirada e na devolução, no máximo {MAXIMO_FOTOS_VISTORIA} em cada uma. O cliente vê as
           fotos em Meus aluguéis.
         </p>
-        <Link to={linkDoPedido(id)}>Voltar ao pedido</Link>
+        {volta ? <Link to={volta}>Voltar aos pedidos</Link> : <Link to={linkDoPedido(id)}>Voltar ao pedido</Link>}
       </header>
 
       {carregando && <p className="ac-suave ac-texto-sm">Carregando a vistoria…</p>}

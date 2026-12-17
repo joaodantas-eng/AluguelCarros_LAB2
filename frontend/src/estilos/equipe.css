@@ -30,34 +30,14 @@
   text-decoration: none;
 }
 
-/* No celular o botão "Minha conta" fica só com o ícone (44 x 44); o texto continua para o leitor de tela */
-.ac-equipe-topo-rotulo {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* "Minha conta" fica no topo só com a barra lateral; no celular ela está no "Mais" */
+.ac-equipe-topo-conta {
+  display: none;
 }
 
 @media (max-width: 599px) {
   .ac-equipe-topo {
     gap: 8px;
-  }
-
-  .ac-equipe-topo-botao:has(.ac-equipe-topo-rotulo) {
-    width: 44px;
-    padding: 0;
-  }
-}
-
-@media (min-width: 600px) {
-  .ac-equipe-topo-rotulo {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
   }
 }
 
@@ -97,11 +77,11 @@
   padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
 }
 
-.ac-equipe-nav ul {
+.ac-equipe-nav > ul {
   display: flex;
 }
 
-.ac-equipe-nav li {
+.ac-equipe-nav > ul > li {
   flex: 1;
   min-width: 0;
 }
@@ -119,9 +99,61 @@
   color: var(--ink-2);
 }
 
-/* Item que só existe na barra lateral: some da barra de abas do celular (7 abas não cabem a 375px) */
-.ac-equipe-nav li.ac-equipe-so-lateral {
+/* Duas listas: as abas do celular (quatro e o "Mais") e a barra lateral completa (900px ou mais) */
+.ac-equipe-nav .ac-equipe-lateral {
   display: none;
+}
+
+button.ac-equipe-aba {
+  width: 100%;
+}
+
+.ac-equipe-aba[data-ativo] {
+  color: var(--brand);
+}
+
+/* Lista do "Mais": linhas de 52px com ícone, rótulo e seta */
+.ac-mais-lista {
+  margin: 0 -4px;
+}
+
+.ac-mais-lista li + li {
+  border-top: 1px solid var(--line);
+}
+
+.ac-mais-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 8px;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ac-mais-item > svg:first-child {
+  color: var(--ink-2);
+}
+
+.ac-mais-item > svg:last-child:not(:first-child) {
+  margin-left: auto;
+  color: var(--ink-3);
+}
+
+.ac-mais-item:hover {
+  background: var(--ground);
+}
+
+.ac-mais-item[aria-current='page'] {
+  color: var(--brand);
+}
+
+.ac-mais-item[aria-current='page'] > svg:first-child {
+  color: var(--brand);
 }
 
 .ac-equipe-aba[aria-current='page'] {
@@ -276,17 +308,13 @@
   }
 }
 
-/* Busca pelo número na tela de pedidos (a agenda abre a tela com ?busca=) */
+/* Busca da tela de pedidos (número, nome ou CPF) e da de clientes; a agenda abre os pedidos com ?busca= */
 .ac-pedidos-busca {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
   max-width: 420px;
   margin-top: 12px;
-}
-
-.ac-pedidos-busca .ac-busca {
-  flex: 1;
-  min-width: 0;
 }
 
 .ac-pedidos-buscado {
@@ -305,6 +333,38 @@
   margin: 0 0 0 4px;
   font-weight: 700;
 }
+
+.ac-agenda-longo {
+  display: none;
+}
+
+/* Celular: os três botões numa linha (Anterior, Hoje, Próxima) e o período embaixo */
+@media (max-width: 599px) {
+  .ac-agenda-navegacao {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .ac-agenda-navegacao .ac-botao {
+    padding: 0 12px;
+  }
+
+  .ac-agenda-periodo {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
+
+@media (min-width: 600px) {
+  .ac-agenda-curto {
+    display: none;
+  }
+
+  .ac-agenda-longo {
+    display: inline;
+  }
+}
+
 
 .ac-agenda-legenda {
   display: flex;
@@ -880,13 +940,21 @@
     padding: 24px 12px;
   }
 
-  .ac-equipe-nav ul {
+  .ac-equipe-nav > ul {
     flex-direction: column;
     gap: 4px;
   }
 
-  .ac-equipe-nav li.ac-equipe-so-lateral {
-    display: block;
+  .ac-equipe-nav .ac-equipe-lateral {
+    display: flex;
+  }
+
+  .ac-equipe-nav .ac-equipe-abas {
+    display: none;
+  }
+
+  .ac-equipe-topo-conta {
+    display: inline-flex;
   }
 
   .ac-equipe-nav .ac-equipe-selo {
@@ -1391,6 +1459,19 @@
 
 .ac-qr-url {
   overflow-wrap: anywhere;
+}
+
+/* "Excluir este carro": link discreto no fim da edição do carro */
+.ac-frota-excluir {
+  margin-top: 8px;
+}
+
+.ac-link-perigo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--erro);
+  font-size: 14px;
 }
 
 .ac-link-vitrine {

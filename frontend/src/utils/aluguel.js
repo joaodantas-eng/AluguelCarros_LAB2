@@ -1,7 +1,7 @@
 // Textos e regras da tela "Meus aluguéis" e do perfil (sem React, para testar).
 
 const STATUS = {
-  EM_ANALISE: { texto: 'Em análise', icone: 'relogio', tom: 'espera' },
+  EM_ANALISE: { texto: 'Esperando resposta', icone: 'relogio', tom: 'espera' },
   APROVADO: { texto: 'Aprovado', icone: 'check', tom: 'ok' },
   REPROVADO: { texto: 'Reprovado', icone: 'fechar', tom: 'espera' },
   CANCELADO: { texto: 'Cancelado', icone: 'fechar', tom: 'neutro' },

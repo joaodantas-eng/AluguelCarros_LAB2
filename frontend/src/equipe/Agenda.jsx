@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { agendaDaFrota } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
+import Icone from '../ui/Icone'
 import useCarga from '../ui/useCarga'
 import useHoje from '../ui/useHoje'
 import {
@@ -18,10 +19,11 @@ import {
   textoDaFaixa,
 } from '../utils/agenda'
 import { diaLocal } from '../utils/datas'
+import { rotuloDaFrota } from '../utils/frota'
 
 const DIAS = 14
 
-// Classe da faixa: pedido na cor da marca (em análise tracejado, devolvido mais claro), bloqueio cinza.
+// Classe da faixa: pedido na cor da marca (esperando resposta tracejado, devolvido mais claro), bloqueio cinza.
 // O atrasado ganha também borda e texto na cor de erro (o atraso nunca fica só na etiqueta).
 function classeDaFaixa(faixa, compacta = false) {
   const classes = ['ac-agenda-faixa']
@@ -80,8 +82,9 @@ function NomeDoCarro({ carro }) {
   return (
     <>
       <b>{carro.carro}</b>
+      {/* A agenda não traz a categoria: o número vai em texto, no mesmo formato da etiqueta ("Nº 01") */}
       <span className="ac-suave ac-texto-sm">
-        Frota {carro.numeroFrota} · {carro.placa}
+        {rotuloDaFrota(carro.numeroFrota)} · {carro.placa}
       </span>
     </>
   )
@@ -209,14 +212,19 @@ function Agenda() {
       </header>
 
       <nav className="ac-agenda-navegacao" aria-label="Período da agenda">
-        <Botao variante="secundario" onClick={() => setInicio((atual) => somarDias(atual, -7))}>
-          Semana anterior
+        {/* No celular os três cabem numa linha: "Anterior" e "Próxima", com a seta; o nome completo fica no aria-label */}
+        <Botao variante="secundario" aria-label="Semana anterior" onClick={() => setInicio((atual) => somarDias(atual, -7))}>
+          <Icone nome="voltar" tamanho={18} />
+          <span className="ac-agenda-curto">Anterior</span>
+          <span className="ac-agenda-longo">Semana anterior</span>
         </Botao>
         <Botao variante="secundario" onClick={() => setInicio(hoje)} disabled={inicio === hoje}>
           Hoje
         </Botao>
-        <Botao variante="secundario" onClick={() => setInicio((atual) => somarDias(atual, 7))}>
-          Próxima semana
+        <Botao variante="secundario" aria-label="Próxima semana" onClick={() => setInicio((atual) => somarDias(atual, 7))}>
+          <span className="ac-agenda-curto">Próxima</span>
+          <span className="ac-agenda-longo">Próxima semana</span>
+          <Icone nome="avancar" tamanho={18} />
         </Botao>
         <p className="ac-agenda-periodo" aria-live="polite">
           {rotuloDoPeriodo(inicio, DIAS)}
@@ -228,7 +236,7 @@ function Agenda() {
           <span className="ac-agenda-amostra ac-agenda-faixa-aprovado" aria-hidden="true" /> Aprovado ou retirado
         </li>
         <li>
-          <span className="ac-agenda-amostra ac-agenda-faixa-em-analise" aria-hidden="true" /> Em análise
+          <span className="ac-agenda-amostra ac-agenda-faixa-em-analise" aria-hidden="true" /> Esperando resposta
         </li>
         <li>
           <span className="ac-agenda-amostra ac-agenda-faixa-devolvido" aria-hidden="true" /> Devolvido

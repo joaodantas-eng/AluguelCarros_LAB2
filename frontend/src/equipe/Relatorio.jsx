@@ -4,7 +4,9 @@ import { relatorioDoMes } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Campo from '../ui/Campo'
 import useCarga from '../ui/useCarga'
+import useHoje from '../ui/useHoje'
 import { formatarPreco } from '../utils/dinheiro'
+import { rotuloDaFrota } from '../utils/frota'
 import {
   formatarPercentual,
   larguraDaBarra,
@@ -20,9 +22,18 @@ import {
 function Relatorio() {
   const { sessao } = useOutletContext()
   const ehDono = sessao.perfil === 'DONO'
-  const [hoje] = useState(() => new Date())
+  const hoje = useHoje() // troca na virada do dia: a lista de anos e o mês atual acompanham
   const [mes, setMes] = useState(hoje.getMonth() + 1)
   const [ano, setAno] = useState(hoje.getFullYear())
+  // Na virada do mês, a tela que mostrava o mês corrente passa ao novo; se a pessoa escolheu outro, fica nele
+  const [hojeVisto, setHojeVisto] = useState(hoje)
+  if (hojeVisto !== hoje) {
+    setHojeVisto(hoje)
+    if (mes === hojeVisto.getMonth() + 1 && ano === hojeVisto.getFullYear()) {
+      setMes(hoje.getMonth() + 1)
+      setAno(hoje.getFullYear())
+    }
+  }
   // O atendente não busca nada: vai para os pedidos logo abaixo
   const carga = useCarga(() => (ehDono ? relatorioDoMes(ano, mes) : null), [ehDono, ano, mes])
 
@@ -94,14 +105,14 @@ function Relatorio() {
                   <li className="ac-relatorio-carro" key={carro.automovelId}>
                     <div className="ac-relatorio-carro-topo">
                       <b>
-                        {carro.carro} <span className="ac-suave">· frota {carro.numeroFrota}</span>
+                        {carro.carro} <span className="ac-suave">· {rotuloDaFrota(carro.numeroFrota)}</span>
                       </b>
                       <span className="ac-relatorio-percentual">{formatarPercentual(carro.percentual)}</span>
                     </div>
                     <div
                       className="ac-relatorio-barra"
                       role="progressbar"
-                      aria-label={'Ocupação de ' + carro.carro + ', frota ' + carro.numeroFrota}
+                      aria-label={'Ocupação de ' + carro.carro + ', ' + rotuloDaFrota(carro.numeroFrota)}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={larguraDaBarra(carro.percentual)}

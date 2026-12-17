@@ -11,6 +11,11 @@ export const MAXIMO_ITENS = 10
 export const MAXIMO_REGRAS = 5000
 export const TIPOS_DE_IMAGEM = 'image/jpeg,image/png,image/webp'
 
+// Número do carro como a equipe e o cliente leem: 7 -> "Nº 07"
+export function rotuloDaFrota(numero) {
+  return 'Nº ' + String(numero).padStart(2, '0')
+}
+
 // tipo: 'foto' | 'logo'. Devolve a mensagem de erro ou null quando o tamanho está certo.
 // O tipo do arquivo quem confere é o servidor, pelos bytes.
 export function erroDoArquivo(arquivo, tipo) {

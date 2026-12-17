@@ -7,6 +7,9 @@ import {
   podeEnviarNoMomento,
   temVistoria,
   textoDoPrazo,
+  vistoriaFechada,
+  aceitaFotos,
+  textoSemFotos,
 } from './vistoria'
 
 const retirado = { status: 'RETIRADO', devolucaoReal: null, apagarDevolucaoAte: null, fotos: [] }
@@ -107,5 +110,34 @@ describe('podeTentarDeNovo', () => {
     expect(podeTentarDeNovo({ status: 503 })).toBe(true)
     expect(podeTentarDeNovo({ status: 404 })).toBe(false)
     expect(podeTentarDeNovo({ status: 403 })).toBe(false)
+  })
+})
+
+describe('vistoria fechada', () => {
+  const dentro = new Date(2026, 11, 12, 10, 0)
+  const depois = new Date(2026, 11, 12, 10, 1)
+
+  it('fecha só depois do prazo de 48 horas da devolução', () => {
+    expect(vistoriaFechada(retirado, depois)).toBe(false)
+    expect(vistoriaFechada(devolvido, dentro)).toBe(false)
+    expect(vistoriaFechada(devolvido, depois)).toBe(true)
+    expect(vistoriaFechada({ ...devolvido, apagarDevolucaoAte: null }, dentro)).toBe(true)
+  })
+
+  it('fechada, não oferece "Tirar ou escolher fotos" em nenhum momento', () => {
+    expect(aceitaFotos('RETIRADA', devolvido, dentro)).toBe(true)
+    expect(aceitaFotos('DEVOLUCAO', devolvido, dentro)).toBe(true)
+    expect(aceitaFotos('RETIRADA', devolvido, depois)).toBe(false)
+    expect(aceitaFotos('DEVOLUCAO', devolvido, depois)).toBe(false)
+    expect(aceitaFotos('RETIRADA', retirado, depois)).toBe(true)
+    expect(aceitaFotos('DEVOLUCAO', retirado, depois)).toBe(false)
+  })
+
+  it('o texto do momento sem fotos', () => {
+    expect(textoSemFotos('RETIRADA', retirado, dentro)).toBe('Nenhuma foto ainda.')
+    expect(textoSemFotos('DEVOLUCAO', retirado, dentro)).toBe(
+      'As fotos da devolução entram depois de registrar a devolução do carro.',
+    )
+    expect(textoSemFotos('DEVOLUCAO', devolvido, depois)).toBe('Nenhuma foto foi registrada.')
   })
 })

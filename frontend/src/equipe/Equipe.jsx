@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useOutletContext } from 'react-router-dom'
+import { Link, Navigate, useOutletContext } from 'react-router-dom'
 import { cadastrarAtendente, gerarSenhaProvisoriaDoAtendente, membrosDaEquipe, mudarAtivoDaEquipe, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
@@ -43,7 +43,11 @@ function NovoAtendente({ aoCadastrar }) {
           Adicionar atendente
         </h2>
         <p className="ac-suave ac-texto-sm">
-          O atendente entra em /equipe/entrar com este e-mail e a senha inicial. Ele vê pedidos, contratos, clientes e frota.
+          O atendente entra na{' '}
+          <Link className="ac-link" to="/equipe/entrar">
+            página de entrada da equipe
+          </Link>{' '}
+          com este e-mail e a senha inicial. Ele vê pedidos, contratos, clientes e frota.
         </p>
         {erro && (
           <Aviso tom="atencao" icone="alerta" titulo="Não deu para adicionar." role="alert">
@@ -222,7 +226,13 @@ function Equipe() {
                     </>
                   }
                 >
-                  <p>Ela aparece só agora. Passe para o atendente; ele entra com ela em /equipe/entrar.</p>
+                  <p>
+                    Ela aparece só agora. Passe para o atendente; ele entra com ela na{' '}
+                    <Link className="ac-link" to="/equipe/entrar">
+                      página de entrada da equipe
+                    </Link>
+                    .
+                  </p>
                 </Aviso>
               )}
             </li>

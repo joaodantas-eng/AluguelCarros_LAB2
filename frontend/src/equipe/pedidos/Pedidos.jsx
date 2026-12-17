@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useOutletContext, useSearchParams } from 'react-router-dom'
 import {
   pedidosDaLocadora,
   avaliarPedido,
@@ -21,15 +21,17 @@ import Chip, { Chips } from '../../ui/Chip'
 import Icone from '../../ui/Icone'
 import useCarga from '../../ui/useCarga'
 import useHoje from '../../ui/useHoje'
+import useValorAtrasado from '../../ui/useValorAtrasado'
 import { retiradaLiberada } from '../../utils/contrato'
 import { acaoDePagamento, acaoDosExtras } from '../../utils/pagamento'
 import { textoDaDevolucao } from '../../utils/extras'
 import {
   acoesDoPedido,
-  filtroInicialDosPedidos,
+  consultaDosPedidos,
+  enderecoComBusca,
+  enderecoDosPedidos,
+  filtroDosPedidos,
   mostraLembrete,
-  numeroDaBusca,
-  filtroParaBuscaDoEndereco,
   podeCorrigirDevolucao,
 } from '../../utils/equipe'
 import { avisoDaFrota } from '../../utils/manutencao'
@@ -39,9 +41,9 @@ import CaixaDevolver from './CaixaDevolver'
 import CaixaRetirar from './CaixaRetirar'
 import ConfirmarNoCartao from './ConfirmarNoCartao'
 
-// valor enviado ao servidor, texto do chip
+// valor enviado ao servidor, texto do chip ('' = todos)
 const FILTROS = [
-  ['EM_ANALISE', 'Em análise'],
+  ['EM_ANALISE', 'Esperando resposta'],
   ['APROVADO', 'Aprovados'],
   ['RETIRADO', 'Retirados'],
   ['DEVOLVIDO', 'Devolvidos'],
@@ -50,7 +52,7 @@ const FILTROS = [
   ['', 'Todos'],
 ]
 
-// Os três números do painel do dia; cada um filtra a lista (o filtro "dia:..." vai ao servidor como dia=...)
+// Os três números do painel do dia; cada um filtra a lista (a seleção "dia:..." vai ao servidor como dia=...)
 const PAINEL = [
   ['retiradasHoje', 'Retiradas hoje', 'dia:retirada'],
   ['devolucoesHoje', 'Devoluções hoje', 'dia:devolucao'],
@@ -63,12 +65,14 @@ function Pedidos() {
   const hoje = useHoje() // troca na virada do dia: a lista e o resumo do painel são buscados de novo
   const perfil = sessao ? sessao.perfil : null
   const modoAprovacao = configuracoes ? configuracoes.modoAprovacao : null
-  // ?busca=42 (a agenda abre a tela assim) já chega filtrado pelo número do pedido
+  // O filtro mora no endereço (?status=&dia=&busca=&pagina=): sobrevive a abrir a vistoria e voltar, e o link da
+  // agenda (?busca=42) já chega filtrado pelo número do pedido
   const [searchParams, setSearchParams] = useSearchParams()
-  const [filtro, setFiltro] = useState(() => filtroInicialDosPedidos(searchParams.get('busca')))
-  const [textoBusca, setTextoBusca] = useState(() => numeroDaBusca(searchParams.get('busca')) || '')
-  const [erroBusca, setErroBusca] = useState('')
-  const [numeroPagina, setNumeroPagina] = useState(0)
+  const filtro = filtroDosPedidos(searchParams)
+  const { pathname, search } = useLocation()
+  const [textoBusca, setTextoBusca] = useState(filtro.busca)
+  // A busca vai para o endereço quando a pessoa para de digitar (300 ms) ou aperta Enter
+  const [buscaAtrasada, definirBusca] = useValorAtrasado(textoBusca.trim())
   const [versao, setVersao] = useState(0) // sobe depois de cada ação, para buscar a lista de novo
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
   const [ocupado, setOcupado] = useState(false)
@@ -78,40 +82,35 @@ function Pedidos() {
   const [acao, setAcao] = useState(null)
   const [erroAcao, setErroAcao] = useState('') // erro da ação aberta, mostrado no próprio cartão
 
-  // Se o endereço muda com a tela aberta (um link da agenda para outro pedido, ou o menu Pedidos sem o ?busca=),
-  // a busca exibida acompanha
-  const buscaDoEndereco = searchParams.get('busca')
-  const [buscaVista, setBuscaVista] = useState(buscaDoEndereco)
-  if (buscaVista !== buscaDoEndereco) {
-    setBuscaVista(buscaDoEndereco)
-    const mudanca = filtroParaBuscaDoEndereco(buscaDoEndereco, filtro)
-    if (mudanca) {
-      setFiltro(mudanca.filtro)
-      setTextoBusca(mudanca.texto)
-      setErroBusca('')
-      setNumeroPagina(0)
+  // O endereço mudou (filtro, página, link da agenda, menu Pedidos sem nada): fecha a ação aberta. Se a busca do
+  // endereço não é a que a pessoa acabou de digitar (veio de fora), o campo passa a mostrá-la.
+  const [enderecoVisto, setEnderecoVisto] = useState(searchParams.toString())
+  if (enderecoVisto !== searchParams.toString()) {
+    setEnderecoVisto(searchParams.toString())
+    setAcao(null)
+    setErroAcao('')
+    if (filtro.busca !== buscaAtrasada) {
+      setTextoBusca(filtro.busca)
+      definirBusca(filtro.busca)
       setAviso(null)
-      setAcao(null)
-      setErroAcao('')
     }
   }
+  useEffect(() => {
+    if (buscaAtrasada !== filtro.busca) setSearchParams(enderecoComBusca(searchParams, buscaAtrasada), { replace: true })
+  }, [buscaAtrasada, filtro.busca, searchParams, setSearchParams])
+
+  const consulta = consultaDosPedidos(filtro)
+  const chaveDaConsulta = JSON.stringify(consulta)
   const carga = useCarga(
-    () => {
-      const dia = filtro.startsWith('dia:') ? filtro.slice(4) : undefined
-      const numero = filtro.startsWith('numero:') ? filtro.slice(7) : undefined
-      // agora: a hora da resposta, para o lembrete pelo WhatsApp contar os dias até a retirada
-      return pedidosDaLocadora(dia || numero ? '' : filtro, numeroPagina, dia, numero).then((resposta) => ({
-        ...resposta,
-        agora: new Date(),
-      }))
-    },
-    [filtro, numeroPagina, versao, hoje],
+    // agora: a hora da resposta, para o lembrete pelo WhatsApp contar os dias até a retirada
+    () => pedidosDaLocadora(consulta).then((resposta) => ({ ...resposta, agora: new Date() })),
+    [chaveDaConsulta, versao, hoje],
     { aoFalhar: (e) => setAviso({ tom: 'atencao', titulo: 'Não deu para carregar os pedidos.', texto: e.message }) },
   )
 
   // Foco depois de fechar uma caixa do cartão: { id, tipo } volta ao botão que abriu a caixa ("Voltar");
   // { id } vai para o próprio cartão (a ação deu certo e o botão pode nem existir mais). Se, com a lista nova,
-  // o cartão sair da lista (ex.: aprovado no filtro "Em análise"), o foco vai para o aviso de sucesso ou,
+  // o cartão sair da lista (ex.: aprovado no filtro "Esperando resposta"), o foco vai para o aviso de sucesso ou,
   // sem aviso, para o título da tela, em vez de cair no body.
   const cartoes = useRef(new Map())
   const focoPendente = useRef(null)
@@ -153,17 +152,24 @@ function Pedidos() {
   const pagina = carga.dados ? carga.dados.page : null
   const agora = carga.dados ? carga.dados.agora : null
 
-  function trocarFiltro(valor) {
-    if (!valor.startsWith('numero:')) {
-      setTextoBusca('')
-      if (searchParams.has('busca')) setSearchParams({}, { replace: true })
+  // Chips de status: combinam com a busca por nome ou CPF (a por número sai). Painel do dia: limpa a busca.
+  function trocarSelecao(selecao, { manterBusca }) {
+    const busca = manterBusca && !filtro.numero ? filtro.busca : ''
+    if (busca !== filtro.busca) {
+      setTextoBusca(busca)
+      definirBusca(busca)
     }
-    setErroBusca('')
-    setFiltro(valor)
-    setNumeroPagina(0)
+    setSearchParams(enderecoDosPedidos({ selecao, busca, pagina: 0 }), { replace: true })
     setAviso(null) // o aviso de sucesso era do filtro anterior
-    setAcao(null)
-    setErroAcao('')
+  }
+
+  function trocarPagina(pagina) {
+    setSearchParams(enderecoDosPedidos({ ...filtro, pagina }), { replace: true })
+  }
+
+  function limparBusca() {
+    setTextoBusca('')
+    definirBusca('')
   }
 
   // Executa uma chamada à API e recarrega a lista. O sucesso aparece no alto; o erro, no cartão,
@@ -187,19 +193,7 @@ function Pedidos() {
     }
   }
 
-  function buscar(evento) {
-    evento.preventDefault()
-    const numero = numeroDaBusca(textoBusca)
-    if (!numero) {
-      setErroBusca('Digite só o número do pedido, ex.: 42.')
-      return
-    }
-    setSearchParams({ busca: numero }, { replace: true })
-    trocarFiltro('numero:' + numero)
-  }
-
   const avisoDaFrotaTexto = avisoDaFrota(resumo)
-  const numeroBuscado = filtro.startsWith('numero:') ? filtro.slice(7) : null
 
   function avaliar(pedido, corpo) {
     const titulo = corpo.aprovado ? 'Pedido nº ' + pedido.id + ' aprovado.' : 'Pedido nº ' + pedido.id + ' reprovado.'
@@ -224,8 +218,8 @@ function Pedidos() {
             key={campo}
             type="button"
             className="ac-painel-item"
-            aria-pressed={filtro === valor}
-            onClick={() => trocarFiltro(valor)}
+            aria-pressed={filtro.selecao === valor}
+            onClick={() => trocarSelecao(valor, { manterBusca: false })}
           >
             <b className="ac-painel-numero">{resumo ? resumo[campo] : '–'}</b>
             <span>{texto}</span>
@@ -239,44 +233,48 @@ function Pedidos() {
         </Aviso>
       )}
 
-      <form className="ac-pedidos-busca" role="search" onSubmit={buscar} noValidate>
+      <form
+        className="ac-pedidos-busca"
+        role="search"
+        onSubmit={(evento) => {
+          evento.preventDefault()
+          definirBusca(textoBusca.trim())
+        }}
+      >
         <Busca
-          rotulo="Buscar pelo número do pedido"
-          placeholder="Nº do pedido"
-          inputMode="numeric"
+          rotulo="Buscar pedido pelo número, pelo nome do cliente ou pelo CPF"
+          placeholder="Nº do pedido, nome ou CPF"
           value={textoBusca}
-          onChange={(e) => {
-            setTextoBusca(e.target.value)
-            setErroBusca('')
-          }}
-          aria-invalid={erroBusca ? 'true' : undefined}
+          onChange={(e) => setTextoBusca(e.target.value)}
+          aria-describedby="dica-busca-pedidos"
+          enterKeyHint="search"
         />
-        <Botao type="submit" variante="secundario">
-          Buscar
-        </Botao>
-      </form>
-      {erroBusca && (
-        <p className="ac-campo-erro" role="alert">
-          <Icone nome="alerta" tamanho={16} />
-          {erroBusca}
+        <p className="ac-campo-dica" id="dica-busca-pedidos">
+          Até 6 números buscam o pedido; mais que isso, o CPF.
         </p>
-      )}
-      {numeroBuscado && (
-        <p className="ac-pedidos-buscado ac-texto-sm">
-          Mostrando o pedido nº {numeroBuscado}.{' '}
-          <button type="button" className="ac-link" onClick={() => trocarFiltro('EM_ANALISE')}>
+      </form>
+      {filtro.busca && (
+        <p className="ac-pedidos-buscado ac-texto-sm" role="status">
+          {filtro.numero ? 'Mostrando o pedido nº ' + filtro.numero + '.' : 'Mostrando a busca por “' + filtro.busca + '”.'}{' '}
+          <button type="button" className="ac-link" onClick={limparBusca}>
             Limpar a busca
           </button>
         </p>
       )}
 
-      <Chips rotulo="Filtrar por status" className="ac-equipe-filtros">
-        {FILTROS.map(([valor, texto]) => (
-          <Chip key={valor || 'todos'} selecionado={filtro === valor} onClick={() => trocarFiltro(valor)}>
-            {texto}
-          </Chip>
-        ))}
-      </Chips>
+      {!filtro.numero && (
+        <Chips rotulo="Filtrar por status" className="ac-equipe-filtros">
+          {FILTROS.map(([valor, texto]) => (
+            <Chip
+              key={valor || 'todos'}
+              selecionado={filtro.selecao === valor}
+              onClick={() => trocarSelecao(valor, { manterBusca: true })}
+            >
+              {texto}
+            </Chip>
+          ))}
+        </Chips>
+      )}
 
       {aviso && (
         <Aviso
@@ -292,7 +290,9 @@ function Pedidos() {
         </Aviso>
       )}
 
-      {!carregando && pedidos.length === 0 && <div className="ac-vazio">Nenhum pedido aqui.</div>}
+      {!carregando && pedidos.length === 0 && (
+        <div className="ac-vazio">{filtro.busca ? 'Nenhum pedido encontrado nesta busca.' : 'Nenhum pedido aqui.'}</div>
+      )}
 
       <ul className="ac-equipe-grade" aria-busy={carregando}>
         {pedidos.map((pedido) => {
@@ -427,7 +427,13 @@ function Pedidos() {
                     </Botao>
                   )}
                   {acoes.includes('vistoria') && (
-                    <Botao como={Link} variante="secundario" className="ac-botao-compacto" to={'/equipe/pedidos/' + pedido.id + '/vistoria'}>
+                    <Botao
+                      como={Link}
+                      variante="secundario"
+                      className="ac-botao-compacto"
+                      to={'/equipe/pedidos/' + pedido.id + '/vistoria'}
+                      state={{ volta: pathname + search }}
+                    >
                       <Icone nome="documento" tamanho={18} />
                       Vistoria
                     </Botao>
@@ -512,7 +518,7 @@ function Pedidos() {
               {aberta === 'cancelar' && (
                 <ConfirmarNoCartao
                   titulo="Cancelar este pedido aprovado?"
-                  texto="O carro volta a ficar livre nessas datas."
+                  texto="O carro volta a ficar livre nessas datas. O cliente não recebe aviso automático; avise pelo WhatsApp."
                   botao="Sim, cancelar pedido"
                   perigo
                   ocupado={ocupado}
@@ -531,7 +537,7 @@ function Pedidos() {
         })}
       </ul>
 
-      <Paginacao pagina={pagina} aoMudar={setNumeroPagina} />
+      <Paginacao pagina={pagina} aoMudar={trocarPagina} />
     </main>
   )
 }

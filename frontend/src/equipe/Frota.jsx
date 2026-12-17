@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
+import { useOutletContext } from 'react-router-dom'
 import {
   automoveisDaLocadora,
   criarAutomovel,
@@ -18,6 +18,7 @@ import Icone from '../ui/Icone'
 import NumeroFrota from '../ui/NumeroFrota'
 import useCarga from '../ui/useCarga'
 import { formatarPreco } from '../utils/dinheiro'
+import { rotuloDaFrota } from '../utils/frota'
 import { etiquetasDoCarro } from '../utils/manutencao'
 
 function nomeDoCarro(carro) {
@@ -67,6 +68,7 @@ function Frota() {
             }
           : { tom: 'ok', titulo: 'Carro excluído.' },
       )
+      setEditando(null) // o "Excluir" fica dentro da edição: volta para a lista
       recarregar()
     } catch (e) {
       if (ehSessaoVencida(e)) return
@@ -112,11 +114,6 @@ function Frota() {
         <p className="ac-suave ac-texto-sm">
           {editando ? 'Os dados e as fotos do carro.' : 'Os carros da sua locadora.'}
         </p>
-        {!editando && (
-          <Link className="ac-link ac-link-vitrine" to="/equipe/agenda">
-            Ver a agenda da frota
-          </Link>
-        )}
       </header>
 
       {aviso && (
@@ -131,7 +128,7 @@ function Frota() {
         </Aviso>
       )}
 
-      {editando ? (
+      {editando && (
         <FormAutomovel
           key={editando.id || 'novo'}
           valoresIniciais={editando.id ? editando : null}
@@ -141,7 +138,18 @@ function Frota() {
           onSalvar={salvar}
           onCancelar={fecharForm}
         />
-      ) : (
+      )}
+
+      {/* Excluir fica no fim da edição, discreto, longe do "Editar" da lista */}
+      {editando && editando.id && editando.ativo && (
+        <p className="ac-frota-excluir">
+          <button type="button" className="ac-link ac-link-perigo" onClick={() => setExcluindo(editando)}>
+            Excluir este carro
+          </button>
+        </p>
+      )}
+
+      {!editando && (
         <>
           <div className="ac-equipe-acoes">
             <Botao onClick={() => abrirForm({})}>
@@ -166,7 +174,7 @@ function Frota() {
                 </div>
                 <div className="ac-frota-texto">
                   <div className="ac-frota-linha">
-                    <NumeroFrota numero={carro.numeroFrota} categoria={carro.categoria} />
+                    <NumeroFrota numero={carro.numeroFrota} categoria={carro.categoria} comCategoria />
                     {!carro.ativo && (
                       <span className="ac-aluguel-status ac-aluguel-status-espera">
                         <Icone nome="alerta" tamanho={16} />
@@ -202,11 +210,6 @@ function Frota() {
                       Reativar
                     </Botao>
                   )}
-                  {carro.ativo && (
-                    <Botao variante="perigo" className="ac-botao-compacto" onClick={() => setExcluindo(carro)}>
-                      Excluir
-                    </Botao>
-                  )}
                 </div>
               </li>
             ))}
@@ -218,7 +221,7 @@ function Frota() {
 
       {excluindo && (
         <Confirmar
-          titulo={'Excluir ' + nomeDoCarro(excluindo) + ' (frota ' + excluindo.numeroFrota + ')?'}
+          titulo={'Excluir ' + nomeDoCarro(excluindo) + ' (' + rotuloDaFrota(excluindo.numeroFrota) + ')?'}
           texto="Sem pedidos nem multas, o carro é excluído de vez. Se já teve pedidos ou multas, ele é só desativado e sai da vitrine, e os pedidos dele em análise ou aprovados são cancelados."
           rotulo="Excluir"
           rotuloOcupado="Excluindo…"

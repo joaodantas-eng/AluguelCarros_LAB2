@@ -555,6 +555,10 @@ button.ac-etiqueta-selecionada:hover {
   white-space: nowrap;
 }
 
+.ac-chip-neutro {
+  padding: 0 14px;
+}
+
 .ac-chip:hover {
   border-color: var(--ink-3);
 }

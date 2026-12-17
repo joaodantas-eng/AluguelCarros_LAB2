@@ -29,6 +29,26 @@ export function podeApagarFoto(foto, vistoria, agora) {
   return vistoria.status === 'DEVOLVIDO' && Boolean(limite) && agora <= limite
 }
 
+// Fechada: devolvida e passado o prazo de 48 horas (ou sem o prazo). Daí em diante a vistoria fica fixa:
+// nada se apaga e a tela não oferece mais enviar fotos.
+export function vistoriaFechada(vistoria, agora) {
+  if (vistoria.status !== 'DEVOLVIDO') return false
+  const limite = lerData(vistoria.apagarDevolucaoAte)
+  return !limite || agora > limite
+}
+
+// O botão "Tirar ou escolher fotos" do momento: com o momento aceito e a vistoria ainda aberta
+export function aceitaFotos(momento, vistoria, agora) {
+  return podeEnviarNoMomento(momento, vistoria.status) && !vistoriaFechada(vistoria, agora)
+}
+
+// O que aparece num momento sem nenhuma foto
+export function textoSemFotos(momento, vistoria, agora) {
+  if (aceitaFotos(momento, vistoria, agora)) return 'Nenhuma foto ainda.'
+  if (vistoriaFechada(vistoria, agora)) return 'Nenhuma foto foi registrada.'
+  return 'As fotos da devolução entram depois de registrar a devolução do carro.'
+}
+
 // Explica até quando as fotos podem ser apagadas
 export function textoDoPrazo(vistoria, agora) {
   if (vistoria.status === 'RETIRADO') {

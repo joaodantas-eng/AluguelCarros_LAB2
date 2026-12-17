@@ -4,22 +4,44 @@ import { DIA_EM_MS, lerData, rotuloData } from './datas'
 import { formatarPreco } from './dinheiro'
 import { linhasDoValor } from './pedido'
 
+// celular: 'aba' (barra de abas embaixo) ou 'mais' (lista do botão "Mais"). Na barra lateral (900px ou mais)
+// entram todos, nesta ordem.
 const NAVEGACAO = [
-  { rotulo: 'Pedidos', icone: 'documento', para: '/equipe/pedidos' },
-  { rotulo: 'Contratos', icone: 'documento', para: '/equipe/contratos' },
-  { rotulo: 'Clientes', icone: 'usuario', para: '/equipe/clientes' },
-  { rotulo: 'Frota', icone: 'chave', para: '/equipe/frota' },
-  { rotulo: 'Agenda', icone: 'calendario', para: '/equipe/agenda', soBarraLateral: true },
-  { rotulo: 'Equipe', icone: 'equipe', para: '/equipe/equipe', soDono: true },
-  { rotulo: 'Relatório', icone: 'dinheiro', para: '/equipe/relatorio', soDono: true, soBarraLateral: true },
-  { rotulo: 'Locadora', icone: 'loja', para: '/equipe/locadora', soDono: true },
+  { rotulo: 'Pedidos', icone: 'prancheta', para: '/equipe/pedidos', celular: 'aba' },
+  { rotulo: 'Agenda', icone: 'calendario', para: '/equipe/agenda', celular: 'aba' },
+  { rotulo: 'Contratos', icone: 'documento', para: '/equipe/contratos', celular: 'mais' },
+  { rotulo: 'Clientes', icone: 'usuario', para: '/equipe/clientes', celular: 'aba' },
+  { rotulo: 'Frota', icone: 'chave', para: '/equipe/frota', celular: 'aba' },
+  { rotulo: 'Equipe', icone: 'equipe', para: '/equipe/equipe', soDono: true, celular: 'mais' },
+  { rotulo: 'Relatório', icone: 'dinheiro', para: '/equipe/relatorio', soDono: true, celular: 'mais' },
+  { rotulo: 'Locadora', icone: 'loja', para: '/equipe/locadora', soDono: true, celular: 'mais' },
 ]
 
-// Itens da navegação da equipe: "Equipe", "Relatório" e "Locadora" só para o dono (a Minha conta fica no topo, ao lado de Sair).
-// "Agenda" e "Relatório" só aparecem na barra lateral (900px ou mais): mais de 6 abas não cabem a 375px. No celular,
-// a agenda tem um link no topo da Frota, e o dono chega ao relatório por um link na tela Locadora.
+// A ordem das abas do celular (a mais usada no balcão primeiro); a quinta é o "Mais"
+const ABAS_DO_CELULAR = ['/equipe/pedidos', '/equipe/agenda', '/equipe/frota', '/equipe/clientes']
+
+// Itens da barra lateral: "Equipe", "Relatório" e "Locadora" só para o dono (Minha conta e Sair ficam no topo)
 export function navegacaoDaEquipe(perfil) {
   return NAVEGACAO.filter((item) => !item.soDono || perfil === 'DONO')
+}
+
+// As quatro abas do celular, antes do "Mais"
+export function abasDoCelular(perfil) {
+  return ABAS_DO_CELULAR.map((para) => navegacaoDaEquipe(perfil).find((item) => item.para === para))
+}
+
+// A lista do "Mais" no celular: o resto da navegação, depois Minha conta e Sair (sair: true é um botão, não link)
+export function itensDoMais(perfil) {
+  return [
+    ...navegacaoDaEquipe(perfil).filter((item) => item.celular === 'mais'),
+    { rotulo: 'Minha conta', icone: 'usuario', para: '/equipe/conta' },
+    { rotulo: 'Sair', icone: 'sair', sair: true },
+  ]
+}
+
+// O "Mais" fica marcado quando a tela aberta é um dos itens dele (ex.: /equipe/contratos)
+export function maisEstaAtivo(perfil, caminho) {
+  return itensDoMais(perfil).some((item) => item.para && (caminho === item.para || caminho.startsWith(item.para + '/')))
 }
 
 // A caixa "Aprovar também o cliente" só aparece para cliente novo quando a locadora aprova por cliente
@@ -88,11 +110,6 @@ export function botaoDeSituacao(cliente) {
   return { rotulo: 'Aprovar', confirmacao: null }
 }
 
-// Filtro da tela de clientes, feito no front sobre a página carregada ('' = todos)
-export function filtrarClientes(clientes, situacao) {
-  return situacao ? clientes.filter((cliente) => cliente.situacao === situacao) : clientes
-}
-
 export function textoBloqueio(nome) {
   return 'Bloquear ' + nome + '? Ele não vai conseguir fazer pedidos.'
 }
@@ -141,28 +158,83 @@ export function tituloDaEquipe(nomeDaLocadora, pedidosNovos) {
   return pedidosNovos > 0 ? '(' + pedidosNovos + ') ' + titulo : titulo
 }
 
-// Número do pedido digitado na busca (ou vindo da agenda em ?busca=): "42", "#42" ou "nº 42" -> "42"; senão, null
+// Número do pedido digitado na busca (ou vindo da agenda em ?busca=): "42", "#42" ou "nº 42" -> "42"; senão, null.
+// Decisão: até 6 dígitos, sem outra pontuação, é o número do pedido. Com 7 dígitos ou mais (ou com a pontuação
+// do CPF, como "123.456"), a busca é pelo CPF do cliente; com letras, pelo nome.
 export function numeroDaBusca(texto) {
   const limpo = String(texto || '')
     .trim()
     .replace(/^(n[º°o]\.?|#)\s*/i, '')
-  return /^[1-9]\d{0,17}$/.test(limpo) ? limpo : null
+  return /^[1-9]\d{0,5}$/.test(limpo) ? limpo : null
 }
 
-// Filtro com que a tela de pedidos abre: o número da busca, quando vem um válido; senão, os em análise
-export function filtroInicialDosPedidos(busca) {
-  const numero = numeroDaBusca(busca)
-  return numero ? 'numero:' + numero : 'EM_ANALISE'
+export const STATUS_DOS_PEDIDOS = ['EM_ANALISE', 'APROVADO', 'RETIRADO', 'DEVOLVIDO', 'REPROVADO', 'CANCELADO']
+const DIAS_DO_PAINEL = ['retirada', 'devolucao']
+
+// Sem status escolhido, a tela mostra os que esperam resposta; buscando um cliente, mostra todos
+function selecaoPadrao(busca) {
+  return busca ? '' : 'EM_ANALISE'
 }
 
-// O que fazer com a tela de pedidos quando o ?busca= do endereço muda: com um número válido, filtrar por ele;
-// sem ?busca= (nulo) e com um filtro por número aplicado, voltar ao filtro padrão e limpar o texto da busca.
-// Devolve { filtro, texto }, ou null quando nada muda.
-export function filtroParaBuscaDoEndereco(busca, filtroAtual) {
+// "3" -> 2 (índice do Spring); vazio, zero ou lixo -> 0
+function paginaDoEndereco(texto) {
+  const numero = Number(texto)
+  return Number.isInteger(numero) && numero >= 1 && numero <= 100000 ? numero - 1 : 0
+}
+
+// O filtro da tela de pedidos, lido do endereço (?status=&dia=&busca=&pagina=). params: URLSearchParams.
+// Devolve { selecao, busca, numero, pagina }:
+// - selecao: o status ('' = todos) ou 'dia:retirada' / 'dia:devolucao' (os números do painel);
+// - busca: o texto digitado (nome ou CPF); numero: o número do pedido, quando a busca é um (vale sozinho);
+// - pagina: o índice da página (o endereço guarda a partir de 1).
+export function filtroDosPedidos(params) {
+  const busca = (params.get('busca') || '').trim()
   const numero = numeroDaBusca(busca)
-  if (numero) {
-    return filtroAtual === 'numero:' + numero ? null : { filtro: 'numero:' + numero, texto: numero }
+  if (numero) return { selecao: null, busca, numero, pagina: 0 }
+  const dia = params.get('dia')
+  const status = params.get('status')
+  let selecao = selecaoPadrao(busca)
+  if (DIAS_DO_PAINEL.includes(dia)) selecao = 'dia:' + dia
+  else if (status === 'TODOS') selecao = ''
+  else if (STATUS_DOS_PEDIDOS.includes(status)) selecao = status
+  return { selecao, busca, numero: null, pagina: paginaDoEndereco(params.get('pagina')) }
+}
+
+// O contrário de filtroDosPedidos: o objeto para setSearchParams, sem o que já é o padrão (endereço curto)
+export function enderecoDosPedidos({ selecao, busca, pagina }) {
+  const params = {}
+  const texto = (busca || '').trim()
+  if (texto) params.busca = texto
+  if (numeroDaBusca(texto)) return params
+  if (selecao && selecao.startsWith('dia:')) params.dia = selecao.slice(4)
+  else if (selecao !== selecaoPadrao(texto)) params.status = selecao === '' ? 'TODOS' : selecao
+  if (pagina > 0) params.pagina = String(pagina + 1)
+  return params
+}
+
+// O endereço depois que a busca digitada muda (sempre na primeira página). O status ou o dia escolhido de
+// propósito continua; o que era só o padrão acompanha a busca nova (buscando, todos; sem busca, esperando resposta).
+export function enderecoComBusca(params, busca) {
+  const atual = filtroDosPedidos(params)
+  const texto = (busca || '').trim()
+  const escolhida = !atual.numero && (params.get('status') !== null || params.get('dia') !== null)
+  return enderecoDosPedidos({ selecao: escolhida ? atual.selecao : selecaoPadrao(texto), busca: texto, pagina: 0 })
+}
+
+// O que vai ao servidor (GET /locadora/pedidos): o número vale sozinho; a busca combina com o status ou o dia
+export function consultaDosPedidos({ selecao, busca, numero, pagina }) {
+  if (numero) return { numero, pagina: 0 }
+  const dia = selecao && selecao.startsWith('dia:') ? selecao.slice(4) : undefined
+  return { status: dia ? undefined : selecao || undefined, dia, busca: busca || undefined, pagina }
+}
+
+// Etiqueta ao lado do nome do cliente no cartão do pedido. "Cliente novo" só enquanto o pedido espera resposta:
+// depois de aprovado o pedido (no modo "por pedido" o cadastro continua aguardando), a etiqueta confundiria.
+// Bloqueado aparece sempre; aprovado nunca tem etiqueta.
+export function etiquetaDoCliente(pedido) {
+  if (pedido.situacaoCliente === 'BLOQUEADO') return { texto: 'Cliente bloqueado', icone: 'alerta' }
+  if (pedido.situacaoCliente === 'AGUARDANDO' && pedido.status === 'EM_ANALISE') {
+    return { texto: 'Cliente novo', icone: 'relogio' }
   }
-  if (busca === null && filtroAtual.startsWith('numero:')) return { filtro: filtroInicialDosPedidos(null), texto: '' }
   return null
 }

@@ -199,6 +199,27 @@ const ICONES = {
     ),
   },
   mais: { caixa: 20, desenho: <path d="M10 4v12M4 10h12" /> },
+  // Prancheta com a lista: os pedidos (o "documento" fica para Contratos)
+  prancheta: {
+    caixa: 20,
+    desenho: (
+      <>
+        <rect x="4" y="3.5" width="12" height="14" rx="2" />
+        <path d="M7.5 2.5h5v2.5h-5zM7 9h6M7 12.5h4" />
+      </>
+    ),
+  },
+  // Três pontos: a aba "Mais" do celular
+  pontos: {
+    caixa: 20,
+    desenho: (
+      <>
+        <circle cx="4.5" cy="10" r="1.2" />
+        <circle cx="10" cy="10" r="1.2" />
+        <circle cx="15.5" cy="10" r="1.2" />
+      </>
+    ),
+  },
   // Marcador neutro de lista (item opcional, sem dizer "incluído" nem "a mais")
   ponto: { caixa: 20, desenho: <circle cx="10" cy="10" r="3" /> },
   loja: {

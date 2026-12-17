@@ -1,25 +1,53 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { buscarConfiguracoes, resumoDoDia, sair, ehSessaoVencida } from '../services/api'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import Icone from '../ui/Icone'
 import Carregando from '../ui/Carregando'
+import Folha from '../ui/Folha'
 import LimiteDeErro from '../ui/LimiteDeErro'
 import LogoLocadora from '../ui/LogoLocadora'
 import { aplicarAba, restaurarAba } from '../utils/aba'
 import { aplicarLinksDoApp, linksDoApp } from '../utils/app'
-import { navegacaoDaEquipe, tituloDaEquipe } from '../utils/equipe'
+import { abasDoCelular, itensDoMais, maisEstaAtivo, navegacaoDaEquipe, tituloDaEquipe } from '../utils/equipe'
 import { aplicarTema } from '../utils/tema'
 
 const INTERVALO_DO_RESUMO = 60 * 1000
 
+// Um item da navegação (barra lateral ou aba do celular). Pedidos leva o selo com os que esperam resposta.
+function ItemDaNavegacao({ item, pedidosNovos }) {
+  return (
+    <li>
+      <NavLink className="ac-equipe-aba" to={item.para}>
+        <Icone nome={item.icone} tamanho={22} />
+        {item.rotulo}
+        {item.para === '/equipe/pedidos' && pedidosNovos > 0 && (
+          <span className="ac-equipe-selo">
+            {pedidosNovos}
+            <span className="ac-so-leitor"> {pedidosNovos === 1 ? 'pedido esperando resposta' : 'pedidos esperando resposta'}</span>
+          </span>
+        )}
+      </NavLink>
+    </li>
+  )
+}
+
 // Área da equipe (/equipe/...): barra na cor da locadora com o logo e "Sair", navegação
-// (abas embaixo no celular, barra lateral a partir de 900px) e a tela escolhida.
+// (quatro abas e "Mais" embaixo no celular, barra lateral a partir de 900px) e a tela escolhida.
+// O "Mais" abre uma folha com o resto: Contratos, as telas do dono, Minha conta e Sair.
 // As configurações da locadora são buscadas uma vez e chegam às telas por useOutletContext(),
 // junto com atualizarConfiguracoes(), que a tela da locadora usa depois de salvar (cor e logo mudam na hora).
 function LayoutEquipe({ sessao, setSessao }) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [maisAberto, setMaisAberto] = useState(false)
+  // Trocou de tela (link do "Mais", voltar do navegador): a folha fecha
+  const [caminhoVisto, setCaminhoVisto] = useState(pathname)
+  if (caminhoVisto !== pathname) {
+    setCaminhoVisto(pathname)
+    setMaisAberto(false)
+  }
   const [carga, setCarga] = useState({ pronta: false, configuracoes: null, erro: null })
   const [tentativa, setTentativa] = useState(0)
 
@@ -94,9 +122,10 @@ function LayoutEquipe({ sessao, setSessao }) {
           <b>{nome || 'Área da equipe'}</b>
           <span>{nome ? 'Área da equipe · ' + sessao.nome : sessao.nome}</span>
         </div>
-        <Botao como={Link} to="/equipe/conta" aria-label="Minha conta" variante="fantasma" className="ac-equipe-topo-botao">
+        {/* No celular, Minha conta fica no "Mais" */}
+        <Botao como={Link} to="/equipe/conta" variante="fantasma" className="ac-equipe-topo-botao ac-equipe-topo-conta">
           <Icone nome="usuario" tamanho={18} />
-          <span className="ac-equipe-topo-rotulo">Minha conta</span>
+          Minha conta
         </Botao>
         <Botao variante="fantasma" className="ac-equipe-topo-botao" onClick={handleSair}>
           <Icone nome="sair" tamanho={18} />
@@ -105,22 +134,49 @@ function LayoutEquipe({ sessao, setSessao }) {
       </header>
 
       <nav className="ac ac-equipe-nav" aria-label="Área da equipe">
-        <ul>
+        <ul className="ac-equipe-lateral">
           {navegacaoDaEquipe(sessao.perfil).map((item) => (
-            <li key={item.para} className={item.soBarraLateral ? 'ac-equipe-so-lateral' : undefined}>
-              <NavLink className="ac-equipe-aba" to={item.para}>
-                <Icone nome={item.icone} tamanho={22} />
-                {item.rotulo}
-                {item.para === '/equipe/pedidos' && pedidosNovos > 0 && (
-                  <span className="ac-equipe-selo">
-                    {pedidosNovos}
-                    <span className="ac-so-leitor"> {pedidosNovos === 1 ? 'pedido em análise' : 'pedidos em análise'}</span>
-                  </span>
-                )}
-              </NavLink>
-            </li>
+            <ItemDaNavegacao key={item.para} item={item} pedidosNovos={pedidosNovos} />
           ))}
         </ul>
+        <ul className="ac-equipe-abas">
+          {abasDoCelular(sessao.perfil).map((item) => (
+            <ItemDaNavegacao key={item.para} item={item} pedidosNovos={pedidosNovos} />
+          ))}
+          <li>
+            <button
+              type="button"
+              className="ac-equipe-aba"
+              aria-haspopup="dialog"
+              aria-expanded={maisAberto}
+              data-ativo={maisEstaAtivo(sessao.perfil, pathname) || undefined}
+              onClick={() => setMaisAberto(true)}
+            >
+              <Icone nome="pontos" tamanho={22} />
+              Mais
+            </button>
+          </li>
+        </ul>
+        <Folha aberta={maisAberto} titulo="Mais opções" aoFechar={() => setMaisAberto(false)} botaoFechar className="ac-folha-mais">
+          <ul className="ac-mais-lista">
+            {itensDoMais(sessao.perfil).map((item) => (
+              <li key={item.rotulo}>
+                {item.sair ? (
+                  <button type="button" className="ac-mais-item" onClick={handleSair}>
+                    <Icone nome={item.icone} tamanho={22} />
+                    {item.rotulo}
+                  </button>
+                ) : (
+                  <NavLink className="ac-mais-item" to={item.para} onClick={() => setMaisAberto(false)}>
+                    <Icone nome={item.icone} tamanho={22} />
+                    {item.rotulo}
+                    <Icone nome="avancar" tamanho={18} />
+                  </NavLink>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Folha>
       </nav>
 
       <div className="ac-equipe-conteudo ac" aria-busy={!carga.pronta}>

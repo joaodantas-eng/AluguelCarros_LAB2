@@ -284,11 +284,13 @@ export function contratoPadrao() {
 
 // ===================== EQUIPE: PEDIDOS E CLIENTES =====================
 
-// status: texto separado por vírgula (ex.: "EM_ANALISE,APROVADO") ou vazio para todos
-// dia: "retirada" ou "devolucao" (só os de hoje); quando vem, vale no lugar do status
-// numero: só o pedido com esse número (a agenda abre a tela assim); vale no lugar do status e do dia
-export function pedidosDaLocadora(status, page = 0, dia, numero) {
-  return requisicao('/locadora/pedidos' + montarQuery({ status, dia, numero, page, size: 10 }))
+// filtro: { status, dia, numero, busca, pagina }, todos opcionais.
+// status: texto separado por vírgula (ex.: "EM_ANALISE,APROVADO") ou vazio para todos.
+// dia: "retirada" ou "devolucao" (só os de hoje); quando vem, vale no lugar do status.
+// numero: só o pedido com esse número (a agenda abre a tela assim); vale sozinho.
+// busca: nome do cliente (contém) ou CPF (começa com); combina com o status ou o dia.
+export function pedidosDaLocadora({ status, dia, numero, busca, pagina = 0 } = {}) {
+  return requisicao('/locadora/pedidos' + montarQuery({ status, dia, numero, busca, page: pagina, size: 10 }))
 }
 
 // Painel do dia: { retiradasHoje, devolucoesHoje, esperandoResposta }
@@ -331,8 +333,10 @@ export function cancelarPedidoAprovado(id) {
   return requisicao('/locadora/pedidos/' + id + '/cancelar', 'PATCH')
 }
 
-export function clientesDaLocadora(page = 0) {
-  return requisicao('/locadora/clientes' + montarQuery({ page, size: 20 }))
+// situacao: AGUARDANDO | APROVADO | BLOQUEADO (vazio = todos). busca: nome (contém) ou, só com números,
+// o começo do CPF ou do celular. O filtro é feito no servidor.
+export function clientesDaLocadora(page = 0, situacao, busca) {
+  return requisicao('/locadora/clientes' + montarQuery({ situacao, busca, page, size: 20 }))
 }
 
 // situacao: AGUARDANDO | APROVADO | BLOQUEADO

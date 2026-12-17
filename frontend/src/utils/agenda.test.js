@@ -103,7 +103,7 @@ describe('distribuirEmLinhas', () => {
 describe('textoDaFaixa (lista do celular)', () => {
   it('pedido: datas, cliente e status', () => {
     expect(textoDaFaixa(pedido())).toBe('12/12 a 15/12 · Maria Souza · Aprovado')
-    expect(textoDaFaixa(pedido({ status: 'EM_ANALISE' }))).toBe('12/12 a 15/12 · Maria Souza · Em análise')
+    expect(textoDaFaixa(pedido({ status: 'EM_ANALISE' }))).toBe('12/12 a 15/12 · Maria Souza · Esperando resposta')
     expect(textoDaFaixa(pedido({ status: 'RETIRADO' }))).toBe('12/12 a 15/12 · Maria Souza · Retirado')
     expect(textoDaFaixa(pedido({ status: 'DEVOLVIDO' }))).toBe('12/12 a 15/12 · Maria Souza · Devolvido')
   })
@@ -128,9 +128,9 @@ describe('textoDaFaixa (lista do celular)', () => {
 })
 
 describe('rotuloDaFaixa (grade)', () => {
-  it('pedido: o cliente e o status; em análise escrito por extenso', () => {
+  it('pedido: o cliente e o status; esperando resposta escrito por extenso', () => {
     expect(rotuloDaFaixa(pedido())).toEqual({ titulo: 'Maria Souza', detalhe: 'aprovado' })
-    expect(rotuloDaFaixa(pedido({ status: 'EM_ANALISE' }))).toEqual({ titulo: 'Maria Souza', detalhe: 'em análise' })
+    expect(rotuloDaFaixa(pedido({ status: 'EM_ANALISE' }))).toEqual({ titulo: 'Maria Souza', detalhe: 'esperando resposta' })
   })
 
   it('bloqueio: o motivo', () => {

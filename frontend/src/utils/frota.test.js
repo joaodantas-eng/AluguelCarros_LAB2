@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  rotuloDaFrota,
   contadorDeRegras,
   corpoDoCarro,
   erroDoArquivo,
@@ -93,5 +94,13 @@ describe('corpoDoCarro', () => {
     expect(corpo).not.toHaveProperty('id')
     expect(corpo).not.toHaveProperty('ativo')
     expect(corpo).not.toHaveProperty('fotos')
+  })
+})
+
+describe('rotuloDaFrota', () => {
+  it('sempre "Nº" com dois dígitos', () => {
+    expect(rotuloDaFrota(1)).toBe('Nº 01')
+    expect(rotuloDaFrota(12)).toBe('Nº 12')
+    expect(rotuloDaFrota(123)).toBe('Nº 123')
   })
 })

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { categoriaPorCodigo } from '../utils/categorias'
 import { bordasDaRolagem } from '../utils/rolagem'
 
-// Chip de filtro com bolinha. categoria: 'HATCH' | 'SEDA' | 'SUV'; sem categoria é neutro (tinta).
+// Chip de filtro. categoria: 'HATCH' | 'SEDA' | 'SUV' leva a bolinha na cor dela; sem categoria ("Todos", status)
+// é neutro (tinta) e sem bolinha, porque a bolinha só faz sentido como cor de categoria.
 // Selecionado inverte: fundo na cor, texto e bolinha brancos. O estado vai em aria-pressed.
 function Chip({ categoria, selecionado = false, children, className = '', ...props }) {
-  const classe = 'ac-cat-' + (categoriaPorCodigo(categoria)?.classe || 'todos')
+  const info = categoriaPorCodigo(categoria)
+  const classe = 'ac-cat-' + (info?.classe || 'todos') + (info ? '' : ' ac-chip-neutro')
   return (
     <button
       type="button"
@@ -13,7 +15,7 @@ function Chip({ categoria, selecionado = false, children, className = '', ...pro
       aria-pressed={selecionado}
       {...props}
     >
-      <span className="ac-chip-bolinha" aria-hidden="true" />
+      {info && <span className="ac-chip-bolinha" aria-hidden="true" />}
       {children}
     </button>
   )

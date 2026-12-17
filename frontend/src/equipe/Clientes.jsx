@@ -5,16 +5,18 @@ import Confirmar from './Confirmar'
 import Paginacao from './Paginacao'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
+import { Busca } from '../ui/Campo'
 import Chip, { Chips } from '../ui/Chip'
 import Icone from '../ui/Icone'
 import useCarga from '../ui/useCarga'
-import { botaoDeSituacao, filtrarClientes, situacaoDoCliente, textoBloqueio } from '../utils/equipe'
+import useValorAtrasado from '../ui/useValorAtrasado'
+import { botaoDeSituacao, situacaoDoCliente, textoBloqueio } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
 import { ocultarCpf } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
 import { linkWhatsApp, mensagemSenhaProvisoria } from '../utils/whatsapp'
 
-// valor da situação, texto do chip (o filtro é feito aqui, sobre a página carregada)
+// valor da situação, texto do chip (o filtro é feito no servidor)
 const FILTROS = [
   ['', 'Todos'],
   ['AGUARDANDO', 'Aguardando'],
@@ -27,6 +29,15 @@ function Clientes() {
   const { configuracoes } = useOutletContext()
   const [numeroPagina, setNumeroPagina] = useState(0)
   const [filtro, setFiltro] = useState('')
+  const [textoBusca, setTextoBusca] = useState('')
+  // Nome, CPF ou celular: vai ao servidor quando a pessoa para de digitar (300 ms) ou aperta Enter
+  const [busca, definirBusca] = useValorAtrasado(textoBusca.trim())
+  // Filtro ou busca nova começa da primeira página
+  const [consultaVista, setConsultaVista] = useState(filtro + '|' + busca)
+  if (consultaVista !== filtro + '|' + busca) {
+    setConsultaVista(filtro + '|' + busca)
+    setNumeroPagina(0)
+  }
   const [aviso, setAviso] = useState(null) // { tom: 'ok' | 'atencao', titulo, texto }
   const [bloqueando, setBloqueando] = useState(null) // cliente com a confirmação aberta
   const [desbloqueando, setDesbloqueando] = useState(null) // cliente com a confirmação de desbloqueio aberta
@@ -35,7 +46,7 @@ function Clientes() {
   const [senhas, setSenhas] = useState({})
   const [ocupado, setOcupado] = useState(false)
 
-  const { dados, carregando, mudarDados } = useCarga(() => clientesDaLocadora(numeroPagina), [numeroPagina], {
+  const { dados, carregando, mudarDados } = useCarga(() => clientesDaLocadora(numeroPagina, filtro, busca), [numeroPagina, filtro, busca], {
     aoFalhar: (e) => setAviso({ tom: 'atencao', titulo: 'Não deu para carregar os clientes.', texto: e.message }),
   })
 
@@ -81,7 +92,6 @@ function Clientes() {
 
   const clientes = dados ? dados.content : []
   const pagina = dados ? dados.page : null
-  const visiveis = filtrarClientes(clientes, filtro)
   const nomeLocadora = configuracoes ? configuracoes.nome : 'locadora'
 
   return (
@@ -90,6 +100,23 @@ function Clientes() {
         <h1 className="ac-titulo">Clientes</h1>
         <p className="ac-suave ac-texto-sm">Quem já se cadastrou na sua locadora. Aprove os novos e bloqueie quem não pode mais pedir.</p>
       </header>
+
+      <form
+        className="ac-pedidos-busca"
+        role="search"
+        onSubmit={(evento) => {
+          evento.preventDefault()
+          definirBusca(textoBusca.trim())
+        }}
+      >
+        <Busca
+          rotulo="Buscar cliente pelo nome, CPF ou celular"
+          placeholder="Nome, CPF ou celular"
+          value={textoBusca}
+          onChange={(e) => setTextoBusca(e.target.value)}
+          enterKeyHint="search"
+        />
+      </form>
 
       <Chips rotulo="Filtrar por situação" className="ac-equipe-filtros">
         {FILTROS.map(([valor, texto]) => (
@@ -111,12 +138,14 @@ function Clientes() {
         </Aviso>
       )}
 
-      {!carregando && visiveis.length === 0 && (
-        <div className="ac-vazio">{clientes.length === 0 ? 'Nenhum cliente cadastrado.' : 'Nenhum cliente nesta situação.'}</div>
+      {!carregando && clientes.length === 0 && (
+        <div className="ac-vazio">
+          {busca ? 'Nenhum cliente encontrado nesta busca.' : filtro ? 'Nenhum cliente nesta situação.' : 'Nenhum cliente cadastrado.'}
+        </div>
       )}
 
       <ul className="ac-clientes" aria-busy={carregando}>
-        {visiveis.map((cliente) => {
+        {clientes.map((cliente) => {
           const situacao = situacaoDoCliente(cliente.situacao)
           const botao = botaoDeSituacao(cliente)
           const recado = 'Olá, ' + primeiroNome(cliente.nome) + '! Aqui é da ' + nomeLocadora + '.'

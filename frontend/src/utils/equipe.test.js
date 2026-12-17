@@ -4,13 +4,18 @@ import {
   mostraLembrete,
   tituloDaEquipe,
   corpoDaAvaliacao,
-  filtrarClientes,
   linhasDoPedido,
   mostrarAprovarCliente,
   navegacaoDaEquipe,
+  abasDoCelular,
+  itensDoMais,
+  maisEstaAtivo,
   numeroDaBusca,
-  filtroInicialDosPedidos,
-  filtroParaBuscaDoEndereco,
+  filtroDosPedidos,
+  enderecoDosPedidos,
+  enderecoComBusca,
+  consultaDosPedidos,
+  etiquetaDoCliente,
   acaoDoMembro,
   podeGerarSenhaProvisoria,
   situacaoDoCliente,
@@ -19,47 +24,73 @@ import {
   podeCorrigirDevolucao,
 } from './equipe'
 
-describe('navegacaoDaEquipe', () => {
-  it('o dono vê Pedidos, Contratos, Clientes, Frota, Agenda, Equipe, Relatório e Locadora', () => {
+describe('navegacaoDaEquipe (barra lateral)', () => {
+  it('o dono vê tudo, com a Agenda logo depois dos Pedidos', () => {
     expect(navegacaoDaEquipe('DONO').map((item) => item.rotulo)).toEqual([
       'Pedidos',
+      'Agenda',
       'Contratos',
       'Clientes',
       'Frota',
-      'Agenda',
       'Equipe',
       'Relatório',
       'Locadora',
     ])
   })
 
-  it('o atendente não vê Equipe, Relatório nem Locadora, mas vê Contratos e Agenda', () => {
+  it('o atendente não vê Equipe, Relatório nem Locadora', () => {
     expect(navegacaoDaEquipe('ATENDENTE').map((item) => item.rotulo)).toEqual([
       'Pedidos',
+      'Agenda',
       'Contratos',
       'Clientes',
       'Frota',
-      'Agenda',
     ])
   })
 
-  it('Agenda e Relatório ficam só na barra lateral (o celular já tem 6 abas)', () => {
-    const soLateral = navegacaoDaEquipe('DONO').filter((item) => item.soBarraLateral).map((item) => item.rotulo)
-    expect(soLateral).toEqual(['Agenda', 'Relatório'])
-    expect(navegacaoDaEquipe('DONO').filter((item) => !item.soBarraLateral)).toHaveLength(6)
+  it('Contratos tem ícone próprio, diferente do de Pedidos', () => {
+    const icone = (rotulo) => navegacaoDaEquipe('DONO').find((item) => item.rotulo === rotulo).icone
+    expect(icone('Contratos')).toBe('documento')
+    expect(icone('Pedidos')).not.toBe(icone('Contratos'))
+  })
+})
+
+describe('navegação do celular', () => {
+  it('quatro abas, na ordem do balcão, iguais para dono e atendente', () => {
+    expect(abasDoCelular('DONO').map((item) => item.rotulo)).toEqual(['Pedidos', 'Agenda', 'Frota', 'Clientes'])
+    expect(abasDoCelular('ATENDENTE').map((item) => item.rotulo)).toEqual(['Pedidos', 'Agenda', 'Frota', 'Clientes'])
   })
 
-  it('cada item aponta para a rota da equipe', () => {
-    expect(navegacaoDaEquipe('DONO').map((item) => item.para)).toEqual([
-      '/equipe/pedidos',
-      '/equipe/contratos',
-      '/equipe/clientes',
-      '/equipe/frota',
-      '/equipe/agenda',
-      '/equipe/equipe',
-      '/equipe/relatorio',
-      '/equipe/locadora',
+  it('o "Mais" do dono: Contratos, Equipe, Relatório, Locadora, Minha conta e Sair', () => {
+    expect(itensDoMais('DONO').map((item) => item.rotulo)).toEqual([
+      'Contratos',
+      'Equipe',
+      'Relatório',
+      'Locadora',
+      'Minha conta',
+      'Sair',
     ])
+  })
+
+  it('o "Mais" do atendente: Contratos, Minha conta e Sair; Sair é ação, não endereço', () => {
+    const itens = itensDoMais('ATENDENTE')
+    expect(itens.map((item) => item.rotulo)).toEqual(['Contratos', 'Minha conta', 'Sair'])
+    expect(itens[2]).toMatchObject({ sair: true })
+    expect(itens[2].para).toBeUndefined()
+  })
+
+  it('toda tela da navegação está numa aba ou no "Mais"', () => {
+    const noCelular = [...abasDoCelular('DONO'), ...itensDoMais('DONO')].map((item) => item.para)
+    navegacaoDaEquipe('DONO').forEach((item) => expect(noCelular).toContain(item.para))
+  })
+
+  it('o "Mais" fica marcado nas telas dele, e não nas das abas', () => {
+    expect(maisEstaAtivo('DONO', '/equipe/contratos')).toBe(true)
+    expect(maisEstaAtivo('DONO', '/equipe/conta')).toBe(true)
+    expect(maisEstaAtivo('DONO', '/equipe/relatorio')).toBe(true)
+    expect(maisEstaAtivo('DONO', '/equipe/pedidos')).toBe(false)
+    expect(maisEstaAtivo('DONO', '/equipe/pedidos/3/vistoria')).toBe(false)
+    expect(maisEstaAtivo('DONO', '/equipe/contratosx')).toBe(false)
   })
 })
 
@@ -219,23 +250,6 @@ describe('situacaoDoCliente', () => {
   })
 })
 
-describe('filtrarClientes', () => {
-  const clientes = [
-    { id: 1, situacao: 'APROVADO' },
-    { id: 2, situacao: 'AGUARDANDO' },
-    { id: 3, situacao: 'BLOQUEADO' },
-    { id: 4, situacao: 'AGUARDANDO' },
-  ]
-
-  it('sem filtro, todos', () => {
-    expect(filtrarClientes(clientes, '')).toHaveLength(4)
-  })
-
-  it('só os da situação escolhida', () => {
-    expect(filtrarClientes(clientes, 'AGUARDANDO').map((c) => c.id)).toEqual([2, 4])
-  })
-})
-
 describe('textoBloqueio', () => {
   it('pergunta com o nome do cliente', () => {
     expect(textoBloqueio('Ana Souza')).toBe('Bloquear Ana Souza? Ele não vai conseguir fazer pedidos.')
@@ -327,26 +341,141 @@ describe('busca pelo número do pedido', () => {
     expect(numeroDaBusca('0')).toBeNull()
   })
 
-  it('a tela abre filtrada pelo número que vem em ?busca=; sem ele, nos pedidos em análise', () => {
-    expect(filtroInicialDosPedidos('42')).toBe('numero:42')
-    expect(filtroInicialDosPedidos('abc')).toBe('EM_ANALISE')
-    expect(filtroInicialDosPedidos(null)).toBe('EM_ANALISE')
+  it('até 6 dígitos é número de pedido; mais que isso, ou com pontuação, é CPF', () => {
+    expect(numeroDaBusca('123456')).toBe('123456')
+    expect(numeroDaBusca('1234567')).toBeNull()
+    expect(numeroDaBusca('71460238001')).toBeNull()
+    expect(numeroDaBusca('714.602')).toBeNull()
+  })
+})
+
+// Imita o URLSearchParams do navegador, só com o get
+function params(objeto) {
+  return { get: (chave) => (chave in objeto ? objeto[chave] : null) }
+}
+
+describe('filtroDosPedidos (o endereço da tela de pedidos)', () => {
+  it('sem nada, os que esperam resposta, primeira página', () => {
+    expect(filtroDosPedidos(params({}))).toEqual({ selecao: 'EM_ANALISE', busca: '', numero: null, pagina: 0 })
   })
 
-  it('o endereço com outro número filtra por ele; com o mesmo número, nada muda', () => {
-    expect(filtroParaBuscaDoEndereco('42', 'EM_ANALISE')).toEqual({ filtro: 'numero:42', texto: '42' })
-    expect(filtroParaBuscaDoEndereco('7', 'numero:42')).toEqual({ filtro: 'numero:7', texto: '7' })
-    expect(filtroParaBuscaDoEndereco('42', 'numero:42')).toBeNull()
+  it('status, "TODOS", dia do painel e página', () => {
+    expect(filtroDosPedidos(params({ status: 'APROVADO', pagina: '3' }))).toMatchObject({ selecao: 'APROVADO', pagina: 2 })
+    expect(filtroDosPedidos(params({ status: 'TODOS' }))).toMatchObject({ selecao: '' })
+    expect(filtroDosPedidos(params({ dia: 'retirada' }))).toMatchObject({ selecao: 'dia:retirada' })
   })
 
-  it('o endereço sem ?busca= volta ao filtro padrão só quando o filtro era por número', () => {
-    expect(filtroParaBuscaDoEndereco(null, 'numero:42')).toEqual({ filtro: 'EM_ANALISE', texto: '' })
-    expect(filtroParaBuscaDoEndereco(null, 'EM_ANALISE')).toBeNull()
-    expect(filtroParaBuscaDoEndereco(null, 'dia:2026-12-11')).toBeNull()
+  it('valores estranhos voltam ao padrão', () => {
+    expect(filtroDosPedidos(params({ status: 'XYZ', pagina: '-1', dia: 'ontem' }))).toEqual({
+      selecao: 'EM_ANALISE',
+      busca: '',
+      numero: null,
+      pagina: 0,
+    })
+    expect(filtroDosPedidos(params({ pagina: '1.5' })).pagina).toBe(0)
   })
 
-  it('um ?busca= que não é número não mexe no filtro', () => {
-    expect(filtroParaBuscaDoEndereco('abc', 'numero:42')).toBeNull()
-    expect(filtroParaBuscaDoEndereco('', 'numero:42')).toBeNull()
+  it('?busca=42 (o link da agenda) filtra só pelo número', () => {
+    expect(filtroDosPedidos(params({ busca: '42', status: 'APROVADO', pagina: '2' }))).toEqual({
+      selecao: null,
+      busca: '42',
+      numero: '42',
+      pagina: 0,
+    })
+  })
+
+  it('buscando um cliente sem escolher status, mostra todos; com status, combina', () => {
+    expect(filtroDosPedidos(params({ busca: ' Maria ' }))).toEqual({ selecao: '', busca: 'Maria', numero: null, pagina: 0 })
+    expect(filtroDosPedidos(params({ busca: 'Maria', status: 'EM_ANALISE' }))).toMatchObject({ selecao: 'EM_ANALISE' })
+  })
+})
+
+describe('enderecoDosPedidos', () => {
+  it('o padrão não vai para o endereço', () => {
+    expect(enderecoDosPedidos({ selecao: 'EM_ANALISE', busca: '', pagina: 0 })).toEqual({})
+    expect(enderecoDosPedidos({ selecao: '', busca: 'Maria', pagina: 0 })).toEqual({ busca: 'Maria' })
+  })
+
+  it('status, todos, dia e página (a partir de 1)', () => {
+    expect(enderecoDosPedidos({ selecao: 'APROVADO', busca: '', pagina: 1 })).toEqual({ status: 'APROVADO', pagina: '2' })
+    expect(enderecoDosPedidos({ selecao: '', busca: '', pagina: 0 })).toEqual({ status: 'TODOS' })
+    expect(enderecoDosPedidos({ selecao: 'dia:devolucao', busca: '', pagina: 0 })).toEqual({ dia: 'devolucao' })
+    expect(enderecoDosPedidos({ selecao: 'EM_ANALISE', busca: 'Maria', pagina: 0 })).toEqual({
+      busca: 'Maria',
+      status: 'EM_ANALISE',
+    })
+  })
+
+  it('busca por número leva só o número', () => {
+    expect(enderecoDosPedidos({ selecao: 'APROVADO', busca: '42', pagina: 3 })).toEqual({ busca: '42' })
+  })
+
+  it('ida e volta: o que se grava é o que se lê', () => {
+    const casos = [
+      { selecao: 'EM_ANALISE', busca: '', pagina: 0 },
+      { selecao: '', busca: '', pagina: 4 },
+      { selecao: 'CANCELADO', busca: '714.602.380', pagina: 1 },
+      { selecao: 'dia:retirada', busca: '', pagina: 0 },
+      { selecao: '', busca: 'Ana', pagina: 0 },
+    ]
+    casos.forEach((caso) => {
+      const lido = filtroDosPedidos(params(enderecoDosPedidos(caso)))
+      expect({ selecao: lido.selecao, busca: lido.busca, pagina: lido.pagina }).toEqual(caso)
+    })
+  })
+})
+
+describe('enderecoComBusca', () => {
+  it('buscando a partir do padrão, mostra todos; limpando, volta aos que esperam resposta', () => {
+    expect(enderecoComBusca(params({}), 'Maria')).toEqual({ busca: 'Maria' })
+    expect(enderecoComBusca(params({ busca: 'Maria' }), '')).toEqual({})
+  })
+
+  it('o status escolhido continua e a página volta à primeira', () => {
+    expect(enderecoComBusca(params({ status: 'APROVADO', pagina: '3' }), 'Ana')).toEqual({ busca: 'Ana', status: 'APROVADO' })
+    expect(enderecoComBusca(params({ dia: 'retirada' }), 'Ana')).toEqual({ busca: 'Ana', dia: 'retirada' })
+    expect(enderecoComBusca(params({ status: 'TODOS' }), '')).toEqual({ status: 'TODOS' })
+  })
+
+  it('saindo de uma busca por número, volta ao padrão', () => {
+    expect(enderecoComBusca(params({ busca: '42' }), '')).toEqual({})
+    expect(enderecoComBusca(params({ busca: '42' }), 'Ana')).toEqual({ busca: 'Ana' })
+  })
+})
+
+describe('consultaDosPedidos', () => {
+  it('número vale sozinho', () => {
+    expect(consultaDosPedidos({ selecao: null, busca: '42', numero: '42', pagina: 0 })).toEqual({ numero: '42', pagina: 0 })
+  })
+
+  it('status ou dia, combinados com a busca', () => {
+    expect(consultaDosPedidos({ selecao: 'APROVADO', busca: 'Ana', numero: null, pagina: 1 })).toEqual({
+      status: 'APROVADO',
+      dia: undefined,
+      busca: 'Ana',
+      pagina: 1,
+    })
+    expect(consultaDosPedidos({ selecao: 'dia:retirada', busca: '', numero: null, pagina: 0 })).toEqual({
+      status: undefined,
+      dia: 'retirada',
+      busca: undefined,
+      pagina: 0,
+    })
+    expect(consultaDosPedidos({ selecao: '', busca: '', numero: null, pagina: 0 }).status).toBeUndefined()
+  })
+})
+
+describe('etiquetaDoCliente', () => {
+  it('"Cliente novo" só com o pedido esperando resposta', () => {
+    expect(etiquetaDoCliente({ situacaoCliente: 'AGUARDANDO', status: 'EM_ANALISE' })).toMatchObject({ texto: 'Cliente novo' })
+    expect(etiquetaDoCliente({ situacaoCliente: 'AGUARDANDO', status: 'APROVADO' })).toBeNull()
+  })
+
+  it('cliente aprovado nunca tem etiqueta; bloqueado sempre', () => {
+    expect(etiquetaDoCliente({ situacaoCliente: 'APROVADO', status: 'EM_ANALISE' })).toBeNull()
+    expect(etiquetaDoCliente({ situacaoCliente: 'BLOQUEADO', status: 'DEVOLVIDO' })).toMatchObject({
+      texto: 'Cliente bloqueado',
+    })
+    expect(etiquetaDoCliente({ situacaoCliente: null, status: 'EM_ANALISE' })).toBeNull()
   })
 })
