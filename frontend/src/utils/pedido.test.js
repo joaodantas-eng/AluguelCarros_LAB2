@@ -5,7 +5,7 @@ import {
   documentosDoCarro,
   linhasDoResumo,
   linhasDoValor,
-  mascararCpf,
+  ocultarCpf,
   subtotalDe,
   temTotalAParte,
   textoDisponibilidade,
@@ -49,8 +49,8 @@ describe('pedido', () => {
   })
 
   test('CPF mascarado mostra só os dígitos do meio', () => {
-    expect(nbsp(mascararCpf('12345678909'))).toBe('***.456.789-**')
-    expect(nbsp(mascararCpf('123.456.789-09'))).toBe('***.456.789-**')
+    expect(nbsp(ocultarCpf('12345678909'))).toBe('***.456.789-**')
+    expect(nbsp(ocultarCpf('123.456.789-09'))).toBe('***.456.789-**')
   })
 
   test('documentos do carro: nomes legíveis, sem a caução e com a observação no lugar de "outro"', () => {

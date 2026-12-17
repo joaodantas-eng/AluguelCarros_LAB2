@@ -508,17 +508,20 @@ a.ac-lista-item:hover {
   color: var(--ok);
 }
 
-/* Lista de itens com a mesma calha das seções (revisão do pedido) */
-.ac-itens-calha {
-  margin-left: 16px;
-  margin-right: 16px;
+/* Explicação curta embaixo de um item (ex.: o que é a caução) */
+.ac-item-explica {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
 }
 
 .ac-nota {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 20px;
   color: var(--ink-2);
 }
 
@@ -531,18 +534,52 @@ a.ac-lista-item:hover {
 }
 
 .ac-barra-compra-total span {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
 /* ===================== REVISAR PEDIDO ===================== */
+/* A doca aqui é mais alta (o motivo em cima do botão "Enviar pedido"): o fim do formulário não fica atrás dela */
+.ac-revisar.ac-com-doca {
+  padding-bottom: 250px;
+}
+
 .ac-revisar .ac-chaveiro {
   margin-top: 16px;
 }
 
+/* Barra "Enviar pedido · R$ X": o porta-chaves em coluna, com o motivo (ou a garantia) em cima do botão */
+.ac-porta-chaves-envio {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px;
+}
+
+.ac-porta-chaves-envio .ac-porta-chaves-texto {
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.ac-porta-chaves-envio .ac-botao {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Link que abre a folha das regras quando não há aceite para marcar */
+.ac-ver-regras {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+}
+
 .ac-secao-nota {
   margin: -4px 18px 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -610,7 +647,7 @@ a.ac-lista-item:hover {
 }
 
 .ac-wa-topo span {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -627,7 +664,7 @@ a.ac-lista-item:hover {
   align-items: center;
   gap: 6px;
   margin: 10px 0 0 42px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ok);
 }
@@ -654,6 +691,11 @@ a.ac-lista-item:hover {
 }
 
 /* Texto das regras na folha: quebra de linha como a locadora escreveu */
+.ac-folha-regras {
+  margin-bottom: 14px;
+  white-space: normal;
+}
+
 .ac-folha-texto {
   max-height: 60dvh;
   overflow-y: auto;

@@ -4,12 +4,13 @@ import { atualizarPerfil, buscarPerfil, excluirConta, sair, sessaoSalva, ehSessa
 import { useDatasDaVitrine, useLocadora } from '../vitrine/contexto'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
-import Campo from '../ui/Campo'
+import Campo, { CampoSenha } from '../ui/Campo'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { situacaoDoCadastro } from '../utils/aluguel'
 import { corpoDaTrocaDeSenha, corpoDosDados, pedeSenhaAtual } from '../utils/perfil'
-import { formatarCelular, formatarCpf } from '../utils/formatar'
+import { formatarCpf } from '../utils/formatar'
+import { mascararCelular } from '../utils/mascaras'
 import { enderecoVitrine } from '../utils/vitrine'
 import { linkWhatsApp, mensagemCadastro } from '../utils/whatsapp'
 
@@ -50,7 +51,7 @@ function Perfil({ setSessao }) {
         if (!busca.ativo) return
         setPerfil(dados)
         setNome(dados.nome)
-        setCelular(formatarCelular(dados.celular))
+        setCelular(mascararCelular(dados.celular))
       })
       .catch((e) => busca.ativo && !ehSessaoVencida(e) && setErroCarga(e.message))
     return () => {
@@ -77,7 +78,7 @@ function Perfil({ setSessao }) {
       // Trocar a senha não mexe no que a pessoa está editando nos dados
       if (!trocandoSenha) {
         setNome(atualizado.nome)
-        setCelular(formatarCelular(atualizado.celular))
+        setCelular(mascararCelular(atualizado.celular))
       }
       setSenhaNova('')
       setSenhaAtual('')
@@ -178,9 +179,11 @@ function Perfil({ setSessao }) {
                 <Campo
                   rotulo="Celular (WhatsApp)"
                   type="tel"
+                  inputMode="numeric"
                   autoComplete="tel-national"
+                  maxLength={15}
                   value={celular}
-                  onChange={(e) => setCelular(e.target.value)}
+                  onChange={(e) => setCelular(mascararCelular(e.target.value))}
                   required
                 />
                 <Botao type="submit" bloco disabled={ocupado !== null}>
@@ -190,9 +193,8 @@ function Perfil({ setSessao }) {
 
               <h2 className="ac-bloco">Trocar senha</h2>
               <form className="ac-formulario" onSubmit={(e) => salvar(e, { trocandoSenha: true })}>
-                <Campo
+                <CampoSenha
                   rotulo="Senha nova"
-                  type="password"
                   autoComplete="new-password"
                   placeholder="Pelo menos 6 caracteres"
                   minLength={6}
@@ -201,9 +203,8 @@ function Perfil({ setSessao }) {
                   required
                 />
                 {pedeSenhaAtual(senhaNova) && (
-                  <Campo
+                  <CampoSenha
                     rotulo="Senha atual"
-                    type="password"
                     autoComplete="current-password"
                     dica="Para sua segurança, confirme a senha que você usa hoje."
                     value={senhaAtual}
@@ -231,9 +232,8 @@ function Perfil({ setSessao }) {
                     Seus pedidos também serão apagados e não dá para desfazer. Quem tem pedido em andamento não consegue
                     excluir a conta.
                     <div className="ac-aviso-acao">
-                      <Campo
+                      <CampoSenha
                         rotulo="Senha atual"
-                        type="password"
                         autoComplete="current-password"
                         dica="Digite a senha que você usa hoje para confirmar."
                         value={senhaParaExcluir}

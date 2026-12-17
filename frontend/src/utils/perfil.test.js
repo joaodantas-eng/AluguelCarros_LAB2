@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { corpoDaExclusao, corpoDaTrocaDeSenha, corpoDosDados, pedeSenhaAtual } from './perfil'
 
 describe('corpoDosDados', () => {
-  it('manda o nome e o celular editados, sem trocar a senha', () => {
+  it('manda o nome e o celular editados (só os dígitos), sem trocar a senha', () => {
     expect(corpoDosDados({ nome: 'Ana Souza', celular: '(31) 98888-7777' })).toEqual({
       nome: 'Ana Souza',
-      celular: '(31) 98888-7777',
+      celular: '31988887777',
       senhaNova: '',
     })
   })

@@ -3,7 +3,7 @@ import NumeroFrota from '../ui/NumeroFrota'
 import { rotuloDia } from '../utils/datas'
 import { linhasDoPedido } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
-import { contaDiarias, mascararCpf, temTotalAParte } from '../utils/pedido'
+import { contaDiarias, ocultarCpf, temTotalAParte } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
 import { situacaoDoPagamento, situacaoDosExtras, textoDoPagamento } from '../utils/pagamento'
 import { linkWhatsApp } from '../utils/whatsapp'
@@ -67,7 +67,7 @@ function DetalhesPedido({ pedido, nomeLocadora }) {
           )}
         </div>
         <p>
-          CPF {mascararCpf(pedido.clienteCpf)}
+          CPF {ocultarCpf(pedido.clienteCpf)}
           {pedido.clienteCelular && (
             <>
               {' · '}

@@ -211,6 +211,41 @@ select.ac-campo-controle {
   color: var(--warn);
 }
 
+/* Controle com um botão dentro, à direita (o "Mostrar" da senha) */
+.ac-campo-junto {
+  position: relative;
+}
+
+.ac-campo-junto .ac-campo-controle {
+  padding-right: 96px;
+}
+
+.ac-campo-mostrar {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ac-campo-mostrar:hover {
+  background: var(--brand-soft);
+}
+
+.ac-campo-mostrar:disabled {
+  color: var(--ink-2);
+  background: none;
+  cursor: default;
+}
+
 /* Busca: 52px, fio de 1px e lupa; foco pelo :focus-within */
 .ac-busca {
   display: flex;

@@ -6,8 +6,9 @@ import { useLocadora } from '../vitrine/contexto'
 import { useVoltar } from '../vitrine/navegacao'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
-import Campo from '../ui/Campo'
+import Campo, { CampoSenha } from '../ui/Campo'
 import { BarraInterna } from '../ui/TopoLocadora'
+import { mascararCpf, soDigitos } from '../utils/mascaras'
 import { destinoDepoisDoLogin } from '../utils/volta'
 import { linkWhatsApp, mensagemEsqueciSenha } from '../utils/whatsapp'
 
@@ -34,7 +35,7 @@ function Login({ sessao, setSessao }) {
     setErro('')
     setCarregando(true)
     try {
-      const nova = await entrarCliente(slug, cpf, senha)
+      const nova = await entrarCliente(slug, soDigitos(cpf), senha)
       setSessao(nova)
       navigate(destinoDepoisDoLogin(volta, slug), { replace: true })
     } catch (e) {
@@ -63,13 +64,13 @@ function Login({ sessao, setSessao }) {
             inputMode="numeric"
             autoComplete="username"
             placeholder="000.000.000-00"
+            maxLength={14}
             value={cpf}
-            onChange={(e) => setCpf(e.target.value)}
+            onChange={(e) => setCpf(mascararCpf(e.target.value))}
             required
           />
-          <Campo
+          <CampoSenha
             rotulo="Senha"
-            type="password"
             autoComplete="current-password"
             value={senha}
             onChange={(e) => setSenha(e.target.value)}

@@ -70,7 +70,7 @@ export function avisoDoPedido(aprovado, caucao) {
 }
 
 // "12345678909" (ou com pontuação) -> "***.456.789-**"
-export function mascararCpf(cpf) {
+export function ocultarCpf(cpf) {
   const d = String(cpf || '').replace(/\D/g, '')
   return '***.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-**'
 }

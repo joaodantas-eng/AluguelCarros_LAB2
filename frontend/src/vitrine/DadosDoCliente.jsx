@@ -1,52 +1,87 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import Campo from '../ui/Campo'
-import { mascararCpf } from '../utils/pedido'
+import Campo, { CampoSenha } from '../ui/Campo'
+import { mascararCelular, mascararCpf } from '../utils/mascaras'
+import { ocultarCpf } from '../utils/pedido'
 
-// Os quatro campos do cadastro (nome, CPF, celular e senha), com as regras do cadastro antigo:
-// tudo obrigatório e senha de 6 caracteres ou mais; CPF e celular aceitam pontuação.
+const ORDEM = ['nome', 'cpf', 'celular', 'senha']
+
+// Os quatro campos do cadastro (nome, CPF, celular e senha): tudo obrigatório e senha de 6 caracteres ou mais.
+// CPF e celular ganham a pontuação enquanto a pessoa digita (para a API vão só os dígitos, em corpoDoCadastro).
+// erros: { campo: mensagem }, mostrados embaixo de cada campo. A cada "tentativa" nova (envio recusado), o foco vai
+// ao primeiro campo com erro. aoMudar(dados, campo) recebe os dados novos e o campo que mudou.
 // Usado na revisão do pedido e na tela de cadastro.
-export function CamposDeCadastro({ dados, aoMudar, desabilitado }) {
-  function mudar(campo) {
-    return (evento) => aoMudar({ ...dados, [campo]: evento.target.value })
+export function CamposDeCadastro({ dados, aoMudar, desabilitado, erros = {}, tentativa = 0 }) {
+  const campos = useRef({})
+  const errosAtuais = useRef(erros)
+
+  useEffect(() => {
+    errosAtuais.current = erros
+  })
+
+  useEffect(() => {
+    if (tentativa === 0) return
+    const primeiro = ORDEM.find((campo) => errosAtuais.current[campo])
+    if (primeiro) campos.current[primeiro]?.focus()
+  }, [tentativa])
+
+  function mudar(campo, mascarar = (valor) => valor) {
+    return (evento) => aoMudar({ ...dados, [campo]: mascarar(evento.target.value) }, campo)
+  }
+
+  function guardar(campo) {
+    return (elemento) => {
+      campos.current[campo] = elemento
+    }
   }
 
   return (
     <fieldset className="ac-calha ac-cadastro" disabled={desabilitado}>
       <legend className="ac-so-leitor">Cadastro</legend>
       <Campo
+        ref={guardar('nome')}
         rotulo="Nome completo"
         placeholder="Como está no documento"
         autoComplete="name"
         value={dados.nome}
         onChange={mudar('nome')}
+        erro={erros.nome}
         required
       />
       <Campo
+        ref={guardar('cpf')}
         rotulo="CPF"
         inputMode="numeric"
         placeholder="000.000.000-00"
+        maxLength={14}
         value={dados.cpf}
-        onChange={mudar('cpf')}
+        onChange={mudar('cpf', mascararCpf)}
+        erro={erros.cpf}
         required
       />
       <Campo
+        ref={guardar('celular')}
         rotulo="Celular (WhatsApp)"
         type="tel"
+        inputMode="numeric"
         autoComplete="tel-national"
         placeholder="(31) 90000-0000"
+        maxLength={15}
         dica="A locadora avisa por aqui quando o pedido for aprovado."
         value={dados.celular}
-        onChange={mudar('celular')}
+        onChange={mudar('celular', mascararCelular)}
+        erro={erros.celular}
         required
       />
-      <Campo
+      <CampoSenha
+        ref={guardar('senha')}
         rotulo="Crie uma senha"
-        type="password"
         autoComplete="new-password"
         placeholder="Pelo menos 6 caracteres"
         minLength={6}
         value={dados.senha}
         onChange={mudar('senha')}
+        erro={erros.senha}
         required
       />
     </fieldset>
@@ -56,7 +91,7 @@ export function CamposDeCadastro({ dados, aoMudar, desabilitado }) {
 // "Seus dados" na revisão do pedido.
 // Logado (cliente: { nome, cpf }): mostra o nome e o CPF mascarado.
 // Sem login: o cadastro na hora e o link para entrar.
-function DadosDoCliente({ cliente, dados, aoMudar, enderecoEntrar, desabilitado }) {
+function DadosDoCliente({ cliente, dados, aoMudar, enderecoEntrar, desabilitado, erros, tentativa }) {
   if (cliente) {
     return (
       <>
@@ -64,7 +99,7 @@ function DadosDoCliente({ cliente, dados, aoMudar, enderecoEntrar, desabilitado 
         <div className="ac-calha">
           <div className="ac-dados">
             <b>{cliente.nome}</b>
-            {cliente.cpf && <span>CPF {mascararCpf(cliente.cpf)}</span>}
+            {cliente.cpf && <span>CPF {ocultarCpf(cliente.cpf)}</span>}
           </div>
         </div>
       </>
@@ -80,7 +115,7 @@ function DadosDoCliente({ cliente, dados, aoMudar, enderecoEntrar, desabilitado 
           Entrar na minha conta
         </Link>
       </p>
-      <CamposDeCadastro dados={dados} aoMudar={aoMudar} desabilitado={desabilitado} />
+      <CamposDeCadastro dados={dados} aoMudar={aoMudar} desabilitado={desabilitado} erros={erros} tentativa={tentativa} />
     </>
   )
 }

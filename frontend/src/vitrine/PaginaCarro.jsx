@@ -180,12 +180,12 @@ function PaginaCarro() {
               <ul className="ac-itens">
                 {adicionais.map((adicional) => (
                   <li key={adicional.id}>
-                    <Icone nome="mais" tamanho={18} />
+                    <Icone nome="ponto" tamanho={18} />
                     {rotuloDoAdicional(adicional)}
                   </li>
                 ))}
               </ul>
-              <p className="ac-nota">Você escolhe os adicionais na revisão do pedido.</p>
+              <p className="ac-nota">Você escolhe na revisão do pedido.</p>
             </>
           )}
 
@@ -216,9 +216,12 @@ function PaginaCarro() {
                 {temCaucao && (
                   <li>
                     <Icone nome="dinheiro" tamanho={18} />
-                    {carro.caucao
-                      ? 'Caução de ' + formatarPreco(carro.caucao) + ', combinada na retirada'
-                      : 'Caução, combinada na retirada'}
+                    <span>
+                      {carro.caucao ? 'Caução de ' + formatarPreco(carro.caucao) : 'Caução'}, combinada na retirada
+                      <small className="ac-item-explica">
+                        Valor que fica reservado e volta no fim do aluguel.
+                      </small>
+                    </span>
                   </li>
                 )}
               </ul>

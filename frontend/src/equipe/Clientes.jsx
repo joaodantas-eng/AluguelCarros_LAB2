@@ -10,7 +10,7 @@ import Icone from '../ui/Icone'
 import useCarga from '../ui/useCarga'
 import { botaoDeSituacao, filtrarClientes, situacaoDoCliente, textoBloqueio } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
-import { mascararCpf } from '../utils/pedido'
+import { ocultarCpf } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
 import { linkWhatsApp, mensagemSenhaProvisoria } from '../utils/whatsapp'
 
@@ -130,7 +130,7 @@ function Clientes() {
                 </span>
               </div>
               <p className="ac-cliente-dados">
-                <span className="ac-sem-quebra">CPF {mascararCpf(cliente.cpf)}</span>
+                <span className="ac-sem-quebra">CPF {ocultarCpf(cliente.cpf)}</span>
                 <a
                   className="ac-link ac-sem-quebra"
                   href={linkWhatsApp(cliente.celular, recado)}

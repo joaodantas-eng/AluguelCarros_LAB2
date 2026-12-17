@@ -199,6 +199,8 @@ const ICONES = {
     ),
   },
   mais: { caixa: 20, desenho: <path d="M10 4v12M4 10h12" /> },
+  // Marcador neutro de lista (item opcional, sem dizer "incluído" nem "a mais")
+  ponto: { caixa: 20, desenho: <circle cx="10" cy="10" r="3" /> },
   loja: {
     caixa: 20,
     desenho: (
