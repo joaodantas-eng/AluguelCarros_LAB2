@@ -8,8 +8,8 @@ import { avisoContratoSemAdicionais, CAMPOS_CONTRATO, EXEMPLO_PREVIA, LIMITE_MOD
 // Seção "Contrato" da tela da locadora (só o dono): exigir o contrato, o texto do modelo, os campos
 // {...} que o site preenche e a prévia com dados de exemplo. Tudo é salvo junto no "Salvar" do formulário.
 // padrao: o texto é o contrato padrão do site; adicionais: a lista da seção Adicionais (para o aviso de que o
-// modelo próprio não cita os adicionais).
-function ContratoDaLocadora({ exigir, modelo, padrao = false, adicionais = [], aoMudar }) {
+// modelo próprio não cita os adicionais). semTitulo: o título já está no topo da seção recolhível (com o mesmo id).
+function ContratoDaLocadora({ exigir, modelo, padrao = false, adicionais = [], aoMudar, semTitulo = false }) {
   const caixa = useRef(null)
   const [erro, setErro] = useState('')
   const [buscando, setBuscando] = useState(false)
@@ -49,7 +49,11 @@ function ContratoDaLocadora({ exigir, modelo, padrao = false, adicionais = [], a
 
   return (
     <section aria-labelledby="titulo-contrato">
-      <h2 className="ac-form-secao" id="titulo-contrato">Contrato</h2>
+      {!semTitulo && (
+        <h2 className="ac-form-secao" id="titulo-contrato">
+          Contrato
+        </h2>
+      )}
 
       <CaixaMarcar checked={exigir} onChange={(e) => aoMudar('exigirContrato', e.target.checked)}>
         Exigir contrato assinado pelo site

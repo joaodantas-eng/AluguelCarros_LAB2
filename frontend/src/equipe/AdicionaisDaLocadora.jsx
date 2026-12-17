@@ -106,7 +106,8 @@ function FormularioAdicional({ idBase, inicial, rotuloSalvar, aoSalvar, aoCancel
 // Seção "Adicionais" da tela Locadora (só o dono): até 10 adicionais que o cliente marca na revisão do pedido.
 // Cada mudança é salva na hora, sem o "Salvar" do formulário de cima. Não há exclusão: o adicional é desativado,
 // e os pedidos já feitos guardam o adicional como era. aoMudarLista(lista) avisa a tela de cada mudança na lista.
-function AdicionaisDaLocadora({ aoMudarLista }) {
+// semTitulo: o título já está no topo da seção recolhível (com o mesmo id).
+function AdicionaisDaLocadora({ aoMudarLista, semTitulo = false }) {
   const [adicionais, setAdicionais] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
@@ -163,7 +164,11 @@ function AdicionaisDaLocadora({ aoMudarLista }) {
 
   return (
     <section className="ac-logo-secao" aria-labelledby="titulo-adicionais">
-      <h2 className="ac-form-secao" id="titulo-adicionais">Adicionais</h2>
+      {!semTitulo && (
+        <h2 className="ac-form-secao" id="titulo-adicionais">
+          Adicionais
+        </h2>
+      )}
       <p className="ac-campo-dica">
         Cadeirinha, motorista extra, entrega... O cliente marca os ativos na revisão do pedido e eles entram no total,
         sem o desconto por período. Até {MAXIMO_ADICIONAIS} adicionais, salvos na hora. Os pedidos já feitos não mudam.

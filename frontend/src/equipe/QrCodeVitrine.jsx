@@ -18,7 +18,7 @@ function QrCodeVitrine({ slug, nome }) {
 
   return (
     <section className="ac-logo-secao" aria-labelledby="titulo-qr">
-      <h2 className="ac-form-secao" id="titulo-qr">QR code da vitrine</h2>
+      <h3 className="ac-form-secao" id="titulo-qr">QR code da vitrine</h3>
       <p className="ac-campo-dica">Imprima e cole no balcão ou nos carros. O cliente aponta a câmera e abre a sua vitrine.</p>
       {erro && (
         <Aviso tom="atencao" icone="alerta" titulo={erro} role="alert" />

@@ -23,6 +23,7 @@ const Comprovante = lazy(() => import('./vitrine/Comprovante'))
 const Pedidos = lazy(() => import('./equipe/pedidos/Pedidos'))
 const Clientes = lazy(() => import('./equipe/Clientes'))
 const Frota = lazy(() => import('./equipe/Frota'))
+const EditarCarro = lazy(() => import('./equipe/EditarCarro'))
 const ConfiguracaoLocadora = lazy(() => import('./equipe/ConfiguracaoLocadora'))
 const Contratos = lazy(() => import('./equipe/Contratos'))
 const Equipe = lazy(() => import('./equipe/Equipe'))
@@ -159,6 +160,8 @@ function App() {
         <Route path="contratos" element={<Contratos />} />
         <Route path="clientes" element={<Clientes />} />
         <Route path="frota" element={<Frota />} />
+        {/* "novo" é o cadastro; um número é o carro (outra coisa: "Carro não encontrado.") */}
+        <Route path="frota/:id" element={<EditarCarro />} />
         <Route path="agenda" element={<Agenda />} />
         <Route path="conta" element={<MinhaConta setSessao={setSessao} />} />
         {/* Só o dono; o atendente que abrir estas rotas vai para os pedidos */}

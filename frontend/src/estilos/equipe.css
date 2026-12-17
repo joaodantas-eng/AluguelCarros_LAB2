@@ -1505,6 +1505,153 @@ button.ac-equipe-aba {
   background: var(--paper);
 }
 
+/* ---------- Locadora: seções recolhíveis e barra de salvar ---------- */
+.ac-locadora-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* <details> nativo: o topo inteiro (56px) abre e fecha; a seta gira para baixo quando aberta */
+.ac-recolhivel {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.ac-recolhivel-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  list-style: none;
+}
+
+.ac-recolhivel-topo::-webkit-details-marker {
+  display: none;
+}
+
+.ac-recolhivel-topo:hover {
+  background: var(--fundo-suave);
+}
+
+.ac-recolhivel[open] > .ac-recolhivel-topo {
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--r-md) var(--r-md) 0 0;
+}
+
+.ac-recolhivel-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ac-recolhivel-resumo {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ac-recolhivel-seta {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--ink-3);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ac-recolhivel[open] > .ac-recolhivel-topo .ac-recolhivel-seta {
+  transform: rotate(90deg);
+}
+
+.ac-recolhivel-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px;
+}
+
+.ac-recolhivel-corpo section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Dentro da seção recolhível, logo, QR e adicionais não viram cartão dentro de cartão */
+.ac-recolhivel-corpo .ac-logo-secao {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Barra "Salvar alterações": presa ao pé da tela enquanto rola, acima das abas do celular.
+   Fica no fim da página (no fluxo), então nunca cobre o último conteúdo. */
+.ac-barra-salvar {
+  position: sticky;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-holder);
+  background: var(--paper);
+  box-shadow: var(--sombra-flutuante);
+  animation: ac-barra-sobe 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ac-barra-salvar-aviso {
+  flex-basis: 100%;
+}
+
+.ac-barra-salvar-texto {
+  display: inline-flex;
+  flex: 1 1 110px;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ac-barra-salvar > .ac-botao {
+  flex-shrink: 0;
+}
+
+.ac-barra-salvar-texto svg {
+  color: var(--ok);
+}
+
+@keyframes ac-barra-sobe {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+@media (min-width: 900px) {
+  .ac-barra-salvar {
+    bottom: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-barra-salvar {
+    animation: none;
+  }
+
+  .ac-recolhivel-seta {
+    transition: none;
+  }
+}
+
 .ac-logo-linha {
   display: flex;
   flex-wrap: wrap;

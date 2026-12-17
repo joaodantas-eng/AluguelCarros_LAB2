@@ -420,6 +420,11 @@ export function automoveisDaLocadora(page = 0) {
   return requisicao('/locadora/automoveis' + montarQuery({ page, size: 10 }))
 }
 
+// Um carro da locadora do token; id de outra locadora responde 404, como um id que não existe
+export function automovelDaLocadora(id) {
+  return requisicao('/locadora/automoveis/' + id)
+}
+
 export function criarAutomovel(dados) {
   return requisicao('/locadora/automoveis', 'POST', dados)
 }
