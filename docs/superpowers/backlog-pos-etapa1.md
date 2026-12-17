@@ -51,8 +51,8 @@ Ainda aberto:
   - respostas atrasadas sem guarda (`FormPedido`, `SeletorFipe`);
   - página vazia depois de excluir ou agir;
   - mensagem de erro que não some;
-  - `buscarLocadora` sem uso;
-  - 2 avisos do lint;
+  - ~~`buscarLocadora` sem uso~~ Resolvido: a vitrine usa para carregar a locadora;
+  - ~~2 avisos do lint~~ Resolvido na revisão geral: o lint passa com 0 avisos;
   - ~~logado na área errada vai para o login em vez da sua tela~~ Resolvido: a vitrine mostra um aviso com "Sair e continuar".
 - ~~A seção "Banco de dados" do README está desatualizada~~ Resolvido.
 - ~~O `index.css` antigo usa a fonte Roboto~~ Resolvido: o arquivo foi apagado e o front só usa Sora.
@@ -381,3 +381,28 @@ Itens pequenos das pendências acima, todos riscados com "Resolvido na quarta le
 - Quando a lista de adicionais falha, a tela Locadora recebe a lista vazia (o aviso do contrato pode não aparecer).
 - `MultaService` cria o formatador de reais a cada erro, e os imports ficaram fora de ordem.
 - Não há teste automático do registro "Envio malformado" no log, nem de `useHoje` e das telas (sem jsdom).
+
+## Revisão geral (dezembro de 2026)
+
+Revisão do sistema inteiro: aparência, facilidade de uso e código. Resumo no README, em "✨ Revisão geral".
+
+### Decisões do dono
+
+- **Categoria abre direto:** tocar numa categoria da vitrine abre a lista daquela categoria.
+- **Aprovar exige marcar os documentos:** o botão "Aprovar" só libera com todos os documentos que o carro pede marcados como recebidos.
+- **Limites padrão:** CPF com dígito verificador; 5 cadastros por hora por IP; no máximo 90 diárias; retirada até 365 dias à frente; no máximo 3 pedidos esperando resposta por cliente.
+
+### Pendências da revisão geral
+
+- Testes do back em PostgreSQL com Testcontainers, quando houver Docker na máquina (hoje rodam em H2).
+- Relações do JPA em LAZY, para não carregar dados que a tela não usa.
+- Um componente único de busca "da minha locadora" no back, em vez de cada service conferir a locadora do token à sua maneira.
+- Dividir o `ContratoService` (geração do PDF, conferência da assinatura e envio).
+- Guardar as fotos fora do banco (disco ou armazenamento de arquivos).
+- Migrar para `createBrowserRouter` para usar `useBlocker`: hoje trocar de aba da equipe com alterações não salvas não pergunta nada (só fechar a página e os botões internos de voltar avisam).
+- O limite de 3 pedidos esperando resposta não é atômico: dois pedidos no mesmo instante podem passar.
+- Os documentos marcados para aprovar são conferidos só na tela; o servidor ainda aprova sem eles.
+- A vistoria fechada (depois de 48 horas) é escondida só na tela; o servidor ainda aceita foto.
+- Na busca de Pedidos, tocar num filtro antes de 300 ms apaga o texto que ainda não foi aplicado.
+- Chips de filtro (38 px) e botões compactos (40 px) estão abaixo dos 44 px recomendados para toque.
+- `lock.timeout` dos travamentos não foi testado em PostgreSQL.

@@ -163,6 +163,16 @@ As regras aparecem na página do carro e na revisão do pedido, numa caixa "Regr
 
 **Pedidos:** pedido de cliente bloqueado não é aprovado, mesmo sem "aprovar também o cliente" (recusar continua valendo). Na API, mudar só as datas de um pedido (sem mandar a lista de adicionais) mantém os adicionais dele com o preço gravado; ainda não há tela para isso.
 
+### ✨ Revisão geral
+
+**Vitrine:** tocar numa categoria abre a lista dela; a página do carro abre no topo e o voltar mantém a posição; esqueletos enquanto carrega. Na revisão do pedido, uma barra fixa mostra "Enviar pedido · R$ X" e diz o que falta para enviar; CPF e celular são formatados ao digitar (colar com "+55" também funciona); a senha tem "Mostrar"; e o que foi preenchido continua lá ao voltar do WhatsApp (a senha nunca é guardada).
+
+**Equipe:** no celular, o menu de baixo tem Pedidos, Agenda, Frota, Clientes e "Mais". Pedidos e Clientes buscam por nome ou CPF (em Pedidos, até 6 números é o número do pedido), e o filtro fica no endereço. Cada pedido mostra um só botão principal com o próximo passo e as etapas escritas ("feito" / "ainda não"). Para aprovar, a equipe marca cada documento recebido pelo WhatsApp, com o botão "Pedir documentos pelo WhatsApp". O carro tem endereço próprio (`/equipe/frota/:id`). A tela Locadora tem seções que abrem e fecham, a barra "Salvar alterações" só aparece com mudança, e sair da página com algo não salvo avisa.
+
+**Segurança e estabilidade:** CPF com dígito verificador, 5 cadastros por hora por IP, no máximo 90 diárias, retirada até 365 dias à frente e 3 pedidos esperando resposta por cliente. Trocar a senha e excluir a conta pedem a senha atual. Retirada não deixa o carro sair duas vezes. Fotos grandes são reduzidas no servidor (1600 px) e imagens gigantes são recusadas. O PDF do contrato é gerado fora da transação do banco. Duas pessoas salvando a locadora ao mesmo tempo recebem um aviso, em vez de uma apagar a outra. Erros da API sempre vêm como `{mensagem}`.
+
+**Front:** um erro numa tela mostra "Algo deu errado nesta tela." em vez de página em branco; a sessão vencida leva ao login e volta para a mesma página; as telas carregam sob demanda (o pacote inicial caiu de 511 para 324 kB) e o CSS foi dividido por área.
+
 ### 📑 Contrato de locação (etapa 3)
 
 O contrato é assinado pelo **gov.br**, sem custo para a locadora. O site gera o PDF e confere o que volta assinado.
