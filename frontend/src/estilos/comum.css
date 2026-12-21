@@ -457,7 +457,8 @@ button.ac-etiqueta-selecionada:hover {
 /* Chaveiro de revisão: a etiqueta em largura total, com o resumo do pedido */
 .ac-chaveiro {
   min-height: 0;
-  padding: 40px 16px 16px;
+  /* 54px no topo: o "Alterar" (44px a partir de 6px) não cobre o nome do carro */
+  padding: 54px 16px 16px;
 }
 
 .ac-chaveiro .ac-etiqueta-canto {
@@ -967,7 +968,7 @@ button.ac-cartao-carro:hover {
   color: var(--brand);
 }
 
-/* Ação no canto do chaveiro de revisão ("Alterar"), com alvo de toque de 38px */
+/* Ação no canto do chaveiro de revisão ("Alterar"), com alvo de toque de 44px */
 .ac-chaveiro-acao {
   position: absolute;
   top: 6px;

@@ -250,7 +250,9 @@ function MeusPedidos({ sessao }) {
   function datasAlteradas(atualizado) {
     setMudandoDatas(null)
     setAvisoDasDatas({ id: atualizado.id, ...avisoDatasAlteradas(atualizado) })
-    carga.recarregar()
+    // O retorno do PUT já é o pedido atualizado: entra na lista sem buscar de novo (uma busca que falhasse
+    // apagaria a lista e o aviso, com a mudança já salva)
+    carga.mudarDados((lista) => (lista || []).map((p) => (p.id === atualizado.id ? { ...p, ...atualizado } : p)))
   }
 
   async function baixarContrato(pedido) {

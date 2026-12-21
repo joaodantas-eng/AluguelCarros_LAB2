@@ -104,7 +104,11 @@ function GaleriaFotos({ carro, aoVoltar }) {
         </div>
       )}
       {fotos.length > 0 && (
-        <span className="ac-galeria-contador" aria-live="polite">
+        // Com os pontos na tela o contador só é lido pelo leitor de tela: visível, ele cobriria os últimos pontos
+        <span
+          className={fotos.length > 1 && fotos.length <= MAXIMO_DE_PONTOS ? 'ac-so-leitor' : 'ac-galeria-contador'}
+          aria-live="polite"
+        >
           {atual + 1} de {fotos.length} {fotos.length === 1 ? 'foto' : 'fotos'}
         </span>
       )}
