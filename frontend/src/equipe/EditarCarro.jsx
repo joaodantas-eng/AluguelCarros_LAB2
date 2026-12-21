@@ -122,6 +122,7 @@ function Edicao() {
           textoBotao={rota.novo ? 'Cadastrar carro' : 'Salvar alterações'}
           onSalvar={salvar}
           onCancelar={() => voltar(null)}
+          semAviso={ocupado}
         />
       )}
 

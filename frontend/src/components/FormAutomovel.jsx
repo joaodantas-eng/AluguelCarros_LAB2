@@ -66,7 +66,8 @@ function carroInicial(valoresIniciais) {
  * Documentos: só dizemos quais a locadora pede. Nunca há envio de arquivo (LGPD).
  * As fotos e o bloqueio por datas ficam logo abaixo e só existem num carro já salvo.
  */
-function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onSalvar, onCancelar }) {
+// semAviso: o pai está saindo por conta própria (ex.: excluindo o carro) e o aviso de sair sem salvar não vale
+function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onSalvar, onCancelar, semAviso = false }) {
   const [carro, setCarro] = useState(() => carroInicial(valoresIniciais))
   const [inicial] = useState(carro) // para saber se há alterações não salvas ao voltar para a lista
   const [valorFipe, setValorFipe] = useState(null)
@@ -78,7 +79,7 @@ function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onS
   const mudou = temMudanca(inicial, carro)
   // Com mudança não salva, sair da tela pergunta antes: fechar a aba, recarregar, o menu, o Voltar do navegador e
   // o "Voltar para a lista" (que só navega; a pergunta é a mesma, uma vez só). Salvando, a navegação segue direto.
-  const saida = useAvisoAoSair(mudou && !salvando)
+  const saida = useAvisoAoSair(mudou && !salvando && !semAviso)
 
   function alterarCampo(campo, valor) {
     setCarro((atual) => ({ ...atual, [campo]: valor }))
