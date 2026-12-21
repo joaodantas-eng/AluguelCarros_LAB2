@@ -173,6 +173,16 @@ As regras aparecem na página do carro e na revisão do pedido, numa caixa "Regr
 
 **Front:** um erro numa tela mostra "Algo deu errado nesta tela." em vez de página em branco; a sessão vencida leva ao login e volta para a mesma página; as telas carregam sob demanda (o pacote inicial caiu de 511 para 324 kB) e o CSS foi dividido por área.
 
+### 🖐️ Quinta leva
+
+**Regras no servidor:** aprovar um pedido exige todos os documentos que o carro pede marcados como recebidos (o servidor confere; nada é guardado). A vistoria recusa foto depois das 48 horas da devolução registrada. Dois pedidos do mesmo cliente ao mesmo tempo não passam do limite de 3 esperando resposta.
+
+**Alterações não salvas:** na edição do carro e na tela Locadora, trocar de aba, usar o Voltar do navegador ou fechar a página pergunta "Sair sem salvar as alterações?".
+
+**Mudar datas:** em Meus aluguéis, o pedido esperando resposta tem o botão "Mudar datas", que mostra o novo total antes de salvar.
+
+**Toque no celular:** botões, chips e links têm área de toque de pelo menos 44 px.
+
 ### 📑 Contrato de locação (etapa 3)
 
 O contrato é assinado pelo **gov.br**, sem custo para a locadora. O site gera o PDF e confere o que volta assinado.

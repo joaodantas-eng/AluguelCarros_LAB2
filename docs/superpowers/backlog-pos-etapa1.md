@@ -375,7 +375,7 @@ Itens pequenos das pendências acima, todos riscados com "Resolvido na quarta le
 
 ### Pendências da quarta leva
 
-- O cliente não tem tela para mudar as datas de um pedido: a função existe na API (`modificarMeuPedido`), mas nenhuma tela a usa.
+- ~~O cliente não tem tela para mudar as datas de um pedido~~ Resolvido na quinta leva: botão "Mudar datas" em Meus aluguéis, no pedido esperando resposta.
 - O "Tentar de novo" não mostra "carregando" nem fica desabilitado durante a nova busca.
 - Uma resposta atrasada das configurações da locadora pode sobrescrever uma alteração feita logo antes.
 - Quando a lista de adicionais falha, a tela Locadora recebe a lista vazia (o aviso do contrato pode não aparecer).
@@ -399,10 +399,18 @@ Revisão do sistema inteiro: aparência, facilidade de uso e código. Resumo no 
 - Um componente único de busca "da minha locadora" no back, em vez de cada service conferir a locadora do token à sua maneira.
 - Dividir o `ContratoService` (geração do PDF, conferência da assinatura e envio).
 - Guardar as fotos fora do banco (disco ou armazenamento de arquivos).
-- Migrar para `createBrowserRouter` para usar `useBlocker`: hoje trocar de aba da equipe com alterações não salvas não pergunta nada (só fechar a página e os botões internos de voltar avisam).
-- O limite de 3 pedidos esperando resposta não é atômico: dois pedidos no mesmo instante podem passar.
-- Os documentos marcados para aprovar são conferidos só na tela; o servidor ainda aprova sem eles.
-- A vistoria fechada (depois de 48 horas) é escondida só na tela; o servidor ainda aceita foto.
+- ~~Migrar para `createBrowserRouter` para usar `useBlocker`~~ Resolvido na quinta leva: trocar de aba ou usar o Voltar do navegador com alterações não salvas pergunta "Sair sem salvar as alterações?" (o botão Sair da equipe sai direto).
+- ~~O limite de 3 pedidos esperando resposta não é atômico~~ Resolvido na quinta leva: a linha do cliente é travada antes de contar.
+- ~~Os documentos marcados para aprovar são conferidos só na tela~~ Resolvido na quinta leva: o servidor recusa a aprovação sem todos os documentos que o carro pede (nada é gravado).
+- ~~A vistoria fechada (depois de 48 horas) é escondida só na tela~~ Resolvido na quinta leva: o servidor recusa foto nova depois do prazo.
 - Na busca de Pedidos, tocar num filtro antes de 300 ms apaga o texto que ainda não foi aplicado.
-- Chips de filtro (38 px) e botões compactos (40 px) estão abaixo dos 44 px recomendados para toque.
+- ~~Chips de filtro (38 px) e botões compactos (40 px) estão abaixo dos 44 px~~ Resolvido na quinta leva: todos os controles têm área de toque de 44 px.
 - `lock.timeout` dos travamentos não foi testado em PostgreSQL.
+
+## Quinta leva (dezembro de 2026)
+
+### Pendências da quinta leva
+
+- A prévia do novo total em "Mudar datas" usa a cotação pública, que não desconta o próprio pedido: um carro ocupado só aparece ao salvar.
+- Com o roteador novo, ao abrir uma tela que ainda não foi carregada a tela anterior fica visível até ela chegar, em vez do "Carregando".
+- O botão "Sair" da equipe sai sem perguntar, mesmo com alterações não salvas.
