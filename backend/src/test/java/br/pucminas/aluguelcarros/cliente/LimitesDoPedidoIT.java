@@ -148,21 +148,24 @@ class LimitesDoPedidoIT {
         CountDownLatch largada = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            List<Future<Integer>> respostas = new ArrayList<>();
+            List<Future<String>> respostas = new ArrayList<>();
             for (String[] datas : new String[][] {{"2027-01-10T09:00", "2027-01-12T09:00"},
                     {"2027-02-10T09:00", "2027-02-12T09:00"}}) {
                 respostas.add(pool.submit(() -> {
                     largada.await();
-                    return mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
-                            .content(pedido(datas[0], datas[1]))).andReturn().getResponse().getStatus();
+                    var r = mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                            .content(pedido(datas[0], datas[1]))).andReturn().getResponse();
+                    // O 400 tem de ser o do limite, não outro motivo
+                    return r.getStatus() == 400 && r.getContentAsString(java.nio.charset.StandardCharsets.UTF_8)
+                            .contains("pedidos esperando resposta") ? "limite" : String.valueOf(r.getStatus());
                 }));
             }
             largada.countDown();
-            List<Integer> codigos = new ArrayList<>();
-            for (Future<Integer> resposta : respostas) {
+            List<String> codigos = new ArrayList<>();
+            for (Future<String> resposta : respostas) {
                 codigos.add(resposta.get(30, TimeUnit.SECONDS));
             }
-            assertThat(codigos).containsExactlyInAnyOrder(201, 400);
+            assertThat(codigos).containsExactlyInAnyOrder("201", "limite");
         } finally {
             pool.shutdownNow();
         }

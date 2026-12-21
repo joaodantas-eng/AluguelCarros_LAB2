@@ -5,6 +5,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +43,9 @@ public class PedidoClienteService {
     private final ContratoService contratoService;
     private final Clock relogio;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     public PedidoClienteService(PedidoRepository pedidos, ClienteRepository clientes,
             DisponibilidadeService disponibilidade, ContratoRepository contratos, ContratoService contratoService,
             Clock relogio) {
@@ -54,7 +61,8 @@ public class PedidoClienteService {
     public PedidoResponse criar(UsuarioLogado usuario, PedidoRequest dados) {
         Cliente cliente = clienteLogado(clientes, usuario);
         // Trava a linha do cliente antes de contar: dois pedidos dele ao mesmo tempo não furam o limite
-        clientes.findComTravaById(cliente.getId());
+        // refresh com trava: a situação (bloqueado) também é lida de novo, já com a linha travada
+        entityManager.refresh(cliente, LockModeType.PESSIMISTIC_WRITE);
         if (cliente.getSituacao() == SituacaoCliente.BLOQUEADO) {
             throw new RegraNegocioException("Seu cadastro está bloqueado. Fale com a locadora pelo WhatsApp.");
         }
