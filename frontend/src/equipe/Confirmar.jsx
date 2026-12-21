@@ -2,8 +2,18 @@ import Botao from '../ui/Botao'
 import Folha from '../ui/Folha'
 
 // Confirmação numa folha sobre a tela (Esc ou "Voltar" fecham). texto é a explicação, opcional.
-// perigo (padrão) pinta o botão de vermelho; false para ações que não destroem nada.
-function Confirmar({ titulo, texto, rotulo, rotuloOcupado, ocupado = false, perigo = true, aoConfirmar, aoFechar }) {
+// perigo (padrão) pinta o botão de vermelho; false para ações que não destroem nada. rotuloVoltar troca o "Voltar".
+function Confirmar({
+  titulo,
+  texto,
+  rotulo,
+  rotuloOcupado,
+  rotuloVoltar = 'Voltar',
+  ocupado = false,
+  perigo = true,
+  aoConfirmar,
+  aoFechar,
+}) {
   return (
     <Folha titulo={titulo} aoFechar={aoFechar} fechavel={!ocupado}>
       {texto && <p className="ac-suave ac-texto-sm ac-folha-texto">{texto}</p>}
@@ -12,7 +22,7 @@ function Confirmar({ titulo, texto, rotulo, rotuloOcupado, ocupado = false, peri
           {ocupado ? rotuloOcupado : rotulo}
         </Botao>
         <Botao variante="secundario" disabled={ocupado} onClick={aoFechar}>
-          Voltar
+          {rotuloVoltar}
         </Botao>
       </div>
     </Folha>

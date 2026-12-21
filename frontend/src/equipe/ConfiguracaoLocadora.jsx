@@ -29,6 +29,7 @@ import {
 import AdicionaisDaLocadora from './AdicionaisDaLocadora'
 import ContratoDaLocadora from './ContratoDaLocadora'
 import Confirmar from './Confirmar'
+import ConfirmarSaida from './ConfirmarSaida'
 import EscolhaDeCor from './EscolhaDeCor'
 import QrCodeVitrine from './QrCodeVitrine'
 
@@ -109,7 +110,7 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
   // O que está salvo: começa com o que veio do servidor e muda a cada "Salvar alterações" que dá certo
   const [original, setOriginal] = useState(() => fotoDoFormulario(dados, regras, descontos, chavePix))
   const mudou = temMudanca(original, fotoDoFormulario(dados, regras, descontos, chavePix))
-  useAvisoAoSair(mudou && !salvando && !recarregando)
+  const saida = useAvisoAoSair(mudou && !salvando && !recarregando)
 
   // Com a seção do erro já aberta (depois do redesenho), o foco vai ao campo marcado
   useEffect(() => {
@@ -611,6 +612,8 @@ function Formulario({ configuracoes, atualizarConfiguracoes }) {
           aoFechar={() => setRemovendoLogo(false)}
         />
       )}
+
+      <ConfirmarSaida saida={saida} texto="O que você mudou na configuração da locadora e não salvou vai ser perdido." />
     </main>
   )
 }

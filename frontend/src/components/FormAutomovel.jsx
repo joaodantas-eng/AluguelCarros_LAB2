@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import BloqueiosDoCarro from '../equipe/BloqueiosDoCarro'
-import Confirmar from '../equipe/Confirmar'
+import ConfirmarSaida from '../equipe/ConfirmarSaida'
 import FotosDoCarro from '../equipe/FotosDoCarro'
 import ManutencaoDoCarro from '../equipe/ManutencaoDoCarro'
 import MultasDoCarro from '../equipe/MultasDoCarro'
@@ -69,7 +69,6 @@ function carroInicial(valoresIniciais) {
 function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onSalvar, onCancelar }) {
   const [carro, setCarro] = useState(() => carroInicial(valoresIniciais))
   const [inicial] = useState(carro) // para saber se há alterações não salvas ao voltar para a lista
-  const [saindo, setSaindo] = useState(false) // confirmação "Sair sem salvar as alterações?" aberta
   const [valorFipe, setValorFipe] = useState(null)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
@@ -77,8 +76,9 @@ function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onS
   // Atendente só pode cadastrar carro novo quando a diária for informada pelo dono; na edição ela fica travada
   const diariaTravada = !ehDono && !!valoresIniciais?.id
   const mudou = temMudanca(inicial, carro)
-  // Fechar a aba ou recarregar com mudança não salva pergunta antes; o "Voltar para a lista" pergunta aqui mesmo
-  useAvisoAoSair(mudou && !salvando)
+  // Com mudança não salva, sair da tela pergunta antes: fechar a aba, recarregar, o menu, o Voltar do navegador e
+  // o "Voltar para a lista" (que só navega; a pergunta é a mesma, uma vez só). Salvando, a navegação segue direto.
+  const saida = useAvisoAoSair(mudou && !salvando)
 
   function alterarCampo(campo, valor) {
     setCarro((atual) => ({ ...atual, [campo]: valor }))
@@ -325,7 +325,7 @@ function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onS
           <Botao type="submit" disabled={salvando}>
             {salvando ? 'Salvando…' : textoBotao}
           </Botao>
-          <Botao variante="secundario" onClick={() => (mudou ? setSaindo(true) : onCancelar())}>
+          <Botao variante="secundario" onClick={onCancelar}>
             Voltar para a lista
           </Botao>
         </div>
@@ -345,16 +345,7 @@ function FormAutomovel({ valoresIniciais, ehDono, modoAprovacao, textoBotao, onS
 
       <MultasDoCarro key={'multas-' + (valoresIniciais?.id || 'novo')} automovelId={valoresIniciais?.id} />
 
-      {saindo && (
-        <Confirmar
-          titulo="Sair sem salvar as alterações?"
-          texto="O que você mudou neste carro e não salvou vai ser perdido."
-          rotulo="Sair sem salvar"
-          rotuloOcupado="Saindo…"
-          aoConfirmar={onCancelar}
-          aoFechar={() => setSaindo(false)}
-        />
-      )}
+      <ConfirmarSaida saida={saida} texto="O que você mudou neste carro e não salvou vai ser perdido." />
     </>
   )
 }

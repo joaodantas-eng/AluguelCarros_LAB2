@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { deveIrAoTopo, podeRestaurar, podeVoltarNoHistorico } from '../utils/rolagem'
 
-// Rolagem e "Voltar" da vitrine. O BrowserRouter não restaura a rolagem sozinho, e as telas da vitrine
+// Rolagem e "Voltar" da vitrine. O roteador não restaura a rolagem sozinho (sem o ScrollRestoration), e as telas da vitrine
 // carregam os dados depois de abrir (a página ainda está curta quando o navegador tentaria restaurar).
 
 const posicoes = new Map() // chave da entrada do histórico -> posição da rolagem
