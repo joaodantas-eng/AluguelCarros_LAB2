@@ -97,7 +97,7 @@
 
 /* Fantasma sobre a marca ("Entrar", "Mudar datas") */
 .ac-botao-fantasma {
-  height: 38px;
+  height: 44px;
   padding: 0 14px;
   border-radius: var(--r-pill);
   border: 1.5px solid rgba(255, 255, 255, 0.5);
@@ -112,8 +112,8 @@
 
 /* Ícone sobre a marca (voltar na barra) */
 .ac-botao-icone {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: var(--r-md);
   background: var(--sobre-marca);
@@ -123,8 +123,8 @@
 
 /* Ícone flutuante sobre imagem (voltar na galeria) */
 .ac-botao-flutuante {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: var(--r-md);
   background: var(--paper);
@@ -287,7 +287,7 @@ select.ac-campo-controle {
 .ac-marcar {
   display: flex;
   align-items: center;
-  min-height: 38px;
+  min-height: 44px;
   gap: 10px;
   font-size: 14px;
   line-height: 20px;
@@ -544,7 +544,7 @@ button.ac-etiqueta-selecionada:hover {
   align-items: center;
   gap: 8px;
   flex: none;
-  height: 38px;
+  height: 44px;
   padding: 0 14px 0 10px;
   border-radius: var(--r-md);
   border: 1.5px solid var(--line);
@@ -784,6 +784,13 @@ button.ac-cartao-carro:hover {
   line-height: 19px;
 }
 
+/* Link dentro do aviso ("Ver na Frota"): alvo de toque de 44px */
+.ac-aviso-texto a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* Disponibilidade: fundo menta e ícone verde de "livre" */
 .ac-aviso-ok {
   background: var(--suv-soft);
@@ -970,7 +977,7 @@ button.ac-cartao-carro:hover {
 .ac-chaveiro-acao > * {
   display: inline-flex;
   align-items: center;
-  height: 38px;
+  height: 44px;
   padding: 0 12px;
   border-radius: 10px;
   background: rgba(0, 0, 0, 0.2);

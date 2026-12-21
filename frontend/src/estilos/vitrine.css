@@ -116,7 +116,7 @@ a.ac-lista-item:hover {
 }
 
 .ac-ordem select {
-  height: 38px;
+  height: 44px;
   padding: 0 32px 0 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -141,7 +141,7 @@ a.ac-lista-item:hover {
 }
 
 .ac-busca-ativa button {
-  min-height: 38px;
+  min-height: 44px;
 }
 
 .ac-vazio {
@@ -355,19 +355,18 @@ a.ac-lista-item:hover {
 .ac-galeria-pontos {
   position: absolute;
   left: 50%;
-  bottom: 10px;
+  bottom: 0;
   z-index: 1;
   display: flex;
-  gap: 2px;
   translate: -50% 0;
 }
 
-/* Área de toque de 24px; o ponto desenhado é menor */
+/* Área de toque de 44px; o ponto desenhado é menor */
 .ac-galeria-ponto {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -418,6 +417,9 @@ a.ac-lista-item:hover {
 }
 
 .ac-retirada a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--brand);
   font-weight: 600;
 }
@@ -587,7 +589,7 @@ a.ac-lista-item:hover {
 .ac-secao-nota .ac-link {
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
+  min-height: 44px;
 }
 
 .ac-cadastro {
