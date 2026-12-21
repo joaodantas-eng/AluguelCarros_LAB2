@@ -15,10 +15,12 @@ export function statusDoAluguel(status) {
 }
 
 // O que a pessoa pode fazer no cartão. O cancelamento pelo site é só em análise (a API recusa
-// o resto); depois de aprovado, o cancelamento se combina com a locadora pelo WhatsApp.
+// o resto); depois de aprovado, o cancelamento se combina com a locadora pelo WhatsApp. Mudar as datas
+// também só em análise (a API responde "Só é possível modificar pedidos em análise").
 export function acoesDoAluguel(status) {
   const aberto = status === 'EM_ANALISE' || status === 'APROVADO'
-  return { documentos: aberto, cancelar: status === 'EM_ANALISE' }
+  const emAnalise = status === 'EM_ANALISE'
+  return { documentos: aberto, cancelar: emAnalise, mudarDatas: emAnalise }
 }
 
 const SITUACAO = {

@@ -17,17 +17,17 @@ describe('statusDoAluguel', () => {
 })
 
 describe('acoesDoAluguel', () => {
-  it('em análise: documentos e cancelar', () => {
-    expect(acoesDoAluguel('EM_ANALISE')).toEqual({ documentos: true, cancelar: true })
+  it('em análise: documentos, cancelar e mudar as datas', () => {
+    expect(acoesDoAluguel('EM_ANALISE')).toEqual({ documentos: true, cancelar: true, mudarDatas: true })
   })
 
-  it('aprovado: só documentos, porque a API só cancela pedido em análise', () => {
-    expect(acoesDoAluguel('APROVADO')).toEqual({ documentos: true, cancelar: false })
+  it('aprovado: só documentos, porque a API só cancela e muda pedido em análise', () => {
+    expect(acoesDoAluguel('APROVADO')).toEqual({ documentos: true, cancelar: false, mudarDatas: false })
   })
 
   it('os outros status não têm ação', () => {
     for (const status of ['REPROVADO', 'CANCELADO', 'RETIRADO', 'DEVOLVIDO']) {
-      expect(acoesDoAluguel(status)).toEqual({ documentos: false, cancelar: false })
+      expect(acoesDoAluguel(status)).toEqual({ documentos: false, cancelar: false, mudarDatas: false })
     }
   })
 })

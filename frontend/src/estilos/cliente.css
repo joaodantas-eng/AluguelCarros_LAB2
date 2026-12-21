@@ -276,3 +276,64 @@
   margin-top: 14px;
 }
 
+
+/* ===================== MUDAR AS DATAS (folha do pedido em análise) ===================== */
+.ac-mudar-datas-pedido {
+  margin: -6px 0 14px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* O novo total fica logo acima do botão, com altura mínima para a folha não pular entre "Calculando…" e o valor */
+.ac-mudar-datas-total {
+  min-height: 64px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--ground);
+}
+
+.ac-mudar-datas-dica {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.ac-mudar-datas-valores {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.ac-mudar-datas-valores div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.ac-mudar-datas-valores dt {
+  color: var(--ink-2);
+}
+
+.ac-mudar-datas-valores dd {
+  margin: 0;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ac-mudar-datas-valores .ac-mudar-datas-novo {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.ac-mudar-datas-erro {
+  margin-bottom: 14px;
+}
+
+.ac-mudar-datas-erro .ac-aviso-texto p + p {
+  margin-top: 4px;
+}

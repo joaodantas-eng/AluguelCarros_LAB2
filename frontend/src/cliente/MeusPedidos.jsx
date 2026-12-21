@@ -10,8 +10,10 @@ import { BarraInterna } from '../ui/TopoLocadora'
 import useCarga from '../ui/useCarga'
 import CaixaPix from '../vitrine/CaixaPix'
 import FotosVistoria from '../vitrine/FotosVistoria'
+import MudarDatas from './MudarDatas'
 import ResumoExtras from '../components/ResumoExtras'
 import { acoesDoAluguel, separarAlugueis, statusDoAluguel } from '../utils/aluguel'
+import { avisoDatasAlteradas } from '../utils/mudarDatas'
 import { baixarArquivo, etapaDoContratoCliente } from '../utils/contrato'
 import { comprovanteDisponivel, situacaoDoPagamento, situacaoDosExtras, textoDoPagamento, tituloDoPix } from '../utils/pagamento'
 import { linhasDoValor, temTotalAParte } from '../utils/pedido'
@@ -40,7 +42,7 @@ function nomeDoCarro(pedido) {
 }
 
 // Cartão de um aluguel: número da frota, carro, datas, total e status (ícone e texto), mais as ações.
-function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedirCancelar, aoDesistir, aoCancelar, ocupado, aoAssinar, aoBaixar }) {
+function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedirCancelar, aoDesistir, aoCancelar, ocupado, aoAssinar, aoBaixar, aoMudarDatas, avisoDasDatas }) {
   const status = statusDoAluguel(pedido.status)
   const acoes = acoesDoAluguel(pedido.status)
   // Pedido antigo já retirado ou devolvido, sem contrato, não mostra nada sobre contrato
@@ -90,6 +92,12 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
           </div>
         )}
       </dl>
+
+      {avisoDasDatas && (
+        <Aviso tom="ok" icone="check" titulo={avisoDasDatas.titulo} role="status">
+          {avisoDasDatas.texto}
+        </Aviso>
+      )}
 
       <ResumoExtras pedido={pedido} />
 
@@ -146,7 +154,7 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
         </div>
       )}
 
-      {(acoes.documentos || acoes.cancelar) && !cancelando && (
+      {(acoes.documentos || acoes.cancelar || acoes.mudarDatas) && !cancelando && (
         <div className="ac-aluguel-acoes">
           {acoes.documentos && locadora.whatsapp && (
             <Botao
@@ -158,6 +166,12 @@ function CartaoAluguel({ pedido, locadora, aoVerComprovante, cancelando, aoPedir
             >
               <Icone nome="whatsapp" />
               Enviar documentos pelo WhatsApp
+            </Botao>
+          )}
+          {acoes.mudarDatas && (
+            <Botao variante="secundario" bloco onClick={aoMudarDatas}>
+              <Icone nome="calendario" tamanho={18} />
+              Mudar datas
             </Botao>
           )}
           {acoes.cancelar && (
@@ -198,6 +212,9 @@ function MeusPedidos({ sessao }) {
   const { retirada, devolucao } = useDatasDaVitrine()
   const [confirmando, setConfirmando] = useState(null) // id do pedido com o "Cancelar?" aberto
   const [cancelandoAgora, setCancelandoAgora] = useState(false)
+  const [mudandoDatas, setMudandoDatas] = useState(null) // pedido com a folha "Mudar as datas" aberta
+  // "Datas alteradas." fica no próprio cartão, onde a pessoa está olhando (o aviso do topo pode estar fora da tela)
+  const [avisoDasDatas, setAvisoDasDatas] = useState(null) // { id, titulo, texto }
   // O aviso pode vir da tela de assinar o contrato (navigate com state)
   const [aviso, setAviso] = useState((location.state && location.state.aviso) || null) // { tom: 'ok' | 'atencao', titulo, texto }
 
@@ -215,6 +232,7 @@ function MeusPedidos({ sessao }) {
   async function cancelar(pedido) {
     setCancelandoAgora(true)
     setAviso(null)
+    setAvisoDasDatas(null)
     try {
       const atualizado = await cancelarPedido(pedido.id)
       carga.mudarDados((pedidos) => pedidos && pedidos.map((p) => (p.id === pedido.id ? { ...p, ...atualizado } : p)))
@@ -226,6 +244,13 @@ function MeusPedidos({ sessao }) {
       setCancelandoAgora(false)
       setConfirmando(null)
     }
+  }
+
+  // Depois de salvar: o aviso no cartão e a lista de novo do servidor (o total e as datas que ficaram gravados)
+  function datasAlteradas(atualizado) {
+    setMudandoDatas(null)
+    setAvisoDasDatas({ id: atualizado.id, ...avisoDatasAlteradas(atualizado) })
+    carga.recarregar()
   }
 
   async function baixarContrato(pedido) {
@@ -305,6 +330,12 @@ function MeusPedidos({ sessao }) {
                         aoCancelar={() => cancelar(pedido)}
                         aoAssinar={() => navigate(enderecoVitrine(base + '/pedido/' + pedido.id + '/contrato', retirada, devolucao))}
                         aoBaixar={() => baixarContrato(pedido)}
+                        avisoDasDatas={avisoDasDatas && avisoDasDatas.id === pedido.id ? avisoDasDatas : null}
+                        aoMudarDatas={() => {
+                          setAviso(null)
+                          setAvisoDasDatas(null)
+                          setMudandoDatas(pedido)
+                        }}
                         aoVerComprovante={() => navigate(enderecoVitrine(base + '/pedido/' + pedido.id + '/comprovante', retirada, devolucao))}
                       />
                     ))}
@@ -314,6 +345,16 @@ function MeusPedidos({ sessao }) {
           )}
         </div>
       </div>
+
+      {mudandoDatas && (
+        <MudarDatas
+          pedido={mudandoDatas}
+          slug={slug}
+          nome={nomeDoCarro(mudandoDatas)}
+          aoFechar={() => setMudandoDatas(null)}
+          aoSalvar={datasAlteradas}
+        />
+      )}
     </main>
   )
 }
