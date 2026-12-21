@@ -33,6 +33,8 @@ public class VistoriaService {
 
     static final int MAXIMO_FOTOS_POR_MOMENTO = 12;
     static final Duration PRAZO_APAGAR_DEVOLUCAO = Duration.ofHours(48);
+    static final String VISTORIA_FECHADA = "A vistoria deste pedido já está fechada: as fotos só podem ser enviadas "
+            + "até 48 horas depois de registrar a devolução.";
     static final String FOTO_FIXA = "Esta foto já faz parte da vistoria e não pode ser apagada";
     static final String MOMENTO_INVALIDO = "Escolha se a foto é da retirada ou da devolução";
 
@@ -163,12 +165,19 @@ public class VistoriaService {
         return new FotoVistoriaResponse(id, momento, ordem, criadaEm);
     }
 
-    private static void exigirMomentoAceito(PedidoAluguel pedido, MomentoVistoria momento) {
+    private void exigirMomentoAceito(PedidoAluguel pedido, MomentoVistoria momento) {
         if (momento == MomentoVistoria.RETIRADA && !COM_RETIRADA.contains(pedido.getStatus())) {
             throw new RegraNegocioException("As fotos da retirada só são aceitas com o carro retirado ou devolvido");
         }
         if (momento == MomentoVistoria.DEVOLUCAO && pedido.getStatus() != StatusPedido.DEVOLVIDO) {
             throw new RegraNegocioException("As fotos da devolução só são aceitas depois de registrar a devolução");
+        }
+        // Pedido devolvido: a vistoria fecha no mesmo limite em que as fotos deixam de poder ser apagadas
+        if (pedido.getStatus() == StatusPedido.DEVOLVIDO) {
+            LocalDateTime limite = limiteDevolucao(pedido);
+            if (limite == null || LocalDateTime.now(relogio).isAfter(limite)) {
+                throw new RegraNegocioException(VISTORIA_FECHADA);
+            }
         }
     }
 

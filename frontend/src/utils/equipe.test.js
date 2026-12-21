@@ -152,17 +152,33 @@ describe('mostrarAprovarCliente', () => {
 })
 
 describe('corpoDaAvaliacao', () => {
-  it('aprovando com a caixa à mostra, manda o valor dela', () => {
-    expect(corpoDaAvaliacao(true, ' ok ', true, true)).toEqual({ aprovado: true, parecer: 'ok', aprovarCliente: true })
-    expect(corpoDaAvaliacao(true, '', true, false)).toEqual({ aprovado: true, parecer: '', aprovarCliente: false })
+  it('aprovando com a caixa à mostra, manda o valor dela e os documentos marcados', () => {
+    expect(corpoDaAvaliacao(true, ' ok ', true, true, ['CNH'])).toEqual({
+      aprovado: true,
+      parecer: 'ok',
+      aprovarCliente: true,
+      documentosConferidos: ['CNH'],
+    })
+    expect(corpoDaAvaliacao(true, '', true, false)).toEqual({
+      aprovado: true,
+      parecer: '',
+      aprovarCliente: false,
+      documentosConferidos: [],
+    })
   })
 
-  it('sem a caixa, ou reprovando, não aprova o cliente', () => {
-    expect(corpoDaAvaliacao(true, '', false, true)).toEqual({ aprovado: true, parecer: '', aprovarCliente: false })
-    expect(corpoDaAvaliacao(false, 'Sem CNH', true, true)).toEqual({
+  it('sem a caixa, ou reprovando, não aprova o cliente nem manda documentos', () => {
+    expect(corpoDaAvaliacao(true, '', false, true, ['CNH'])).toEqual({
+      aprovado: true,
+      parecer: '',
+      aprovarCliente: false,
+      documentosConferidos: ['CNH'],
+    })
+    expect(corpoDaAvaliacao(false, 'Sem CNH', true, true, ['CNH'])).toEqual({
       aprovado: false,
       parecer: 'Sem CNH',
       aprovarCliente: false,
+      documentosConferidos: [],
     })
   })
 })

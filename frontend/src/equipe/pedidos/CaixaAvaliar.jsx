@@ -33,7 +33,7 @@ function CaixaAvaliar({ pedido, locadora, modoAprovacao, configuracoesFalharam, 
       return
     }
     setErro('')
-    aoDecidir(corpoDaAvaliacao(aprovado, parecer, caixaVisivel, aprovarCliente))
+    aoDecidir(corpoDaAvaliacao(aprovado, parecer, caixaVisivel, aprovarCliente, marcados))
   }
 
   return (

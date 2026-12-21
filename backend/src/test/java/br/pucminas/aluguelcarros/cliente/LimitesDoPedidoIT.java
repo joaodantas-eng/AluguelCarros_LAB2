@@ -10,7 +10,14 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -131,6 +138,35 @@ class LimitesDoPedidoIT {
                 .content(pedido("2026-12-05T09:00", "2026-12-07T09:00")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("EM_ANALISE"));
+    }
+
+    @Test
+    void doisPedidosAoMesmoTempoComDoisEmAnaliseSoUmPassa() throws Exception {
+        criarEmAnalise("2026-12-01T09:00", "2026-12-03T09:00");
+        criarEmAnalise("2026-12-10T09:00", "2026-12-12T09:00");
+
+        CountDownLatch largada = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Integer>> respostas = new ArrayList<>();
+            for (String[] datas : new String[][] {{"2027-01-10T09:00", "2027-01-12T09:00"},
+                    {"2027-02-10T09:00", "2027-02-12T09:00"}}) {
+                respostas.add(pool.submit(() -> {
+                    largada.await();
+                    return mvc.perform(comToken(post("/api/cliente/pedidos"), tokenAna)
+                            .content(pedido(datas[0], datas[1]))).andReturn().getResponse().getStatus();
+                }));
+            }
+            largada.countDown();
+            List<Integer> codigos = new ArrayList<>();
+            for (Future<Integer> resposta : respostas) {
+                codigos.add(resposta.get(30, TimeUnit.SECONDS));
+            }
+            assertThat(codigos).containsExactlyInAnyOrder(201, 400);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(pedidos.countByClienteIdAndStatus(ana.getId(), StatusPedido.EM_ANALISE)).isEqualTo(3);
     }
 
     @Test

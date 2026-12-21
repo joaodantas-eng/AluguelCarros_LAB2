@@ -315,7 +315,7 @@ class VistoriaIT {
         PedidoAluguel antigo = pedido(ana, StatusPedido.DEVOLVIDO);
         antigo.setDevolucaoReal(AGORA.minusHours(1));
         PedidoAluguel p = pedidos.save(antigo);
-        long foto = enviarEPegarId(p, "RETIRADA");
+        long foto = fotoDireta(p, MomentoVistoria.RETIRADA);
 
         mvc.perform(comToken(delete(rotaEquipe(p) + "/" + foto), tokenDono))
             .andExpect(status().isBadRequest())
@@ -327,7 +327,7 @@ class VistoriaIT {
         PedidoAluguel dentro = pedidos.save(devolvido(pedido(ana, StatusPedido.DEVOLVIDO), AGORA.minusHours(47)));
         PedidoAluguel fora = pedidos.save(devolvido(pedido(ana, StatusPedido.DEVOLVIDO), AGORA.minusHours(49)));
         long fotoDentro = enviarEPegarId(dentro, "DEVOLUCAO");
-        long fotoFora = enviarEPegarId(fora, "DEVOLUCAO");
+        long fotoFora = fotoDireta(fora, MomentoVistoria.DEVOLUCAO);
 
         mvc.perform(comToken(get(rotaEquipe(dentro)), tokenDono))
             .andExpect(jsonPath("$.apagarDevolucaoAte").value("2026-12-12T11:00:00"));
@@ -396,13 +396,42 @@ class VistoriaIT {
         PedidoAluguel antigo = pedido(ana, StatusPedido.DEVOLVIDO);
         antigo.setDevolucaoReal(AGORA.minusHours(1));
         PedidoAluguel p = pedidos.save(antigo);
-        long foto = enviarEPegarId(p, "DEVOLUCAO");
+        long foto = fotoDireta(p, MomentoVistoria.DEVOLUCAO);
 
         mvc.perform(comToken(get(rotaEquipe(p)), tokenDono))
             .andExpect(jsonPath("$.apagarDevolucaoAte").doesNotExist());
         mvc.perform(comToken(delete(rotaEquipe(p) + "/" + foto), tokenDono))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem").value(FIXA));
+    }
+
+    @Test
+    void vistoriaFechadaRecusaFotoNovaMasNoInstanteDoLimiteAindaAceita() throws Exception {
+        PedidoAluguel p = pedidos.save(devolvido(pedido(ana, StatusPedido.DEVOLVIDO), AGORA));
+        // Limite: AGORA + 48 h (relógio parado)
+        avancarPara(AGORA.plusHours(48));
+        mvc.perform(enviar(p, "RETIRADA", png(), tokenDono)).andExpect(status().isCreated());
+        mvc.perform(enviar(p, "DEVOLUCAO", png(), tokenDono)).andExpect(status().isCreated());
+
+        avancarPara(AGORA.plusHours(48).plusSeconds(1));
+        for (String momento : new String[] {"RETIRADA", "DEVOLUCAO"}) {
+            mvc.perform(enviar(p, momento, png(), tokenDono))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("A vistoria deste pedido já está fechada: "
+                        + "as fotos só podem ser enviadas até 48 horas depois de registrar a devolução."));
+        }
+        assertThat(fotos.count()).isEqualTo(2);
+    }
+
+    @Test
+    void pedidoDevolvidoSemHoraDoRegistroJaTemAVistoriaFechadaParaFotosNovas() throws Exception {
+        PedidoAluguel antigo = pedido(ana, StatusPedido.DEVOLVIDO);
+        antigo.setDevolucaoReal(AGORA.minusHours(1));
+        PedidoAluguel p = pedidos.save(antigo);
+
+        mvc.perform(enviar(p, "DEVOLUCAO", png(), tokenDono))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value(org.hamcrest.Matchers.startsWith("A vistoria deste pedido já está fechada")));
     }
 
     // ---------- isolamento ----------
@@ -458,6 +487,11 @@ class VistoriaIT {
     }
 
     // ---------- apoio ----------
+
+    // Foto gravada direto no banco: simula a que já existia antes de a vistoria fechar
+    private long fotoDireta(PedidoAluguel p, MomentoVistoria momento) {
+        return fotos.save(new FotoVistoria(p, momento, 0, "image/png", png(), AGORA.minusDays(3), dono)).getId();
+    }
 
     private long enviarEPegarId(PedidoAluguel p, String momento) throws Exception {
         String corpo = mvc.perform(enviar(p, momento, png(), tokenDono))

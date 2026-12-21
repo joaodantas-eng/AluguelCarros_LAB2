@@ -116,7 +116,7 @@ class PedidoLocadoraIT {
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
 
         mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
-                .content("{\"aprovado\":true,\"parecer\":\"Documentos ok\"}"))
+                .content("{\"aprovado\":true,\"parecer\":\"Documentos ok\",\"documentosConferidos\":[\"CNH\"]}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("APROVADO"))
             .andExpect(jsonPath("$.parecer").value("Documentos ok"))
@@ -671,11 +671,63 @@ class PedidoLocadoraIT {
     }
 
     @Test
+    void aprovarSemMarcarOsDocumentosRecusaENadaMuda() throws Exception {
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
+
+        // Sem a lista (front antigo), com lista vazia ou com outro documento: 400 claro, o pedido segue em análise
+        for (String corpo : new String[] {"{\"aprovado\":true}",
+                "{\"aprovado\":true,\"documentosConferidos\":[]}",
+                "{\"aprovado\":true,\"documentosConferidos\":[\"CAUCAO\"]}"}) {
+            mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente).content(corpo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("Marque os documentos recebidos para aprovar: CNH."));
+        }
+        assertThat(pedidos.findById(id).orElseThrow().getStatus()).isEqualTo(StatusPedido.EM_ANALISE);
+    }
+
+    @Test
+    void aprovarComTodosOsDocumentosMarcadosPassaEMensagemListaOsNomes() throws Exception {
+        onix.setDocumentosExigidos(EnumSet.of(DocumentoExigido.CNH, DocumentoExigido.COMPROVANTE_RESIDENCIA,
+                DocumentoExigido.CAUCAO));
+        automoveis.save(onix);
+        Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
+
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true,\"documentosConferidos\":[\"CNH\"]}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value(
+                "Marque os documentos recebidos para aprovar: comprovante de residência, caução."));
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true,\"documentosConferidos\":[\"CNH\",\"COMPROVANTE_RESIDENCIA\","
+                        + "\"CAUCAO\",\"OUTRO\"]}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("APROVADO"));
+    }
+
+    @Test
+    void carroSemDocumentosExigidosAprovaComListaNulaEReprovarNaoExigeLista() throws Exception {
+        onix.setDocumentosExigidos(EnumSet.noneOf(DocumentoExigido.class));
+        automoveis.save(onix);
+        Long semDocumentos = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + semDocumentos + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":true,\"documentosConferidos\":null}"))
+            .andExpect(status().isOk());
+
+        onix.setDocumentosExigidos(EnumSet.of(DocumentoExigido.CNH));
+        automoveis.save(onix);
+        Long reprovado = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-10T09:00", "2026-12-12T09:00").getId();
+        mvc.perform(comToken(patch("/api/locadora/pedidos/" + reprovado + "/avaliacao"), tokenAtendente)
+                .content("{\"aprovado\":false,\"parecer\":\"Sem CNH\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("REPROVADO"));
+    }
+
+    @Test
     void aprovarComAprovarClienteSoMudaClienteAguardando() throws Exception {
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
 
         mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
-                .content("{\"aprovado\":true,\"aprovarCliente\":true}"))
+                .content("{\"aprovado\":true,\"aprovarCliente\":true,\"documentosConferidos\":[\"CNH\"]}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("APROVADO"));
         assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.APROVADO);
@@ -688,7 +740,7 @@ class PedidoLocadoraIT {
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
 
         mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
-                .content("{\"aprovado\":true,\"aprovarCliente\":true}"))
+                .content("{\"aprovado\":true,\"aprovarCliente\":true,\"documentosConferidos\":[\"CNH\"]}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.mensagem")
                 .value("Este cliente está bloqueado. Desbloqueie o cadastro antes de aprovar o pedido"));
@@ -703,8 +755,8 @@ class PedidoLocadoraIT {
         clientes.save(ana);
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-12-12T09:00", "2026-12-14T09:00").getId();
 
-        for (String corpo : new String[] {"{\"aprovado\":true,\"aprovarCliente\":false}", "{\"aprovado\":true}",
-                "{\"aprovado\":true,\"aprovarCliente\":true}"}) {
+        for (String corpo : new String[] {"{\"aprovado\":true,\"aprovarCliente\":false,\"documentosConferidos\":[\"CNH\"]}", "{\"aprovado\":true}",
+                "{\"aprovado\":true,\"aprovarCliente\":true,\"documentosConferidos\":[\"CNH\"]}"}) {
             mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente).content(corpo))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem")
@@ -958,7 +1010,7 @@ class PedidoLocadoraIT {
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
 
         mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
-                .content("{\"aprovado\":true,\"aprovarCliente\":true}"))
+                .content("{\"aprovado\":true,\"aprovarCliente\":true,\"documentosConferidos\":[\"CNH\"]}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("APROVADO"));
         assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.APROVADO);
@@ -969,7 +1021,7 @@ class PedidoLocadoraIT {
         Long id = pedido(onix, ana, StatusPedido.EM_ANALISE, "2026-11-24T09:00", "2026-11-27T09:00").getId();
 
         mvc.perform(comToken(patch("/api/locadora/pedidos/" + id + "/avaliacao"), tokenAtendente)
-                .content("{\"aprovado\":true,\"aprovarCliente\":false}"))
+                .content("{\"aprovado\":true,\"aprovarCliente\":false,\"documentosConferidos\":[\"CNH\"]}"))
             .andExpect(status().isOk());
         assertThat(clientes.findById(ana.getId()).orElseThrow().getSituacao()).isEqualTo(SituacaoCliente.AGUARDANDO);
     }

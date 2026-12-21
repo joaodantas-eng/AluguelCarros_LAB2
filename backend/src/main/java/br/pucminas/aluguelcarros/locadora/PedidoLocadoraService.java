@@ -10,6 +10,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,6 +29,7 @@ import br.pucminas.aluguelcarros.exception.AcessoNegadoException;
 import br.pucminas.aluguelcarros.exception.NaoEncontradoException;
 import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Cliente;
+import br.pucminas.aluguelcarros.model.DocumentoExigido;
 import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.PedidoAluguel;
 import br.pucminas.aluguelcarros.model.SituacaoCliente;
@@ -168,6 +170,9 @@ public class PedidoLocadoraService {
             throw new RegraNegocioException(
                     "Este cliente está bloqueado. Desbloqueie o cadastro antes de aprovar o pedido");
         }
+        if (dados.aprovado()) {
+            exigirDocumentosConferidos(pedido, dados.documentosConferidos());
+        }
         boolean aprovarCliente = dados.aprovado() && Boolean.TRUE.equals(dados.aprovarCliente());
         String parecer = dados.parecer() == null ? "" : dados.parecer().trim();
         if (!dados.aprovado() && parecer.isEmpty()) {
@@ -183,6 +188,29 @@ public class PedidoLocadoraService {
             pedido.getCliente().setSituacao(SituacaoCliente.APROVADO);
         }
         return resposta(pedido);
+    }
+
+    // Aprovar exige ter marcado todos os documentos que o carro pede (lista ausente = nenhum marcado)
+    private static void exigirDocumentosConferidos(PedidoAluguel pedido, Set<DocumentoExigido> conferidos) {
+        Set<DocumentoExigido> marcados = conferidos == null ? Set.of() : conferidos;
+        String faltam = pedido.getAutomovel().getDocumentosExigidos().stream()
+                .filter(d -> !marcados.contains(d))
+                .sorted()
+                .map(PedidoLocadoraService::nomeDoDocumento)
+                .collect(Collectors.joining(", "));
+        if (!faltam.isEmpty()) {
+            throw new RegraNegocioException("Marque os documentos recebidos para aprovar: " + faltam + ".");
+        }
+    }
+
+    private static String nomeDoDocumento(DocumentoExigido documento) {
+        return switch (documento) {
+            case CNH -> "CNH";
+            case COMPROVANTE_RESIDENCIA -> "comprovante de residência";
+            case COMPROVANTE_RENDA -> "comprovante de renda";
+            case CAUCAO -> "caução";
+            case OUTRO -> "outro documento";
+        };
     }
 
     @Transactional

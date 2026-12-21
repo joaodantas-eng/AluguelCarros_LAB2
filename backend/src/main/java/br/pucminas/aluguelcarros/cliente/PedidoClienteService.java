@@ -53,6 +53,8 @@ public class PedidoClienteService {
     @Transactional
     public PedidoResponse criar(UsuarioLogado usuario, PedidoRequest dados) {
         Cliente cliente = clienteLogado(clientes, usuario);
+        // Trava a linha do cliente antes de contar: dois pedidos dele ao mesmo tempo não furam o limite
+        clientes.findComTravaById(cliente.getId());
         if (cliente.getSituacao() == SituacaoCliente.BLOQUEADO) {
             throw new RegraNegocioException("Seu cadastro está bloqueado. Fale com a locadora pelo WhatsApp.");
         }

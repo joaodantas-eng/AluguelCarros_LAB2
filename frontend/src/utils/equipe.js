@@ -49,12 +49,14 @@ export function mostrarAprovarCliente(modoAprovacao, situacaoCliente) {
   return situacaoCliente === 'AGUARDANDO' && (modoAprovacao === 'POR_CLIENTE' || modoAprovacao === 'MISTO')
 }
 
-// Corpo do AvaliacaoRequest. aprovarCliente só vale ao aprovar e com a caixa à mostra.
-export function corpoDaAvaliacao(aprovado, parecer, caixaVisivel, caixaMarcada) {
+// Corpo do AvaliacaoRequest. aprovarCliente só vale ao aprovar e com a caixa à mostra. documentosConferidos são os
+// códigos marcados como recebidos; o servidor os confere ao aprovar (ao reprovar vai vazio).
+export function corpoDaAvaliacao(aprovado, parecer, caixaVisivel, caixaMarcada, documentosMarcados = []) {
   return {
     aprovado,
     parecer: (parecer || '').trim(),
     aprovarCliente: Boolean(aprovado && caixaVisivel && caixaMarcada),
+    documentosConferidos: aprovado ? [...documentosMarcados] : [],
   }
 }
 
