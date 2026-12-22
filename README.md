@@ -100,7 +100,7 @@ O sistema é dividido em dois subsistemas: **gestão de pedidos e contratos** (b
 **Dia a dia da equipe:**
 - **Painel do dia** em Pedidos: retiradas hoje, devoluções hoje e pedidos esperando resposta; cada número filtra a lista.
 - **Aviso de pedido novo:** o menu "Pedidos" mostra quantos estão em análise (atualiza a cada 60 s) e o título da aba ganha o prefixo "(N) ".
-- **Lembrete de retirada:** pedido aprovado com retirada em até 2 dias ganha o botão "Lembrar pelo WhatsApp".
+- **Lembrete de retirada:** pedido aprovado com retirada em até 2 dias ganha o botão "Lembrar pelo WhatsApp". Se o dia passar e o carro não for retirado, o botão vira "Perguntar se ainda quer".
 - **Bloqueio do carro por datas** (dono e atendente), com motivo, por exemplo "Revisão". O carro bloqueado não aparece como livre nem aceita pedido nessas datas; um bloqueio não pode cobrir pedido em análise, aprovado ou retirado.
 - **QR code da vitrine** na tela Locadora (só o dono), com o botão "Baixar QR code (PNG)", gerado no navegador.
 
