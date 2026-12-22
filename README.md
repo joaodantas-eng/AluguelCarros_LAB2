@@ -346,6 +346,10 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev,local
 
 O perfil `local` usa `jdbc:postgresql://localhost:5432/alugacar` com o usuário do sistema. O `backend/.env` ainda precisa ter `JWT_SECRET`.
 
+### 🚀 Publicar
+
+O `Dockerfile` junta site e servidor num pacote só. O passo a passo, a comparação de hospedagens e a cópia de segurança do banco estão em [docs/publicar.md](docs/publicar.md).
+
 ### ⚡ Como executar
 
 **Terminal 1 — back-end**
@@ -536,6 +540,8 @@ O proxy do Vite usa `xfwd: true`, que manda o IP de quem usa o navegador no `X-F
 ---
 
 ## 🧪 Testes
+
+Testes automáticos: `mvn test` em `backend/` (banco H2, em memória) e `npm test` em `frontend/`. Para rodar os do servidor no PostgreSQL, o banco do site publicado: `createdb alugacar_teste` uma vez e depois `scripts/testar-no-postgres.sh`.
 
 Roteiro de teste manual (fluxo completo):
 

@@ -1,0 +1,31 @@
+# Publicação na Fly.io. O passo a passo está em docs/publicar.md
+# O nome vira o endereço (alugacar.fly.dev) e precisa ser único na Fly: troque se já existir
+app = "alugacar"
+primary_region = "gru" # São Paulo
+kill_timeout = 30
+
+[env]
+  # Quem acessa: a Fly informa o IP do visitante neste cabeçalho (usado no limite de tentativas de login)
+  CABECALHO_DO_IP = "Fly-Client-IP"
+
+[deploy]
+  # Uma máquina só: o limite de tentativas fica na memória dela
+  strategy = "rolling"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/saude"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "120s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

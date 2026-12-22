@@ -33,7 +33,10 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
@@ -49,6 +52,18 @@ import jakarta.servlet.http.HttpServletResponse;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    // Tudo que não é /api são as telas e os arquivos do site (SiteConfig): públicos e só para ler
+    private static final RequestMatcher TELAS_DO_SITE = new AndRequestMatcher(
+            new OrRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/**"),
+                    PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.HEAD, "/**")),
+            new NegatedRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher("/api/**")));
+
+    // O navegador só aceita código, letras e imagens deste site. blob: e data: são as fotos protegidas por login, a
+    // prévia antes do envio e o QR code. O estilo inline é o style={{...}} de algumas telas
+    private static final String POLITICA_DE_CONTEUDO = "default-src 'self'; script-src 'self'; "
+            + "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
+            + "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, FiltroLocadoraAtiva filtroLocadoraAtiva) throws Exception {
         AuthenticationEntryPoint naoAutenticado = (requisicao, resposta, erro) ->
@@ -58,9 +73,15 @@ public class SecurityConfig {
 
         http
             .csrf(csrf -> csrf.disable())
+            .headers(cabecalhos -> cabecalhos
+                .contentSecurityPolicy(politica -> politica.policyDirectives(POLITICA_DE_CONTEUDO))
+                .referrerPolicy(referencia -> referencia
+                    .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))
             .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(regras -> regras
                 .requestMatchers("/error").permitAll()
+                .requestMatchers(TELAS_DO_SITE).permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/saude").permitAll()
                 .requestMatchers("/api/l/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/app/equipe.webmanifest", "/api/app/icone-*.png").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/equipe/login", "/api/plataforma/login").permitAll()

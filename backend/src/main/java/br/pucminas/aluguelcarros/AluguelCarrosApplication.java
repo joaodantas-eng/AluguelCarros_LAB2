@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.data.web.config.EnableSpringDataWebSupport;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+import br.pucminas.aluguelcarros.publicacao.BancoDaHospedagem;
 import br.pucminas.aluguelcarros.seguranca.RelogioConfig;
 
 // Classe principal: é por aqui que o Spring Boot inicia o sistema
@@ -22,7 +23,9 @@ public class AluguelCarrosApplication {
 
     public static void main(String[] args) {
         fixarFuso();
-        SpringApplication.run(AluguelCarrosApplication.class, args);
+        SpringApplication aplicacao = new SpringApplication(AluguelCarrosApplication.class);
+        aplicacao.setDefaultProperties(BancoDaHospedagem.variaveis(System.getenv("DATABASE_URL")));
+        aplicacao.run(args);
     }
 
     /**

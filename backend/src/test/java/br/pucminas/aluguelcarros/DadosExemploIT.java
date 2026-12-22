@@ -17,7 +17,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {
         "spring.flyway.locations=classpath:db/migration,classpath:db/dev",
         // banco H2 próprio, para o seed não aparecer nos outros testes
-        "spring.datasource.url=jdbc:h2:mem:dados_exemplo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH"
+        "spring.datasource.url=jdbc:h2:mem:dados_exemplo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH",
+        // e o H2 também quando a suíte roda no PostgreSQL (testar-no-postgres.sh)
+        "spring.datasource.driver-class-name=org.h2.Driver", "spring.datasource.username=sa"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

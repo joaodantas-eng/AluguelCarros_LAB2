@@ -1,0 +1,11 @@
+# Só o código entra no pacote: nada de senhas, dependências baixadas ou arquivos de trabalho
+*
+!backend/pom.xml
+!backend/src
+!frontend
+backend/src/test
+frontend/node_modules
+frontend/dist
+**/.env
+**/.env.*
+**/.DS_Store
