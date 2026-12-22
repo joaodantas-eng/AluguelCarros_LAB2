@@ -10,6 +10,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import br.pucminas.aluguelcarros.repository.LocadoraRepository;
@@ -44,12 +46,30 @@ public class FiltroLocadoraAtiva extends OncePerRequestFilter {
             throws ServletException, IOException {
         Authentication autenticacao = SecurityContextHolder.getContext().getAuthentication();
         if (autenticacao instanceof JwtAuthenticationToken token
+                && !UsuarioLogado.ehAdministrador(token.getToken())
                 && !locadoraAtiva(UsuarioLogado.de(token.getToken()).locadoraId())) {
             SecurityContextHolder.clearContext();
             RespostaDeErro.escrever(resposta, HttpServletResponse.SC_UNAUTHORIZED, RespostaDeErro.NAO_AUTENTICADO);
             return;
         }
         cadeia.doFilter(requisicao, resposta);
+    }
+
+    /**
+     * Chamado ao ativar ou desativar uma locadora: a situação guardada sai do cache quando a transação termina, e a
+     * próxima requisição relê o banco. Assim a mudança vale na hora, sem esperar o cache vencer.
+     */
+    public void situacaoMudou(Long locadoraId) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            cache.remove(locadoraId);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                cache.remove(locadoraId);
+            }
+        });
     }
 
     private boolean locadoraAtiva(Long locadoraId) {

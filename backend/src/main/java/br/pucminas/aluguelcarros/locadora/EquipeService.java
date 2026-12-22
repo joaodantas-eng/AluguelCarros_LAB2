@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +17,7 @@ import br.pucminas.aluguelcarros.exception.RegraNegocioException;
 import br.pucminas.aluguelcarros.model.Funcionario;
 import br.pucminas.aluguelcarros.model.Locadora;
 import br.pucminas.aluguelcarros.model.PapelFuncionario;
+import br.pucminas.aluguelcarros.regras.Email;
 import br.pucminas.aluguelcarros.regras.Senha;
 import br.pucminas.aluguelcarros.regras.SenhaProvisoria;
 import br.pucminas.aluguelcarros.repository.FuncionarioRepository;
@@ -32,9 +32,6 @@ import br.pucminas.aluguelcarros.seguranca.ValidadorDeSessao;
 public class EquipeService {
 
     private static final String EMAIL_REPETIDO = "Já existe alguém da equipe com este e-mail";
-
-    // Algo@algo.algo, sem espaço (a confirmação de verdade é a pessoa conseguir entrar)
-    private static final Pattern FORMATO_EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
     // O dono primeiro; depois por nome
     private static final Comparator<Funcionario> ORDEM = Comparator
@@ -65,10 +62,7 @@ public class EquipeService {
     /** Cadastra um atendente. O e-mail é gravado em minúsculas e não pode existir em nenhuma locadora. */
     @Transactional
     public MembroEquipeResponse cadastrar(Long locadoraId, NovoAtendenteRequest dados) {
-        String email = dados.email().trim().toLowerCase(Locale.ROOT);
-        if (!FORMATO_EMAIL.matcher(email).matches()) {
-            throw new RegraNegocioException("E-mail inválido");
-        }
+        String email = Email.exigirValido(dados.email());
         Senha.conferirNova(dados.senha());
         if (funcionarios.buscarPorEmail(email).isPresent()) {
             throw new RegraNegocioException(EMAIL_REPETIDO);

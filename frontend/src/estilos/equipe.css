@@ -1835,3 +1835,47 @@ button.ac-equipe-aba {
   }
 }
 
+
+/* ===================== PLATAFORMA (cadastro de locadoras) ===================== */
+.ac-plataforma {
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+
+.ac-plataforma .ac-form-carro {
+  margin-top: 20px;
+}
+
+.ac-plataforma .ac-form-carro > section {
+  gap: 16px;
+}
+
+.ac-plataforma .ac-form-carro .ac-campo + .ac-campo {
+  margin-top: 0;
+}
+
+.ac-plataforma .ac-cliente-dados .ac-link {
+  display: inline-block;
+  padding: 12px 0;
+}
+
+.ac-plataforma-dono {
+  overflow-wrap: anywhere;
+}
+
+/* CNPJ e "Buscar dados": empilhados no celular, lado a lado alinhados pelo campo no computador */
+.ac-plataforma-cnpj {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .ac-plataforma-cnpj {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .ac-plataforma-cnpj .ac-botao {
+    margin-top: 26px;
+  }
+}

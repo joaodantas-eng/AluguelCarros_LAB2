@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import Campo, { CampoMascarado, CampoSenha } from '../ui/Campo'
 import { mascararCelular, mascararCpf } from '../utils/mascaras'
 import { ocultarCpf } from '../utils/pedido'
@@ -12,6 +12,7 @@ const ORDEM = ['nome', 'cpf', 'celular', 'senha']
 // ao primeiro campo com erro. aoMudar(dados, campo) recebe os dados novos e o campo que mudou.
 // Usado na revisão do pedido e na tela de cadastro.
 export function CamposDeCadastro({ dados, aoMudar, desabilitado, erros = {}, tentativa = 0 }) {
+  const { slug } = useParams()
   const campos = useRef({})
   const errosAtuais = useRef(erros)
 
@@ -88,6 +89,13 @@ export function CamposDeCadastro({ dados, aoMudar, desabilitado, erros = {}, ten
         erro={erros.senha}
         required
       />
+      {/* Em outra aba: quem está no meio do formulário não perde o que digitou */}
+      <p className="ac-politica-atalho">
+        A locadora usa seus dados só para o aluguel.{' '}
+        <a className="ac-link" href={'/l/' + slug + '/privacidade'} target="_blank" rel="noopener">
+          Como cuidamos dos seus dados
+        </a>
+      </p>
     </fieldset>
   )
 }

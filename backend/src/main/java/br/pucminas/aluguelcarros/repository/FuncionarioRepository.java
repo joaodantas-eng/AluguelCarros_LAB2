@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import br.pucminas.aluguelcarros.model.Funcionario;
+import br.pucminas.aluguelcarros.model.PapelFuncionario;
 
 public interface FuncionarioRepository extends JpaRepository<Funcionario, Long> {
 
@@ -18,4 +19,8 @@ public interface FuncionarioRepository extends JpaRepository<Funcionario, Long> 
     List<Funcionario> findByLocadoraId(Long locadoraId);
 
     Optional<Funcionario> findByIdAndLocadoraId(Long id, Long locadoraId);
+
+    List<Funcionario> findByPapelOrderById(PapelFuncionario papel);
+
+    Optional<Funcionario> findFirstByLocadoraIdAndPapelOrderById(Long locadoraId, PapelFuncionario papel);
 }

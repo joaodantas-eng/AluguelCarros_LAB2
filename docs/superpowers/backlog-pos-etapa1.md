@@ -414,3 +414,16 @@ Revisão do sistema inteiro: aparência, facilidade de uso e código. Resumo no 
 - A prévia do novo total em "Mudar datas" usa a cotação pública, que não desconta o próprio pedido: um carro ocupado só aparece ao salvar.
 - Com o roteador novo, ao abrir uma tela que ainda não foi carregada a tela anterior fica visível até ela chegar, em vez do "Carregando".
 - O botão "Sair" da equipe sai sem perguntar, mesmo com alterações não salvas.
+
+## Cadastro de locadoras e privacidade (dezembro de 2026)
+
+### Decisão do dono
+
+- **Só o administrador da plataforma cadastra locadoras** (painel `/plataforma`); não existe cadastro aberto.
+
+### Pendências
+
+- A política de privacidade precisa da revisão de um advogado antes do primeiro cliente real.
+- O endereço da locadora no site (slug) e o e-mail do dono não podem ser alterados pelo painel.
+- A busca de dados pelo CNPJ não funciona para o CNPJ com letras: preenche-se à mão.
+- Desativar uma locadora com aluguéis em andamento só avisa, não impede.

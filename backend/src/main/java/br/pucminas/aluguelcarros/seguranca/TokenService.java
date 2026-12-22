@@ -33,16 +33,25 @@ public class TokenService {
     }
 
     public String gerar(Usuario usuario) {
-        Instant agora = relogio.instant();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-                .subject(String.valueOf(usuario.getId()))
-                .issuedAt(agora)
-                .expiresAt(agora.plus(VALIDADE))
+        return assinar(novo(String.valueOf(usuario.getId()))
                 .claim(CLAIM_LOCADORA, usuario.getLocadora().getId())
                 .claim(CLAIM_PERFIL, usuario.getPerfil())
                 .claim(CLAIM_SLUG, usuario.getLocadora().getSlug())
                 .claim(CLAIM_NOME, usuario.getNome())
-                .build();
+                .build());
+    }
+
+    /** Token do administrador da plataforma: sem locadora, então não serve em nenhuma rota de locadora ou cliente. */
+    public String gerarDoAdministrador() {
+        return assinar(novo("administrador").claim(CLAIM_PERFIL, UsuarioLogado.ADMIN).build());
+    }
+
+    private JwtClaimsSet.Builder novo(String quem) {
+        Instant agora = relogio.instant();
+        return JwtClaimsSet.builder().subject(quem).issuedAt(agora).expiresAt(agora.plus(VALIDADE));
+    }
+
+    private String assinar(JwtClaimsSet claims) {
         JwsHeader cabecalho = JwsHeader.with(MacAlgorithm.HS256).type("JWT").build();
         return encoder.encode(JwtEncoderParameters.from(cabecalho, claims)).getTokenValue();
     }

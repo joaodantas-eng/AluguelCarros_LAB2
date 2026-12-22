@@ -66,7 +66,7 @@ function montarQuery(filtros) {
   return texto ? '?' + texto : ''
 }
 
-async function lerResposta(resposta) {
+export async function lerResposta(resposta) {
   // 204 = deu certo, mas não tem conteúdo (ex.: depois de excluir)
   if (resposta.status === 204) {
     return null

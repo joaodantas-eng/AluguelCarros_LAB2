@@ -19,6 +19,7 @@ import LayoutEquipe from './equipe/LayoutEquipe'
 const Perfil = lazy(() => import('./cliente/Perfil'))
 const MeusPedidos = lazy(() => import('./cliente/MeusPedidos'))
 const AssinarContrato = lazy(() => import('./vitrine/AssinarContrato'))
+const Privacidade = lazy(() => import('./vitrine/Privacidade'))
 const Comprovante = lazy(() => import('./vitrine/Comprovante'))
 const Pedidos = lazy(() => import('./equipe/pedidos/Pedidos'))
 const Clientes = lazy(() => import('./equipe/Clientes'))
@@ -31,6 +32,7 @@ const MinhaConta = lazy(() => import('./equipe/MinhaConta'))
 const Relatorio = lazy(() => import('./equipe/Relatorio'))
 const Agenda = lazy(() => import('./equipe/Agenda'))
 const Vistoria = lazy(() => import('./equipe/Vistoria'))
+const Plataforma = lazy(() => import('./plataforma/Plataforma'))
 
 // Página de revisão visual dos componentes: só existe em desenvolvimento (fica fora do build)
 const PaginaComponentes = import.meta.env.DEV ? lazy(() => import('./dev/PaginaComponentes')) : null
@@ -100,6 +102,7 @@ function App() {
         <Route index element={<Inicio />} />
         <Route path="carros" element={<Categoria />} />
         <Route path="ajuda" element={<Ajuda />} />
+        <Route path="privacidade" element={<Privacidade />} />
         <Route path="carros/:id" element={<PaginaCarro />} />
         <Route path="pedir/:id" element={<RevisarPedido sessao={sessao} setSessao={setSessao} />} />
         <Route path="pedido/:pedidoId" element={<PedidoEnviado sessao={sessao} />} />
@@ -169,6 +172,16 @@ function App() {
         <Route path="relatorio" element={<Relatorio />} />
         <Route path="locadora" element={<ConfiguracaoLocadora />} />
       </Route>
+
+      {/* Painel do administrador do AlugaCar, com sessão própria: cadastra as locadoras */}
+      <Route
+        path="/plataforma"
+        element={
+          <Suspense fallback={<Carregando />}>
+            <Plataforma />
+          </Suspense>
+        }
+      />
 
       {PaginaComponentes && (
         <Route

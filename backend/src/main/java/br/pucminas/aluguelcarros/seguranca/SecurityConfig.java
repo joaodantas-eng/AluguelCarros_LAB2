@@ -63,7 +63,8 @@ public class SecurityConfig {
                 .requestMatchers("/error").permitAll()
                 .requestMatchers("/api/l/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/app/equipe.webmanifest", "/api/app/icone-*.png").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/equipe/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/equipe/login", "/api/plataforma/login").permitAll()
+                .requestMatchers("/api/plataforma/**").hasRole(UsuarioLogado.ADMIN)
                 .requestMatchers("/api/cliente/**").hasRole(UsuarioLogado.CLIENTE)
                 .requestMatchers("/api/locadora/**").hasAnyRole(UsuarioLogado.DONO, UsuarioLogado.ATENDENTE)
                 .anyRequest().authenticated())
@@ -86,12 +87,13 @@ public class SecurityConfig {
                 PathPatternRequestMatcher.withDefaults().matcher("/api/l/**"),
                 PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/app/equipe.webmanifest"),
                 PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/app/icone-*.png"),
-                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/equipe/login"));
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/equipe/login"),
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/plataforma/login"));
         DefaultBearerTokenResolver padrao = new DefaultBearerTokenResolver();
         return requisicao -> rotasPublicas.matches(requisicao) ? null : padrao.resolve(requisicao);
     }
 
-    // O claim "perfil" vira a autoridade ROLE_CLIENTE, ROLE_DONO ou ROLE_ATENDENTE
+    // O claim "perfil" vira a autoridade ROLE_CLIENTE, ROLE_DONO, ROLE_ATENDENTE ou ROLE_ADMIN
     private static JwtAuthenticationConverter conversorDePerfil() {
         JwtGrantedAuthoritiesConverter autoridades = new JwtGrantedAuthoritiesConverter();
         autoridades.setAuthoritiesClaimName(TokenService.CLAIM_PERFIL);
@@ -123,15 +125,17 @@ public class SecurityConfig {
     }
 
     // A validade (exp) é conferida pelo mesmo relógio que gera o token; depois, se a senha não foi
-    // trocada depois da emissão (ValidadorDeSessao)
+    // trocada depois da emissão (ValidadorDeSessao; o administrador da plataforma tem regra própria)
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey chaveJwt, Clock relogio, ValidadorDeSessao validadorDeSessao) {
+    public JwtDecoder jwtDecoder(SecretKey chaveJwt, Clock relogio, ValidadorDeSessao validadorDeSessao,
+            AdministradorDaPlataforma administrador) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(chaveJwt).macAlgorithm(MacAlgorithm.HS256).build();
         JwtTimestampValidator validade = new JwtTimestampValidator(Duration.ZERO);
         validade.setClock(relogio);
         validade.setAllowEmptyExpiryClaim(false);
         decoder.setJwtValidator(
-                new DelegatingOAuth2TokenValidator<>(validade, JwtTypeValidator.jwt(), validadorDeSessao));
+                new DelegatingOAuth2TokenValidator<>(validade, JwtTypeValidator.jwt(),
+                        new ValidadorDoAdministrador(administrador, validadorDeSessao)));
         return decoder;
     }
 

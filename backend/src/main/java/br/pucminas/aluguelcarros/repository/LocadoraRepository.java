@@ -14,6 +14,10 @@ public interface LocadoraRepository extends JpaRepository<Locadora, Long> {
 
     Optional<Locadora> findBySlugAndAtivaTrue(String slug);
 
+    boolean existsByCnpj(String cnpj);
+
+    boolean existsBySlug(String slug);
+
     // Trava a linha da locadora até o fim da transação (ex.: o limite de adicionais conta um cadastro por vez)
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select l from Locadora l where l.id = :id")

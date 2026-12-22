@@ -183,6 +183,19 @@ As regras aparecem na página do carro e na revisão do pedido, numa caixa "Regr
 
 **Toque no celular:** botões, chips e links têm área de toque de pelo menos 44 px.
 
+### 🏢 Cadastro de locadoras e privacidade
+
+**Painel da plataforma** (`/plataforma`): só o administrador do AlugaCar entra, com e-mail e senha da configuração do servidor (`ADMIN_EMAIL` e `ADMIN_SENHA`), nunca do banco. Ele:
+
+- cadastra a locadora com o dono dela. O CNPJ preenche nome e endereço; o CNPJ com letras é aceito, mas sem essa busca;
+- entrega ao dono o endereço do site e a senha provisória, que aparece uma vez só, com um botão para mandar pelo WhatsApp;
+- desativa e reativa uma locadora. Desativada, a vitrine sai do ar e a equipe e os clientes saem na hora; nada é apagado;
+- gera uma senha nova para o dono que esqueceu a dele.
+
+O administrador não acessa pedidos, clientes nem contratos das locadoras. Trocar `ADMIN_SENHA` e reiniciar o servidor encerra as sessões abertas do painel.
+
+**Política de privacidade** (`/l/{slug}/privacidade`): o que o site guarda, para quê, por quanto tempo e os direitos do cliente pela LGPD, com o nome e o contato da locadora. O link fica na Ajuda, no cadastro e em Meu perfil. O texto descreve o que o sistema faz; quem for usar o site de verdade deve pedir a revisão de um advogado. Se o sistema passar a guardar outro dado, atualize `frontend/src/vitrine/Privacidade.jsx`.
+
 ### 📑 Contrato de locação (etapa 3)
 
 O contrato é assinado pelo **gov.br**, sem custo para a locadora. O site gera o PDF e confere o que volta assinado.
@@ -287,6 +300,8 @@ Copie `backend/.env.example` para `backend/.env` (ele está no `.gitignore`) e p
 | `SUPABASE_DB_URL` | endereço JDBC do banco no Supabase (só quando usar o Supabase) |
 | `SUPABASE_DB_USER` | usuário do banco no Supabase |
 | `SUPABASE_DB_PASSWORD` | senha do banco no Supabase |
+| `ADMIN_EMAIL` | e-mail de quem entra no painel `/plataforma`; vazio = painel desligado |
+| `ADMIN_SENHA` | senha do painel, de 12 a 72 caracteres; vazia = painel desligado |
 | `FIPE_TOKEN` | token da API da FIPE (nomes e códigos dos carros); opcional, sem ele a consulta tem limite menor |
 
 > [!IMPORTANT]
@@ -313,6 +328,7 @@ Isso carrega a **Locadora Estrela** (fictícia), com 8 carros. Para usar o banco
 | Dono | `dono@estrela.test` | `123456` |
 | Atendente | `atendente@estrela.test` | `123456` |
 | Cliente | CPF `12345678900` | `123456` |
+| Administrador (`/plataforma`) | `admin@alugacar.test` | `admin-de-teste` |
 
 Esses dados existem **apenas no perfil dev**; no perfil padrão (produção) nada disso é criado.
 
@@ -376,6 +392,11 @@ O proxy do Vite usa `xfwd: true`, que manda o IP de quem usa o navegador no `X-F
 | PUT | `/api/cliente/pedidos/{id}` | cliente | Modificar pedido; aceita `adicionais: [ids]` (sem o campo, mantém os que já estão) |
 | PATCH | `/api/cliente/pedidos/{id}/cancelar` | cliente | Cancelar pedido |
 | GET | `/api/automoveis` | logado | Listar automóveis |
+| POST | `/api/plataforma/login` | público | Entrada do administrador da plataforma; devolve o token |
+| GET / POST | `/api/plataforma/locadoras` | administrador | Listar as locadoras; cadastrar uma com o dono (a resposta traz a senha provisória, uma vez só) |
+| PATCH | `/api/plataforma/locadoras/{id}/ativo` | administrador | Desativar ou reativar a locadora |
+| POST | `/api/plataforma/locadoras/{id}/senha-do-dono` | administrador | Gerar senha provisória para o dono |
+| GET | `/api/plataforma/cnpj/{cnpj}` | administrador | Dados da empresa pelo CNPJ (BrasilAPI) |
 | GET | `/api/l/{slug}/automoveis/{id}` | público | Detalhe do carro na vitrine, com as fotos e os `adicionais` ativos da locadora |
 | GET | `/api/l/{slug}/fotos/{fotoId}` | público | Foto de um carro da locadora (404 se não for dela, se o carro estiver desativado ou a locadora inativa) |
 | GET | `/api/l/{slug}/logo` | público | Logo da locadora |

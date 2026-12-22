@@ -1,3 +1,4 @@
+import { Link, useParams } from 'react-router-dom'
 import BotaoInstalar from '../ui/BotaoInstalar'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
@@ -43,6 +44,7 @@ function perguntas(locadora) {
 
 // Ajuda: os contatos da locadora e perguntas curtas sobre como o aluguel funciona.
 function Ajuda() {
+  const { slug } = useParams()
   const { locadora } = useLocadora()
   const telefone = (locadora.telefone || '').replace(/\D/g, '')
   // Com DDD (ou com o 55 já na frente) o link leva o +55, para discar de qualquer lugar
@@ -120,6 +122,11 @@ function Ajuda() {
               </details>
             ))}
           </div>
+          <p className="ac-politica-atalho">
+            <Link className="ac-link" to={'/l/' + slug + '/privacidade'}>
+              Como cuidamos dos seus dados
+            </Link>
+          </p>
         </div>
       </div>
     </main>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { atualizarPerfil, buscarPerfil, excluirConta, sair, sessaoSalva, ehSessaoVencida } from '../services/api'
 import { useDatasDaVitrine, useLocadora } from '../vitrine/contexto'
 import Aviso from '../ui/Aviso'
@@ -242,6 +242,11 @@ function Perfil({ setSessao }) {
 
               <h2 className="ac-bloco">Sua conta</h2>
               <div className="ac-formulario">
+                <p className="ac-politica-atalho">
+                  <Link className="ac-link" to={'/l/' + slug + '/privacidade'} state={{ de: 'perfil' }}>
+                    Como cuidamos dos seus dados
+                  </Link>
+                </p>
                 <Botao variante="secundario" bloco onClick={sairDaConta}>
                   Sair da conta
                 </Botao>

@@ -66,6 +66,10 @@ public class LimiteDeTentativas {
         return "equipe:" + emailMinusculo;
     }
 
+    public static String contaDaPlataforma(String emailMinusculo) {
+        return "plataforma:" + emailMinusculo;
+    }
+
     // A troca da própria senha na Minha conta: a senha atual também não pode ser tentada sem trava
     public static String contaDaTrocaDeSenha(Long usuarioId) {
         return "troca-senha:" + usuarioId;
