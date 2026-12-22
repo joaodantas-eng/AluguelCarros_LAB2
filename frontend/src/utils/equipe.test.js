@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   acoesDoPedido,
   mostraLembrete,
+  mostraNaoBuscou,
   tituloDaEquipe,
   corpoDaAvaliacao,
   linhasDoPedido,
@@ -493,5 +494,28 @@ describe('etiquetaDoCliente', () => {
       texto: 'Cliente bloqueado',
     })
     expect(etiquetaDoCliente({ situacaoCliente: null, status: 'EM_ANALISE' })).toBeNull()
+  })
+})
+
+describe('mostraNaoBuscou', () => {
+  const agora = new Date(2026, 11, 10, 8, 0) // 10 dez, 8h
+  const pedido = (extra) => ({ status: 'APROVADO', clienteCelular: '31988887777', retirada: '2026-12-09T23:00:00', ...extra })
+
+  it('aparece a partir do dia seguinte ao da retirada', () => {
+    expect(mostraNaoBuscou(pedido(), agora)).toBe(true)
+    expect(mostraNaoBuscou(pedido({ retirada: '2026-11-01T09:00:00' }), agora)).toBe(true)
+  })
+
+  it('não aparece no dia da retirada nem antes: aí vale o lembrete', () => {
+    expect(mostraNaoBuscou(pedido({ retirada: '2026-12-10T07:00:00' }), agora)).toBe(false)
+    expect(mostraNaoBuscou(pedido({ retirada: '2026-12-20T09:00:00' }), agora)).toBe(false)
+  })
+
+  it('não aparece sem celular, sem data ou fora do status aprovado', () => {
+    expect(mostraNaoBuscou(pedido({ clienteCelular: null }), agora)).toBe(false)
+    expect(mostraNaoBuscou(pedido({ retirada: null }), agora)).toBe(false)
+    for (const status of ['EM_ANALISE', 'RETIRADO', 'DEVOLVIDO', 'CANCELADO', 'REPROVADO']) {
+      expect(mostraNaoBuscou(pedido({ status }), agora)).toBe(false)
+    }
   })
 })

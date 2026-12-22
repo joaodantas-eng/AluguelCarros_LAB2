@@ -7,6 +7,11 @@ export function saiAprovado(modo, situacao, aprovacaoPropria) {
   return false
 }
 
+// Nos modos "aprovar o cliente uma vez" e "misto" a equipe aprova o cadastro; no "pedido por pedido", não
+export function aprovaPorCliente(modo) {
+  return modo === 'POR_CLIENTE' || modo === 'MISTO'
+}
+
 // Documentos que o carro pede (documentosExigidos do pedido), na ordem da caixa de aprovar:
 // [código, texto da caixa de marcar, nome na mensagem do WhatsApp]. A caução não é documento: é combinada.
 const DOCUMENTOS = [

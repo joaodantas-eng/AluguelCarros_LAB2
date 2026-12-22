@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom'
 import { clientesDaLocadora, gerarSenhaProvisoria, mudarSituacaoCliente, ehSessaoVencida } from '../services/api'
 import Confirmar from './Confirmar'
 import Paginacao from './Paginacao'
+import CpfDaEquipe from '../components/CpfDaEquipe'
 import Aviso from '../ui/Aviso'
 import Botao from '../ui/Botao'
 import { Busca } from '../ui/Campo'
@@ -12,7 +13,6 @@ import useCarga from '../ui/useCarga'
 import useValorAtrasado from '../ui/useValorAtrasado'
 import { botaoDeSituacao, situacaoDoCliente, textoBloqueio } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
-import { ocultarCpf } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
 import { linkWhatsApp, mensagemSenhaProvisoria } from '../utils/whatsapp'
 
@@ -159,7 +159,7 @@ function Clientes() {
                 </span>
               </div>
               <p className="ac-cliente-dados">
-                <span className="ac-sem-quebra">CPF {ocultarCpf(cliente.cpf)}</span>
+                <CpfDaEquipe cpf={cliente.cpf} nome={cliente.nome} />
                 <a
                   className="ac-link ac-sem-quebra"
                   href={linkWhatsApp(cliente.celular, recado)}

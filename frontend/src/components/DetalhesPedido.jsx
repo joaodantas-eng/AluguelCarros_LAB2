@@ -1,9 +1,10 @@
 import Icone from '../ui/Icone'
+import CpfDaEquipe from './CpfDaEquipe'
 import NumeroFrota from '../ui/NumeroFrota'
 import { rotuloDia } from '../utils/datas'
 import { etiquetaDoCliente, linhasDoPedido } from '../utils/equipe'
 import { formatarCelular } from '../utils/formatar'
-import { contaDiarias, ocultarCpf, temTotalAParte } from '../utils/pedido'
+import { contaDiarias, temTotalAParte } from '../utils/pedido'
 import { primeiroNome } from '../utils/vitrine'
 import { situacaoDoPagamento, situacaoDosExtras, textoDoPagamento } from '../utils/pagamento'
 import { linkWhatsApp } from '../utils/whatsapp'
@@ -61,19 +62,16 @@ function DetalhesPedido({ pedido, nomeLocadora }) {
           )}
         </div>
         <p>
-          CPF {ocultarCpf(pedido.clienteCpf)}
+          <CpfDaEquipe cpf={pedido.clienteCpf} nome={pedido.clienteNome} />
           {pedido.clienteCelular && (
-            <>
-              {' · '}
-              <a
-                className="ac-link"
-                href={linkWhatsApp(pedido.clienteCelular, recado)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {formatarCelular(pedido.clienteCelular)}
-              </a>
-            </>
+            <a
+              className="ac-link ac-sem-quebra"
+              href={linkWhatsApp(pedido.clienteCelular, recado)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {formatarCelular(pedido.clienteCelular)}
+            </a>
           )}
         </p>
       </div>

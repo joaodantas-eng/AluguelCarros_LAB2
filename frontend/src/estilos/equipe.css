@@ -871,6 +871,10 @@ button.ac-equipe-aba {
 }
 
 .ac-pedido-cliente p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
   margin-top: 2px;
   color: var(--ink-2);
 }
@@ -879,6 +883,24 @@ button.ac-equipe-aba {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+/* CPF mascarado com o botão "Mostrar CPF" ao lado */
+.ac-cpf-equipe {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ac-cpf-equipe button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* "Cliente novo": texto e ícone em warn sobre papel, nunca só cor */

@@ -1,10 +1,17 @@
 import { describe, expect, test } from 'vitest'
-import { documentosDaAprovacao, podeAprovar, saiAprovado } from './aprovacao'
+import { aprovaPorCliente, documentosDaAprovacao, podeAprovar, saiAprovado } from './aprovacao'
 
 // Os mesmos casos de AprovacaoTest, no back-end
 const SITUACOES = ['AGUARDANDO', 'APROVADO', 'BLOQUEADO']
 
 describe('aprovacao', () => {
+  test('o cadastro do cliente é aprovado só nos modos por cliente e misto', () => {
+    expect(aprovaPorCliente('POR_CLIENTE')).toBe(true)
+    expect(aprovaPorCliente('MISTO')).toBe(true)
+    expect(aprovaPorCliente('POR_PEDIDO')).toBe(false)
+    expect(aprovaPorCliente(undefined)).toBe(false) // locadora ainda carregando
+  })
+
   test('por pedido nunca sai aprovado', () => {
     for (const situacao of SITUACOES) {
       expect(saiAprovado('POR_PEDIDO', situacao, false)).toBe(false)

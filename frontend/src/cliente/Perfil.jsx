@@ -8,6 +8,7 @@ import Campo, { CampoMascarado, CampoSenha } from '../ui/Campo'
 import Icone from '../ui/Icone'
 import { BarraInterna } from '../ui/TopoLocadora'
 import { situacaoDoCadastro } from '../utils/aluguel'
+import { aprovaPorCliente } from '../utils/aprovacao'
 import { erroDoCelular } from '../utils/cadastro'
 import { corpoDaTrocaDeSenha, corpoDosDados, pedeSenhaAtual } from '../utils/perfil'
 import { formatarCpf } from '../utils/formatar'
@@ -131,6 +132,9 @@ function Perfil({ setSessao }) {
   }
 
   const situacao = perfil ? situacaoDoCadastro(perfil.situacao) : null
+  // No modo "pedido por pedido" ninguém aprova o cadastro: "aguardando" ali não pede nada da pessoa
+  const aguardando = perfil?.situacao === 'AGUARDANDO'
+  const mostraSituacao = !aguardando || aprovaPorCliente(locadora?.modoAprovacao)
 
   return (
     <main className="ac-com-abas">
@@ -161,11 +165,13 @@ function Perfil({ setSessao }) {
 
           {perfil && (
             <>
-              <Aviso tom={situacao.tom === 'ok' ? 'ok' : 'atencao'} icone={ICONE_DO_TOM[situacao.tom] || 'alerta'} titulo={situacao.texto}>
-                {perfil.situacao === 'AGUARDANDO' &&
-                  'Para aprovar seu cadastro, mande sua CNH (frente e verso) e os documentos que a locadora pedir pelo WhatsApp.'}
-              </Aviso>
-              {perfil.situacao === 'AGUARDANDO' && locadora?.whatsapp && (
+              {mostraSituacao && (
+                <Aviso tom={situacao.tom === 'ok' ? 'ok' : 'atencao'} icone={ICONE_DO_TOM[situacao.tom] || 'alerta'} titulo={situacao.texto}>
+                  {aguardando &&
+                    'Para aprovar seu cadastro, mande sua CNH (frente e verso) e os documentos que a locadora pedir pelo WhatsApp.'}
+                </Aviso>
+              )}
+              {mostraSituacao && aguardando && locadora?.whatsapp && (
                 <Botao
                   como="a"
                   bloco

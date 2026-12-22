@@ -1,5 +1,6 @@
 // Regras e textos da área da equipe (pedidos e clientes), sem React, para testar.
 import { tituloDaAba } from './aba'
+import { aprovaPorCliente } from './aprovacao'
 import { DIA_EM_MS, lerData, rotuloData } from './datas'
 import { formatarPreco } from './dinheiro'
 import { linhasDoValor } from './pedido'
@@ -46,7 +47,7 @@ export function maisEstaAtivo(perfil, caminho) {
 
 // A caixa "Aprovar também o cliente" só aparece para cliente novo quando a locadora aprova por cliente
 export function mostrarAprovarCliente(modoAprovacao, situacaoCliente) {
-  return situacaoCliente === 'AGUARDANDO' && (modoAprovacao === 'POR_CLIENTE' || modoAprovacao === 'MISTO')
+  return situacaoCliente === 'AGUARDANDO' && aprovaPorCliente(modoAprovacao)
 }
 
 // Corpo do AvaliacaoRequest. aprovarCliente só vale ao aprovar e com a caixa à mostra. documentosConferidos são os
@@ -145,13 +146,25 @@ export function podeGerarSenhaProvisoria(membro) {
 // O botão "Lembrar pelo WhatsApp" aparece no pedido APROVADO com celular (conta excluída não tem)
 // e a retirada hoje ou nos próximos 2 dias (conta por dia do calendário, não por hora).
 export function mostraLembrete(pedido, agora) {
-  if (pedido.status !== 'APROVADO' || !pedido.clienteCelular) return false
+  const dias = diasAteRetirada(pedido, agora)
+  return dias !== null && dias >= 0 && dias <= 2
+}
+
+// O botão "Perguntar se ainda quer" entra no lugar do lembrete a partir do dia seguinte ao da retirada, enquanto
+// o pedido continua APROVADO (o cliente não veio buscar e o carro segue reservado).
+export function mostraNaoBuscou(pedido, agora) {
+  const dias = diasAteRetirada(pedido, agora)
+  return dias !== null && dias < 0
+}
+
+// Dias do calendário até a retirada (negativo = já passou); null quando não há mensagem a mandar
+function diasAteRetirada(pedido, agora) {
+  if (pedido.status !== 'APROVADO' || !pedido.clienteCelular) return null
   const retirada = lerData(pedido.retirada)
-  if (!retirada) return false
+  if (!retirada) return null
   const diaDaRetirada = Date.UTC(retirada.getFullYear(), retirada.getMonth(), retirada.getDate())
   const hoje = Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate())
-  const dias = Math.round((diaDaRetirada - hoje) / DIA_EM_MS)
-  return dias >= 0 && dias <= 2
+  return Math.round((diaDaRetirada - hoje) / DIA_EM_MS)
 }
 
 // Título da aba da equipe: "{locadora} · Equipe", com "(N) " na frente quando há pedidos em análise

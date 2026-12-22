@@ -162,9 +162,9 @@ Itens pequenos que as revisões deixaram para depois. Nenhum é grave. Conferido
 
 ### Perguntas para o dono (decisão do dono)
 
-- **Decisão do dono:** mostrar o botão "Lembrar pelo WhatsApp" também para pedido aprovado cuja retirada já passou? Hoje ele some depois do horário.
-- **Decisão do dono:** mostrar o CPF inteiro na lista de pedidos da equipe? Hoje aparece mascarado.
-- **Decisão do dono:** mostrar o aviso de documentos no perfil só nos modos "por cliente" e "misto"? Hoje aparece sempre que o cliente está aguardando aprovação, em qualquer modo.
+- ~~Lembrete para pedido aprovado cuja retirada já passou~~ Decidido (dez/2026): o lembrete vale até o dia da retirada; a partir do dia seguinte aparece "Perguntar se ainda quer", com mensagem própria.
+- ~~CPF inteiro na lista de pedidos da equipe~~ Decidido (dez/2026): continua mascarado, com o botão "Mostrar CPF" em cada pedido e cada cliente.
+- ~~Aviso de documentos no perfil~~ Decidido (dez/2026): só nos modos "aprovar o cliente uma vez" e "misto". No "pedido por pedido", o envio de documentos fica no próprio pedido.
 
 ### Login e segurança
 

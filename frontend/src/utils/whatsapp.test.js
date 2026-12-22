@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { linkWhatsApp, mensagemCadastro, mensagemDocumentos, mensagemEsqueciSenha, mensagemLembrete, mensagemMulta, mensagemPedirDocumentos, mensagemSenhaProvisoria } from './whatsapp'
+import { linkWhatsApp, mensagemCadastro, mensagemDocumentos, mensagemEsqueciSenha, mensagemLembrete, mensagemMulta, mensagemNaoBuscou, mensagemPedirDocumentos, mensagemSenhaProvisoria } from './whatsapp'
 
 describe('whatsapp', () => {
   test('acrescenta 55 em número brasileiro', () => {
@@ -71,6 +71,14 @@ describe('whatsapp', () => {
     expect(mensagemLembrete(pedido, { nome: 'Locadora Estrela' })).toBe(
       'Olá, Ana! Lembrete da Locadora Estrela: a retirada do Chevrolet Onix é Sex, 11 dez · 9h30. ' +
         'Qualquer dúvida, é só responder aqui.',
+    )
+  })
+
+  test('mensagem de quem não veio buscar o carro', () => {
+    const pedido = { clienteNome: 'Ana Souza', automovelDescricao: 'Chevrolet Onix', retirada: '2026-12-11T09:30:00' }
+    expect(mensagemNaoBuscou(pedido, { nome: 'Locadora Estrela' })).toBe(
+      'Olá, Ana! Aqui é da Locadora Estrela. A retirada do Chevrolet Onix estava marcada para Sex, 11 dez · 9h30 ' +
+        'e você não veio buscar o carro. Ainda vai querer?',
     )
   })
 

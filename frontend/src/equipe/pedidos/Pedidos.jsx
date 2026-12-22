@@ -31,11 +31,12 @@ import {
   enderecoDosPedidos,
   filtroDosPedidos,
   mostraLembrete,
+  mostraNaoBuscou,
   podeCorrigirDevolucao,
 } from '../../utils/equipe'
 import { avisoDaFrota } from '../../utils/manutencao'
 import { proximoPasso } from '../../utils/proximoPasso'
-import { linkWhatsApp, mensagemLembrete } from '../../utils/whatsapp'
+import { linkWhatsApp, mensagemLembrete, mensagemNaoBuscou } from '../../utils/whatsapp'
 import CaixaAvaliar from './CaixaAvaliar'
 import CaixaDevolver from './CaixaDevolver'
 import CaixaRetirar from './CaixaRetirar'
@@ -322,6 +323,7 @@ function Pedidos() {
           const tipoDoPasso = TIPO_DO_PASSO[passo.acao]
           const caixaAberta = aberta && aberta !== 'balcao'
           const lembrete = mostraLembrete(pedido, agora)
+          const naoBuscou = mostraNaoBuscou(pedido, agora)
           const extrasSecundario = pagamentoExtras && passo.acao !== 'RECEBER_EXTRAS'
           const vistoria = acoes.includes('vistoria')
           const abrir = (tipo) => {
@@ -375,7 +377,7 @@ function Pedidos() {
                 </Botao>
               )}
 
-              {!caixaAberta && (lembrete || pagamento || extrasSecundario || corrigivel || vistoria) && (
+              {!caixaAberta && (lembrete || naoBuscou || pagamento || extrasSecundario || corrigivel || vistoria) && (
                 <div className="ac-equipe-acoes ac-equipe-acoes-cartao">
                   {lembrete && (
                     <Botao
@@ -388,6 +390,19 @@ function Pedidos() {
                     >
                       <Icone nome="whatsapp" tamanho={18} />
                       Lembrar pelo WhatsApp
+                    </Botao>
+                  )}
+                  {naoBuscou && (
+                    <Botao
+                      como="a"
+                      variante="secundario"
+                      className="ac-botao-compacto"
+                      href={linkWhatsApp(pedido.clienteCelular, mensagemNaoBuscou(pedido, configuracoes))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Icone nome="whatsapp" tamanho={18} />
+                      Perguntar se ainda quer
                     </Botao>
                   )}
                   {pagamento && (

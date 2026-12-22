@@ -51,6 +51,15 @@ export function mensagemLembrete(pedido, locadora) {
   )
 }
 
+// Mensagem do botão "Perguntar se ainda quer": pedido aprovado, com o dia da retirada já passado
+export function mensagemNaoBuscou(pedido, locadora) {
+  return (
+    'Olá, ' + primeiroNome(pedido.clienteNome) + '! Aqui é da ' + locadora.nome + '. A retirada do ' +
+    pedido.automovelDescricao + ' estava marcada para ' + rotuloData(pedido.retirada) +
+    ' e você não veio buscar o carro. Ainda vai querer?'
+  )
+}
+
 // Mensagem do botão "Avisar pelo WhatsApp" de uma multa ligada a um pedido (o cliente não vê as multas no site).
 // Sem o nome da locadora (configurações ainda carregando), a mensagem sai sem o "Aqui é da ...".
 export function mensagemMulta(multa, locadora) {
